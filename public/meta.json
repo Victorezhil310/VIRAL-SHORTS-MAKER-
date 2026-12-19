@@ -1,0 +1,1283 @@
+{
+  "modes": [
+    {
+      "id": "arena_battle",
+      "name": "Flag Arena Battle"
+    },
+    {
+      "id": "blade_duel",
+      "name": "Spinning Blade Duel"
+    },
+    {
+      "id": "shrinking_ring",
+      "name": "Shrinking Lava Ring"
+    },
+    {
+      "id": "gauntlet_race",
+      "name": "Obstacle Gauntlet Race"
+    },
+    {
+      "id": "boss_raid",
+      "name": "Giant Titan Boss Raid"
+    },
+    {
+      "id": "grow_eat",
+      "name": "Grow & Eat Snowball"
+    },
+    {
+      "id": "pinball_chaos",
+      "name": "Pinball Bumper Chaos"
+    },
+    {
+      "id": "gravity_vortex",
+      "name": "Black Hole Vortex"
+    }
+  ],
+  "themes": [
+    {
+      "id": "cyber_neon",
+      "name": "1. Cyber Neon",
+      "hex": [
+        "#180c20",
+        "#ff6edc",
+        "#46d7ff"
+      ]
+    },
+    {
+      "id": "magma_pit",
+      "name": "2. Magma Pit",
+      "hex": [
+        "#260e0e",
+        "#ff873c",
+        "#ffe155"
+      ]
+    },
+    {
+      "id": "arctic_ice",
+      "name": "3. Arctic Ice",
+      "hex": [
+        "#0c182a",
+        "#6ee4ff",
+        "#aff8ff"
+      ]
+    },
+    {
+      "id": "gold_championship",
+      "name": "4. Gold Championship",
+      "hex": [
+        "#1a1412",
+        "#ffd746",
+        "#fff273"
+      ]
+    },
+    {
+      "id": "matrix_grid",
+      "name": "5. Matrix Grid",
+      "hex": [
+        "#0c180c",
+        "#73ff5f",
+        "#91ffaf"
+      ]
+    },
+    {
+      "id": "crimson_fury",
+      "name": "6. Crimson Fury",
+      "hex": [
+        "#1c0a10",
+        "#ff3246",
+        "#ffd278"
+      ]
+    },
+    {
+      "id": "synthwave_sunset",
+      "name": "7. Synthwave Sunset",
+      "hex": [
+        "#220e30",
+        "#ff69c3",
+        "#ffcd78"
+      ]
+    },
+    {
+      "id": "emerald_temple",
+      "name": "8. Emerald Temple",
+      "hex": [
+        "#0a1e1a",
+        "#41eb9b",
+        "#ffe15f"
+      ]
+    },
+    {
+      "id": "cosmic_void",
+      "name": "9. Cosmic Void",
+      "hex": [
+        "#0e0a24",
+        "#9182ff",
+        "#b4d2ff"
+      ]
+    },
+    {
+      "id": "electric_cobalt",
+      "name": "10. Electric Cobalt",
+      "hex": [
+        "#0a1230",
+        "#3ca5ff",
+        "#78f5ff"
+      ]
+    },
+    {
+      "id": "toxic_slime",
+      "name": "11. Toxic Slime",
+      "hex": [
+        "#101818",
+        "#b9ff50",
+        "#6effeb"
+      ]
+    },
+    {
+      "id": "royal_velvet",
+      "name": "12. Royal Velvet",
+      "hex": [
+        "#1c0c2a",
+        "#ff6ebe",
+        "#ffe164"
+      ]
+    },
+    {
+      "id": "solar_flare",
+      "name": "13. Solar Flare",
+      "hex": [
+        "#26140c",
+        "#ffaf37",
+        "#fff57d"
+      ]
+    },
+    {
+      "id": "midnight_sakura",
+      "name": "14. Midnight Sakura",
+      "hex": [
+        "#180e22",
+        "#ff91c3",
+        "#ffc3dc"
+      ]
+    },
+    {
+      "id": "inferno_ember",
+      "name": "15. Inferno Ember",
+      "hex": [
+        "#161010",
+        "#ff7837",
+        "#ffcd55"
+      ]
+    },
+    {
+      "id": "ocean_abyss",
+      "name": "16. Ocean Abyss",
+      "hex": [
+        "#081a26",
+        "#46ebe6",
+        "#8cffff"
+      ]
+    },
+    {
+      "id": "titanium_steel",
+      "name": "17. Titanium Steel",
+      "hex": [
+        "#181a1e",
+        "#9bc3e1",
+        "#c8e6f5"
+      ]
+    },
+    {
+      "id": "ultraviolet_x",
+      "name": "18. Ultraviolet X",
+      "hex": [
+        "#1a0a36",
+        "#b45aff",
+        "#64e1f5"
+      ]
+    },
+    {
+      "id": "candy_pop",
+      "name": "19. Candy Pop",
+      "hex": [
+        "#22122c",
+        "#ff82d2",
+        "#87ffcd"
+      ]
+    },
+    {
+      "id": "desert_mirage",
+      "name": "20. Desert Mirage",
+      "hex": [
+        "#261c12",
+        "#69d2b9",
+        "#ffd76e"
+      ]
+    },
+    {
+      "id": "shadow_eclipse",
+      "name": "21. Shadow Eclipse",
+      "hex": [
+        "#100e0e",
+        "#f5b9a5",
+        "#ffaf6e"
+      ]
+    },
+    {
+      "id": "rainbow_prism",
+      "name": "22. Rainbow Prism",
+      "hex": [
+        "#16101c",
+        "#5fbeff",
+        "#d7ff87"
+      ]
+    }
+  ],
+  "audio_styles": [
+    {
+      "id": "phonk",
+      "name": "Phonk Drive"
+    },
+    {
+      "id": "mega_bass",
+      "name": "Mega 808 Bass Drop"
+    },
+    {
+      "id": "hyper_trap",
+      "name": "Hyper Trap"
+    },
+    {
+      "id": "epic_bass",
+      "name": "Epic Stomp"
+    },
+    {
+      "id": "arcade",
+      "name": "Retro Arcade"
+    },
+    {
+      "id": "none",
+      "name": "SFX Only"
+    }
+  ],
+  "countries": [
+    {
+      "code": "IN",
+      "name": "India",
+      "color": "#FF9933"
+    },
+    {
+      "code": "US",
+      "name": "USA",
+      "color": "#3C6EFF"
+    },
+    {
+      "code": "GB",
+      "name": "UK",
+      "color": "#E63946"
+    },
+    {
+      "code": "JP",
+      "name": "Japan",
+      "color": "#FF4D6D"
+    },
+    {
+      "code": "BR",
+      "name": "Brazil",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "FR",
+      "name": "France",
+      "color": "#4EA8DE"
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "color": "#FFBE0B"
+    },
+    {
+      "code": "IT",
+      "name": "Italy",
+      "color": "#06D6A0"
+    },
+    {
+      "code": "ES",
+      "name": "Spain",
+      "color": "#FB5607"
+    },
+    {
+      "code": "CA",
+      "name": "Canada",
+      "color": "#FF2A54"
+    },
+    {
+      "code": "KR",
+      "name": "South Korea",
+      "color": "#72EFDD"
+    },
+    {
+      "code": "CN",
+      "name": "China",
+      "color": "#EF233C"
+    },
+    {
+      "code": "RU",
+      "name": "Russia",
+      "color": "#4361EE"
+    },
+    {
+      "code": "MX",
+      "name": "Mexico",
+      "color": "#38B000"
+    },
+    {
+      "code": "AU",
+      "name": "Australia",
+      "color": "#00B4D8"
+    },
+    {
+      "code": "TR",
+      "name": "Turkey",
+      "color": "#E5383B"
+    },
+    {
+      "code": "AR",
+      "name": "Argentina",
+      "color": "#74C0FC"
+    },
+    {
+      "code": "PT",
+      "name": "Portugal",
+      "color": "#D90429"
+    },
+    {
+      "code": "NL",
+      "name": "Netherlands",
+      "color": "#FF6D00"
+    },
+    {
+      "code": "ID",
+      "name": "Indonesia",
+      "color": "#F72585"
+    },
+    {
+      "code": "PK",
+      "name": "Pakistan",
+      "color": "#2B9348"
+    },
+    {
+      "code": "BD",
+      "name": "Bangladesh",
+      "color": "#007F5F"
+    },
+    {
+      "code": "LK",
+      "name": "Sri Lanka",
+      "color": "#F48C06"
+    },
+    {
+      "code": "NP",
+      "name": "Nepal",
+      "color": "#DC2F02"
+    },
+    {
+      "code": "SA",
+      "name": "Saudi Arabia",
+      "color": "#55A630"
+    },
+    {
+      "code": "EG",
+      "name": "Egypt",
+      "color": "#E09F3E"
+    },
+    {
+      "code": "NG",
+      "name": "Nigeria",
+      "color": "#40916C"
+    },
+    {
+      "code": "ZA",
+      "name": "South Africa",
+      "color": "#FFCA3A"
+    },
+    {
+      "code": "UA",
+      "name": "Ukraine",
+      "color": "#FFD60A"
+    },
+    {
+      "code": "SE",
+      "name": "Sweden",
+      "color": "#0096C7"
+    },
+    {
+      "code": "NO",
+      "name": "Norway",
+      "color": "#EF476F"
+    },
+    {
+      "code": "CH",
+      "name": "Switzerland",
+      "color": "#FF334B"
+    },
+    {
+      "code": "GR",
+      "name": "Greece",
+      "color": "#48CAE4"
+    },
+    {
+      "code": "PL",
+      "name": "Poland",
+      "color": "#FF758F"
+    },
+    {
+      "code": "TH",
+      "name": "Thailand",
+      "color": "#4CC9F0"
+    },
+    {
+      "code": "VN",
+      "name": "Vietnam",
+      "color": "#F77F00"
+    },
+    {
+      "code": "PH",
+      "name": "Philippines",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "AE",
+      "name": "UAE",
+      "color": "#06D6A0"
+    },
+    {
+      "code": "SG",
+      "name": "Singapore",
+      "color": "#FF4D6D"
+    },
+    {
+      "code": "NZ",
+      "name": "New Zealand",
+      "color": "#4CC9F0"
+    },
+    {
+      "code": "AF",
+      "name": "Afghanistan",
+      "color": "#D90429"
+    },
+    {
+      "code": "AL",
+      "name": "Albania",
+      "color": "#E63946"
+    },
+    {
+      "code": "DZ",
+      "name": "Algeria",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "AO",
+      "name": "Angola",
+      "color": "#EF233C"
+    },
+    {
+      "code": "AM",
+      "name": "Armenia",
+      "color": "#F77F00"
+    },
+    {
+      "code": "AT",
+      "name": "Austria",
+      "color": "#E5383B"
+    },
+    {
+      "code": "AZ",
+      "name": "Azerbaijan",
+      "color": "#00B4D8"
+    },
+    {
+      "code": "BH",
+      "name": "Bahrain",
+      "color": "#FF2A54"
+    },
+    {
+      "code": "BY",
+      "name": "Belarus",
+      "color": "#D90429"
+    },
+    {
+      "code": "BE",
+      "name": "Belgium",
+      "color": "#FFBE0B"
+    },
+    {
+      "code": "BO",
+      "name": "Bolivia",
+      "color": "#55A630"
+    },
+    {
+      "code": "BA",
+      "name": "Bosnia",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "BG",
+      "name": "Bulgaria",
+      "color": "#06D6A0"
+    },
+    {
+      "code": "KH",
+      "name": "Cambodia",
+      "color": "#4361EE"
+    },
+    {
+      "code": "CM",
+      "name": "Cameroon",
+      "color": "#2B9348"
+    },
+    {
+      "code": "CL",
+      "name": "Chile",
+      "color": "#3C6EFF"
+    },
+    {
+      "code": "CO",
+      "name": "Colombia",
+      "color": "#FFD60A"
+    },
+    {
+      "code": "CR",
+      "name": "Costa Rica",
+      "color": "#4EA8DE"
+    },
+    {
+      "code": "HR",
+      "name": "Croatia",
+      "color": "#EF233C"
+    },
+    {
+      "code": "CU",
+      "name": "Cuba",
+      "color": "#4361EE"
+    },
+    {
+      "code": "CY",
+      "name": "Cyprus",
+      "color": "#FF9933"
+    },
+    {
+      "code": "CZ",
+      "name": "Czechia",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "DK",
+      "name": "Denmark",
+      "color": "#E63946"
+    },
+    {
+      "code": "DO",
+      "name": "Dominican Rep",
+      "color": "#3C6EFF"
+    },
+    {
+      "code": "EC",
+      "name": "Ecuador",
+      "color": "#FFBE0B"
+    },
+    {
+      "code": "SV",
+      "name": "El Salvador",
+      "color": "#4EA8DE"
+    },
+    {
+      "code": "EE",
+      "name": "Estonia",
+      "color": "#48CAE4"
+    },
+    {
+      "code": "ET",
+      "name": "Ethiopia",
+      "color": "#38B000"
+    },
+    {
+      "code": "FI",
+      "name": "Finland",
+      "color": "#74C0FC"
+    },
+    {
+      "code": "GE",
+      "name": "Georgia",
+      "color": "#FF334B"
+    },
+    {
+      "code": "GH",
+      "name": "Ghana",
+      "color": "#FFCA3A"
+    },
+    {
+      "code": "GT",
+      "name": "Guatemala",
+      "color": "#4CC9F0"
+    },
+    {
+      "code": "HN",
+      "name": "Honduras",
+      "color": "#48CAE4"
+    },
+    {
+      "code": "HU",
+      "name": "Hungary",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "IS",
+      "name": "Iceland",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "IR",
+      "name": "Iran",
+      "color": "#2B9348"
+    },
+    {
+      "code": "IQ",
+      "name": "Iraq",
+      "color": "#E63946"
+    },
+    {
+      "code": "IE",
+      "name": "Ireland",
+      "color": "#06D6A0"
+    },
+    {
+      "code": "IL",
+      "name": "Israel",
+      "color": "#4EA8DE"
+    },
+    {
+      "code": "JM",
+      "name": "Jamaica",
+      "color": "#38B000"
+    },
+    {
+      "code": "JO",
+      "name": "Jordan",
+      "color": "#E5383B"
+    },
+    {
+      "code": "KZ",
+      "name": "Kazakhstan",
+      "color": "#00B4D8"
+    },
+    {
+      "code": "KE",
+      "name": "Kenya",
+      "color": "#2B9348"
+    },
+    {
+      "code": "KW",
+      "name": "Kuwait",
+      "color": "#007F5F"
+    },
+    {
+      "code": "KG",
+      "name": "Kyrgyzstan",
+      "color": "#EF233C"
+    },
+    {
+      "code": "LA",
+      "name": "Laos",
+      "color": "#4361EE"
+    },
+    {
+      "code": "LV",
+      "name": "Latvia",
+      "color": "#D90429"
+    },
+    {
+      "code": "LB",
+      "name": "Lebanon",
+      "color": "#E63946"
+    },
+    {
+      "code": "LY",
+      "name": "Libya",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "LT",
+      "name": "Lithuania",
+      "color": "#FFBE0B"
+    },
+    {
+      "code": "LU",
+      "name": "Luxembourg",
+      "color": "#4CC9F0"
+    },
+    {
+      "code": "MY",
+      "name": "Malaysia",
+      "color": "#3C6EFF"
+    },
+    {
+      "code": "MV",
+      "name": "Maldives",
+      "color": "#E5383B"
+    },
+    {
+      "code": "MA",
+      "name": "Morocco",
+      "color": "#D90429"
+    },
+    {
+      "code": "MM",
+      "name": "Myanmar",
+      "color": "#FFCA3A"
+    },
+    {
+      "code": "OM",
+      "name": "Oman",
+      "color": "#E63946"
+    },
+    {
+      "code": "PA",
+      "name": "Panama",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "PY",
+      "name": "Paraguay",
+      "color": "#4361EE"
+    },
+    {
+      "code": "PE",
+      "name": "Peru",
+      "color": "#EF233C"
+    },
+    {
+      "code": "QA",
+      "name": "Qatar",
+      "color": "#A4133C"
+    },
+    {
+      "code": "RO",
+      "name": "Romania",
+      "color": "#FFD60A"
+    },
+    {
+      "code": "SN",
+      "name": "Senegal",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "RS",
+      "name": "Serbia",
+      "color": "#E63946"
+    }
+  ],
+  "presets": [
+    {
+      "id": "all_103_infinity",
+      "label": "All 103 Flags \u221e Loop",
+      "mode": "arena_battle",
+      "countries": [
+        "IN",
+        "US",
+        "GB",
+        "JP",
+        "BR",
+        "FR",
+        "DE",
+        "IT",
+        "ES",
+        "CA",
+        "KR",
+        "CN",
+        "RU",
+        "MX",
+        "AU",
+        "TR",
+        "AR",
+        "PT",
+        "NL",
+        "ID",
+        "PK",
+        "BD",
+        "LK",
+        "NP",
+        "SA",
+        "EG",
+        "NG",
+        "ZA",
+        "UA",
+        "SE",
+        "NO",
+        "CH",
+        "GR",
+        "PL",
+        "TH",
+        "VN",
+        "PH",
+        "AE",
+        "SG",
+        "NZ",
+        "AF",
+        "AL",
+        "DZ",
+        "AO",
+        "AM",
+        "AT",
+        "AZ",
+        "BH",
+        "BY",
+        "BE",
+        "BO",
+        "BA",
+        "BG",
+        "KH",
+        "CM",
+        "CL",
+        "CO",
+        "CR",
+        "HR",
+        "CU",
+        "CY",
+        "CZ",
+        "DK",
+        "DO",
+        "EC",
+        "SV",
+        "EE",
+        "ET",
+        "FI",
+        "GE",
+        "GH",
+        "GT",
+        "HN",
+        "HU",
+        "IS",
+        "IR",
+        "IQ",
+        "IE",
+        "IL",
+        "JM",
+        "JO",
+        "KZ",
+        "KE",
+        "KW",
+        "KG",
+        "LA",
+        "LV",
+        "LB",
+        "LY",
+        "LT",
+        "LU",
+        "MY",
+        "MV",
+        "MA",
+        "MM",
+        "OM",
+        "PA",
+        "PY",
+        "PE",
+        "QA",
+        "RO",
+        "SN",
+        "RS"
+      ],
+      "title": "103 FLAGS TOURNAMENT",
+      "subtitle": "WIN = NEXT ROUND!",
+      "theme": "cyber_neon",
+      "audio_style": "mega_bass",
+      "bpm": 152,
+      "ball_size": 165,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.6
+    },
+    {
+      "id": "all_103_at_once",
+      "label": "All 103 At Once",
+      "mode": "arena_battle",
+      "countries": [
+        "IN",
+        "US",
+        "GB",
+        "JP",
+        "BR",
+        "FR",
+        "DE",
+        "IT",
+        "ES",
+        "CA",
+        "KR",
+        "CN",
+        "RU",
+        "MX",
+        "AU",
+        "TR",
+        "AR",
+        "PT",
+        "NL",
+        "ID",
+        "PK",
+        "BD",
+        "LK",
+        "NP",
+        "SA",
+        "EG",
+        "NG",
+        "ZA",
+        "UA",
+        "SE",
+        "NO",
+        "CH",
+        "GR",
+        "PL",
+        "TH",
+        "VN",
+        "PH",
+        "AE",
+        "SG",
+        "NZ",
+        "AF",
+        "AL",
+        "DZ",
+        "AO",
+        "AM",
+        "AT",
+        "AZ",
+        "BH",
+        "BY",
+        "BE",
+        "BO",
+        "BA",
+        "BG",
+        "KH",
+        "CM",
+        "CL",
+        "CO",
+        "CR",
+        "HR",
+        "CU",
+        "CY",
+        "CZ",
+        "DK",
+        "DO",
+        "EC",
+        "SV",
+        "EE",
+        "ET",
+        "FI",
+        "GE",
+        "GH",
+        "GT",
+        "HN",
+        "HU",
+        "IS",
+        "IR",
+        "IQ",
+        "IE",
+        "IL",
+        "JM",
+        "JO",
+        "KZ",
+        "KE",
+        "KW",
+        "KG",
+        "LA",
+        "LV",
+        "LB",
+        "LY",
+        "LT",
+        "LU",
+        "MY",
+        "MV",
+        "MA",
+        "MM",
+        "OM",
+        "PA",
+        "PY",
+        "PE",
+        "QA",
+        "RO",
+        "SN",
+        "RS"
+      ],
+      "title": "103 FLAGS ROYALE!",
+      "subtitle": "ALL 103 FIGHT AT ONCE!",
+      "theme": "ultraviolet_x",
+      "audio_style": "mega_bass",
+      "bpm": 158,
+      "ball_size": 135,
+      "tournament_loop": false,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.8
+    },
+    {
+      "id": "countries_24_battle",
+      "label": "24 Countries Battle",
+      "mode": "arena_battle",
+      "countries": [
+        "IN",
+        "US",
+        "GB",
+        "JP",
+        "BR",
+        "FR",
+        "DE",
+        "IT",
+        "ES",
+        "CA",
+        "KR",
+        "CN",
+        "RU",
+        "MX",
+        "AU",
+        "TR",
+        "AR",
+        "PT",
+        "NL",
+        "ID",
+        "PK",
+        "BD",
+        "LK",
+        "NP"
+      ],
+      "title": "24 COUNTRIES BATTLE",
+      "subtitle": "LAST FLAG STANDING WINS!",
+      "theme": "electric_cobalt",
+      "audio_style": "phonk",
+      "bpm": 154,
+      "ball_size": 145,
+      "tournament_loop": false,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.5
+    },
+    {
+      "id": "india_vs_world",
+      "label": "India vs World",
+      "mode": "arena_battle",
+      "countries": [
+        "IN",
+        "US",
+        "JP",
+        "BR",
+        "GB",
+        "FR",
+        "DE",
+        "PK"
+      ],
+      "title": "INDIA VS WORLD",
+      "subtitle": "WIN = NEXT ROUND!",
+      "theme": "synthwave_sunset",
+      "audio_style": "phonk",
+      "bpm": 150,
+      "ball_size": 165,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.4
+    },
+    {
+      "id": "blade_clash",
+      "label": "Spinning Blades",
+      "mode": "blade_duel",
+      "countries": [
+        "US",
+        "RU",
+        "CN",
+        "IN",
+        "JP",
+        "KR",
+        "BR",
+        "DE"
+      ],
+      "title": "BLADE DUEL ARENA",
+      "subtitle": "WINNER ADVANCES!",
+      "theme": "crimson_fury",
+      "audio_style": "mega_bass",
+      "bpm": 162,
+      "ball_size": 165,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.8
+    },
+    {
+      "id": "lava_ring",
+      "label": "Lava Ring Survival",
+      "mode": "shrinking_ring",
+      "countries": [
+        "FR",
+        "DE",
+        "GB",
+        "IT",
+        "ES",
+        "PT",
+        "NL",
+        "SE"
+      ],
+      "title": "EURO LAVA SURVIVAL",
+      "subtitle": "STAY IN THE CIRCLE!",
+      "theme": "solar_flare",
+      "audio_style": "epic_bass",
+      "bpm": 135,
+      "ball_size": 165,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.5
+    },
+    {
+      "id": "gauntlet_escape",
+      "label": "Maze Escape Race",
+      "mode": "gauntlet_race",
+      "countries": [
+        "JP",
+        "KR",
+        "IN",
+        "BR",
+        "CA"
+      ],
+      "title": "ESCAPE THE GAUNTLET",
+      "subtitle": "FIRST TO PORTAL WINS!",
+      "theme": "matrix_grid",
+      "audio_style": "arcade",
+      "bpm": 148,
+      "ball_size": 165,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 5,
+      "bass_boost": 1.3
+    },
+    {
+      "id": "titan_boss",
+      "label": "Titan Boss Raid",
+      "mode": "boss_raid",
+      "countries": [
+        "US",
+        "IN",
+        "PK",
+        "BD",
+        "NP",
+        "LK",
+        "CN",
+        "RU"
+      ],
+      "title": "GIANT BOSS RAID",
+      "subtitle": "CHALLENGERS VS TITAN!",
+      "theme": "gold_championship",
+      "audio_style": "epic_bass",
+      "bpm": 136,
+      "ball_size": 165,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 5,
+      "bass_boost": 1.7
+    },
+    {
+      "id": "grow_snowball",
+      "label": "Grow & Eat Chaos",
+      "mode": "grow_eat",
+      "countries": [
+        "BR",
+        "AR",
+        "MX",
+        "PT",
+        "ES",
+        "IT",
+        "AU",
+        "NZ"
+      ],
+      "title": "EAT TO GROW HUGE!",
+      "subtitle": "BIGGEST FLAG CRUSHES ALL",
+      "theme": "cosmic_void",
+      "audio_style": "hyper_trap",
+      "bpm": 156,
+      "ball_size": 165,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.5
+    },
+    {
+      "id": "pinball_bumpers",
+      "label": "Pinball Chaos",
+      "mode": "pinball_chaos",
+      "countries": [
+        "IN",
+        "US",
+        "GB",
+        "JP",
+        "BR",
+        "FR",
+        "DE",
+        "IT",
+        "ES",
+        "CA",
+        "KR",
+        "CN",
+        "RU",
+        "MX",
+        "AU",
+        "TR"
+      ],
+      "title": "PINBALL FLAG CHAOS",
+      "subtitle": "HYPER BUMPER BOUNCE!",
+      "theme": "candy_pop",
+      "audio_style": "arcade",
+      "bpm": 160,
+      "ball_size": 150,
+      "tournament_loop": false,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.5
+    },
+    {
+      "id": "black_hole",
+      "label": "Black Hole Vortex",
+      "mode": "gravity_vortex",
+      "countries": [
+        "IN",
+        "US",
+        "GB",
+        "JP",
+        "BR",
+        "FR",
+        "DE",
+        "IT",
+        "ES",
+        "CA",
+        "KR",
+        "CN",
+        "RU",
+        "MX",
+        "AU",
+        "TR",
+        "AR",
+        "PT",
+        "NL",
+        "ID",
+        "PK",
+        "BD",
+        "LK",
+        "NP"
+      ],
+      "title": "BLACK HOLE SURVIVAL",
+      "subtitle": "ESCAPE THE VORTEX CORE!",
+      "theme": "shadow_eclipse",
+      "audio_style": "mega_bass",
+      "bpm": 146,
+      "ball_size": 145,
+      "tournament_loop": false,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.7
+    }
+  ]
+}

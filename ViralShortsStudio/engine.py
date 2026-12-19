@@ -668,18 +668,39 @@ def render_short(
     caption_until = 0.0
     caption_color = (80, 230, 255)
     CAPTION_POOLS = {
-        "start": ["WHO TAKES THIS ROUND?!", "LET'S GOOOO!!", "TIME TO SETTLE THIS!", "NO HOLDING BACK!"],
-        "hit": ["OH!! HUGE HIT!", "HEY! WATCH IT!", "THAT'S GOTTA HURT!", "BRUTAL BOUNCE!", "STOP PUSHING ME!"],
-        "blade": ["SLICE! SO CLOSE!", "SHARP MOVE!", "WATCH THE BLADE!"],
-        "orb": ["POWER UP! WATCH OUT!", "TURBO MODE ON!", "OH NO, THEY'RE MAD NOW!"],
-        "ko": ["{name} IS OUT!!", "BOOM! {name} DOWN!", "GOODNIGHT {name}!", "BYE {name}!!"],
-        "win": ["{name} OWNS THIS!", "UNSTOPPABLE {name}!", "NEXT ROUND, STEP UP!"],
+        "start": ["WHO TAKES THIS ROUND?!", "LET'S GOOOO!!", "TIME TO SETTLE THIS!", "NO HOLDING BACK!", "FIGHT TIME BABY!", "LET THE BATTLE BEGIN!", "SHOW US WHAT YOU GOT!", "IT'S GO TIME!", "BRING THE HEAT!", "NO MERCY MODE ON!"],
+        "hit": ["OH!! HUGE HIT!", "HEY! WATCH IT!", "THAT'S GOTTA HURT!", "BRUTAL BOUNCE!", "STOP PUSHING ME!", "OUCH! THAT SMARTS!", "BIG OOF MOMENT!", "THAT'S A CRUNCH!", "BOOM SHAKALAKA!", "WHOA NELLY!", "HIT THE JACKPOT!", "SMAAAASH!", "BONK!", "THAT'S A KNOCK!", "CRAZY IMPACT!", "INSANE COLLISION!"],
+        "blade": ["SLICE! SO CLOSE!", "SHARP MOVE!", "WATCH THE BLADE!", "CUT DEEP!", "EDGY MOVE!", "SHARP EDGE!", "TOO CLOSE!", "RAZOR SHARP!", "NICKED IT!", "SICK SLICE!"],
+        "orb": ["POWER UP! WATCH OUT!", "TURBO MODE ON!", "OH NO, THEY'RE MAD NOW!", "BUFF ACTIVATED!", "LEVEL UP TIME!", "GETTING STRONGER!", "POWER SURGE!", "MAXIMUM POWER!", "BEAST MODE!", "SUPER CHARGED!", "THEY GOT THE ORB!", "BUFF SECURED!", "OH SNAP!", "TURBO BOOST!", "RAGE INCOMING!"],
+        "ko": ["{name} IS OUT!!", "BOOM! {name} DOWN!", "GOODNIGHT {name}!", "BYE {name}!!", "{name} GOT WRECKED!", "{name} ELIMINATED!", "{name} IS GONE!", "SEE YA {name}!", "{name} CRASHED OUT!", "{name} TUMBLED!", "WASTED {name}!", "{name} IS TOAST!", "ELIMINATED {name}!", "{name} DOWN FOR THE COUNT!", "GAME OVER {name}!", "{name} GOT DUNKED ON!"],
+        "win": ["{name} OWNS THIS!", "UNSTOPPABLE {name}!", "NEXT ROUND, STEP UP!", "{name} TAKES THE W!", "{name} IS THE GOAT!", "{name} DOMINATED!", "{name} WRECKED SHOP!", "{name} IS UNTOUCHABLE!", "{name} IS LEGENDARY!", "{name} IS THE CHAMP!", "{name} IS ON FIRE!", "{name} IS UNBEATABLE!", "{name} ROLLS ON!", "{name} IS A BEAST!", "{name} CANNOT BE STOPPED!", "{name} IS THE MVP!"],
+    }
+    CAPTION_POOLS_FUN = {
+        "start": ["LET'S GET SILLY!", "BATTLE TIME WOO!", "HERE WE GOOO!", "FUN TIMES AHEAD!", "PARTY MODE ON!", "CHAOS TIME!", "LOL LET'S FIGHT!", "BATTLE BATTLE BATTLE!", "WHO WILL WIN LOL!", "EXCITEMENT OVERLOAD!"],
+        "hit": ["OOPSIE!", "BONK!", "THAT TICKLED!", "LIL BUMP!", "OUCHIE!", "BOING!", "BOP BOP!", "POW RIGHT IN THE KISSER!", "SAD BUMPS!", "OUCHY WOUCHY!", "KABOOM!", "BONK BONK!", "SMOOCH THE WALL!", "BOUNCY BOUNCY!", "WHOOPS!", "BIG OOF LOL!"],
+        "blade": ["SNIP SNIP!", "SHARPY!", "EDGY!", "NICK NICK!", "CUT IT OUT!", "SLICE SLICE!", "TOO CLOSE FOR COMFORT!", "SKIRT!", "BRUSH!", "SNEAKY CUT!", "SHARPY DOO!", "NICKED YA!", "EDGINGTON!", "SLICEY!", "TOUCHED!", "SKIRTED!"],
+        "orb": ["OOH SHINY!", "GOTTA CATCH IT!", "BUFF TIME YAY!", "POWER YAY!", "TURBO TURBO!", "YUMMY ORB!", "LEVEL UP YIPPEE!", "BUFF OBTAINED!", "OOOH TREAT!", "SNAKE THE ORB!", "CHARGED UP!", "BUFF BABY!", "POWER SNACK!", "ORB COLLECTED!", "YUMMY!", "BUFFED!"],
+        "ko": ["{name} HAD A BAD TIME", "{name} GOES BYE BYE", "{name} SAYS GOODBYE", "{name} IS SLEEPY", "{name} RAGE QUIT", "{name} GOT TIRED", "{name} WANTS NAPTIME", "{name} IS OUT OF GAS", "{name} NEEDS A BREAK", "{name} OVER IT", "{name} IS DONEZO", "{name} PEACE OUT", "{name} LEFT THE CHAT", "{name} TIME TO GO", "{name} SORRY NOT SORRY", "{name} GG NO RE"],
+        "win": ["{name} IS THE WINNER WINNER!", "{name} TAKES THE CAKE!", "{name} IS VICTORIOUS!", "{name} WINS YAY!", "{name} IS THE BEST!", "{name} CELEBRATION TIME!", "{name} DID IT!", "{name} GETS THE TROPHY!", "{name} IS HAPPY!", "{name} WOOHOO!", "{name} IS CHAMPION!", "{name} IS LEGEND!", "{name} VICTORY DANCE!", "{name} ALL STARS!", "{name} IS MVP!", "{name} TOOK THE W!"],
+    }
+    CAPTION_POOLS_INTENSE = {
+        "start": ["WAR BEGINS NOW!", "NO SURVIVORS!", "TOTAL DESTRUCTION!", "FIGHT TO THE DEATH!", "SHOW NO MERCY!", "DOMINATE OR PERISH!", "DESTROY THEM ALL!", "ANNIHILATION MODE!", "NO PRISONERS!", "CRUSH YOUR ENEMIES!"],
+        "hit": ["DEVASTATING BLOW!", "CRITICAL DAMAGE!", "OBLITERATED!", "BRUTAL STRIKE!", "MASSIVE IMPACT!", "CRUSHING HIT!", "TOTAL WRECKAGE!", "DESTRUCTION!", "CATASTROPHIC!", "OBLITERATING BLOW!", "SHATTERING!", "DEMOLISHED!", "CRIPPLING HIT!", "ANIHILATED!", "UNFORGIVING!", "CRUEL STRIKE!"],
+        "blade": ["DEADLY SLASH!", "FATAL CUT!", "EXECUTION!", "LETHAL BLADE!", "VIOLENT STRIKE!", "BRUTAL SLICE!", "MERCILESS!", "SLAUGHTER!", "DECAPITATING!", "RUTHLESS!", "FATALITY!", "DEATH BLOW!", "MURDEROUS!", "BLOODY SLASH!", "VIOLENT!", "EXECUTIONER!"],
+        "orb": ["DESTRUCTIVE POWER!", "CHAOS UNLEASHED!", "APOCALYPSE MODE!", "ARMAGEDDON!", "TOTAL MADNESS!", "DESTRUCTION INCARNATE!", "CHAOS EMPOWERED!", "RAGE UNLEASHED!", "FURY UNBOUND!", "TERROR UNLEASHED!", "OBLITERATION READY!", "ANNIHILATION LOADED!", "DOOM APPROACHES!", "HORROR POWER!", "MAYHEM MODE!", "DESTRUCTION CHARGED!"],
+        "ko": ["{name} WAS DESTROYED!", "{name} ANNIHILATED!", "{name} OBLITERATED!", "{name} ELIMINATED FOREVER!", "{name} CRUSHED!", "{name} WIPED OUT!", "{name} ERASED!", "{name} EXTERMINATED!", "{name} DEMOLISHED!", "{name} SLAUGHTERED!", "{name} RAZED!", "{name} DECIMATED!", "{name} DESTROYED!", "{name} TERMINATED!", "{name} DEVASTATED!", "{name} CRIPPLED!"],
+        "win": ["{name} DOMINATES ALL!", "{name} DESTROYED EVERYONE!", "{name} IS THE DESTROYER!", "{name} OBLITERATED THE COMPETITION!", "{name} IS UNSTOPPABLE FORCE!", "{name} IS THE ANNIHILATOR!", "{name} IS THE EXECUTIONER!", "{name} IS A GOD OF WAR!", "{name} REIGNS SUPREME!", "{name} IS THE TITAN!", "{name} IS UNTOUCHABLE!", "{name} IS THE APEX PREDATOR!", "{name} IS THE LEGEND KILLER!", "{name} IS THE DESTROYER!", "{name} IS ABSOLUTE!", "{name} IS SUPREME!"],
     }
     def set_caption(kind: str, sec_now: float, dur: float = 1.6, name: str = "", color=(80, 230, 255)):
         nonlocal caption_text, caption_until, caption_color
         if not cfg.auto_captions or cfg.caption_style == "off":
             return
-        pool = CAPTION_POOLS.get(kind, CAPTION_POOLS["hit"])
+        if cfg.caption_style == "fun_meme":
+            pool = CAPTION_POOLS_FUN.get(kind, CAPTION_POOLS_FUN["hit"])
+        elif cfg.caption_style == "intense":
+            pool = CAPTION_POOLS_INTENSE.get(kind, CAPTION_POOLS_INTENSE["hit"])
+        else:
+            pool = CAPTION_POOLS.get(kind, CAPTION_POOLS["hit"])
         caption_text = rng.choice(pool).format(name=name.upper())
         caption_until = sec_now + dur
         caption_color = color
