@@ -1540,12 +1540,13 @@ function bindControls() {
 function updateExportEstimate() {
   const est = el("export-estimate");
   if (!est) return;
-  const frames = state.config.duration * state.config.fps;
-  const isFHD = state.config.width >= 1080;
+  const outFrames = state.config.duration * state.config.fps;
+  const resTag = state.config.width >= 8640 ? "16K" : state.config.width >= 4320 ? "8K" : state.config.width >= 2160 ? "4K" : state.config.width >= 1080 ? "FHD" : "HD";
   const speedMul = state.config.export_quality === "ultra_fast" ? 0.015 : state.config.export_quality === "balanced" ? 0.025 : 0.04;
-  const estSec = Math.max(3, Math.round(frames * speedMul * (isFHD ? 1.8 : 1.0)));
-  const warn = isFHD && state.config.fps === 60 && state.config.duration > 90 ? " • Heavy job" : " • Safe";
-  est.textContent = `Estimate: ${frames} frames • ~${estSec}s${warn}`;
+  const scaleFactor = state.config.width >= 8640 ? 4.5 : state.config.width >= 4320 ? 2.8 : state.config.width >= 2160 ? 1.8 : state.config.width >= 1080 ? 1.3 : 1.0;
+  const estSec = Math.max(4, Math.round(state.config.duration * 30 * speedMul * scaleFactor));
+  const warn = (state.config.width >= 4320 || state.config.fps >= 144) ? " • Fast Upscale" : " • Safe";
+  est.textContent = `Estimate: ${resTag} ${state.config.fps}fps (${outFrames} frames) • ~${estSec}s${warn}`;
 }
 
 async function cancelActiveExport() {

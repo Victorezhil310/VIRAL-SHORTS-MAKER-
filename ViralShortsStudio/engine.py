@@ -475,9 +475,15 @@ def render_short(
     cancel_event: Any = None,
 ) -> dict:
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    W, H = cfg.width, cfg.height
+    OUT_W, OUT_H = cfg.width, cfg.height
+    OUT_FPS = cfg.fps
+    # Fast hybrid pipeline: render internally at sharp HD/FHD and scale/interpolate to 4K/8K/16K or 90-240 FPS in FFmpeg
+    if OUT_W > 1080:
+        W, H = (720, 1280) if cfg.export_quality == "ultra_fast" else (1080, 1920)
+    else:
+        W, H = OUT_W, OUT_H
+    FPS = min(OUT_FPS, 30 if cfg.export_quality == "ultra_fast" else 60)
     S = W / BASE_W
-    FPS = cfg.fps
     dt = 1.0 / FPS
     total_frames = int(cfg.duration * FPS)
     rng = random.Random(cfg.seed)
@@ -1219,9 +1225,14 @@ def render_short(
     }
     ff_preset, ff_crf = preset_map.get(cfg.export_quality, ("ultrafast", "23"))
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-    cmd = [
-        ffmpeg, "-y", "-i", str(temp_mp4), "-i", str(wav_path),
-        "-c:v", "libx264", "-preset", ff_preset, "-crf", ff_crf, "-pix_fmt", "yuv420p",
+    cmd = [ffmpeg, "-y", "-i", str(temp_mp4), "-i", str(wav_path)]
+    if (W, H) != (OUT_W, OUT_H):
+        scale_flag = "fast_bilinear" if cfg.export_quality == "ultra_fast" else "lanczos"
+        cmd += ["-vf", f"scale={OUT_W}:{OUT_H}:flags={scale_flag}"]
+    if FPS != OUT_FPS:
+        cmd += ["-r", str(OUT_FPS)]
+    cmd += [
+        "-c:v", "libx264", "-preset", ff_preset, "-crf", ff_crf, "-threads", "0", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(output_path),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -1238,6 +1249,6 @@ def render_short(
         "winner": champ["name"] if champ else "Draw",
         "rounds": round_num,
         "duration": cfg.duration,
-        "resolution": f"{W}x{H}",
-        "fps": FPS,
+        "resolution": f"{OUT_W}x{OUT_H}",
+        "fps": OUT_FPS,
     }

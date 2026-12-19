@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Viral Shorts Studio — 103 Flags, 22 Themes & Infinity Loop</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2338bdf8'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='32' fill='%23090b12'>VS</text></svg>">
-  <link rel="stylesheet" href="/static/styles.css?v=6">
+  <link rel="stylesheet" href="/static/styles.css?v=7">
 </head>
 <body>
   <header class="topbar">
@@ -257,8 +257,12 @@
           <label class="field">
             <span>Frame Rate</span>
             <select id="ctrl-fps">
-              <option value="30" selected>30 FPS</option>
-              <option value="60">60 FPS</option>
+              <option value="30" selected>30 FPS (Fastest)</option>
+              <option value="60">60 FPS (Smooth)</option>
+              <option value="90">90 FPS (Ultra)</option>
+              <option value="120">120 FPS (Pro)</option>
+              <option value="144">144 FPS (Esports)</option>
+              <option value="240">240 FPS (Max)</option>
             </select>
           </label>
         </div>
@@ -267,6 +271,9 @@
           <select id="ctrl-resolution">
             <option value="720x1280" selected>720x1280 (Fast HD 9:16)</option>
             <option value="1080x1920">1080x1920 (Full HD 9:16)</option>
+            <option value="2160x3840">2160x3840 (4K Ultra HD)</option>
+            <option value="4320x7680">4320x7680 (8K Ultra HD)</option>
+            <option value="8640x15360">8640x15360 (16K Ultra HD)</option>
           </select>
         </label>
         <label class="slider-row">
@@ -307,6 +314,6 @@
     </aside>
   </main>
 
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>

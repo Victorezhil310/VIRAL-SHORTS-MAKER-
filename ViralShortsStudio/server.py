@@ -323,10 +323,17 @@ def start_render(req: RenderRequest) -> dict[str, str]:
         raise HTTPException(status_code=400, detail="Invalid theme")
     if req.audio_style not in AUDIO_STYLES:
         raise HTTPException(status_code=400, detail="Invalid audio style")
-    if req.fps not in (30, 60):
-        raise HTTPException(status_code=400, detail="FPS must be 30 or 60")
-    if (req.width, req.height) not in ((720, 1280), (1080, 1920)):
-        raise HTTPException(status_code=400, detail="Resolution must be 720x1280 or 1080x1920")
+    if req.fps not in (30, 60, 90, 120, 144, 240):
+        raise HTTPException(status_code=400, detail="FPS must be 30, 60, 90, 120, 144, or 240")
+    allowed_res = {
+        (720, 1280),
+        (1080, 1920),
+        (2160, 3840),
+        (4320, 7680),
+        (8640, 15360),
+    }
+    if (req.width, req.height) not in allowed_res:
+        raise HTTPException(status_code=400, detail="Unsupported resolution")
 
     codes = [c.upper() for c in req.countries if c.upper() in COUNTRIES]
     if len(codes) < 2:
