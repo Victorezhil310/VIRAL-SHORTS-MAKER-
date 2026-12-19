@@ -17,8 +17,9 @@ from countries import COUNTRIES, get_flag_image
 
 BASE_W, BASE_H = 720, 1280
 
-# 22 Rich Arena Themes (BGR colors for OpenCV + hex swatches for UI)
+# 40+ Rich Arena Themes (BGR colors for OpenCV + hex swatches for UI)
 THEMES: dict[str, dict] = {
+    # Original 22 themes
     "cyber_neon": {"name": "1. Cyber Neon", "bg_top": (32, 12, 24), "bg_bot": (62, 20, 48), "grid": (70, 42, 95), "border": (235, 115, 255), "accent": (255, 215, 70), "danger": (70, 70, 255), "hex": ["#180c20", "#ff6edc", "#46d7ff"]},
     "magma_pit": {"name": "2. Magma Pit", "bg_top": (14, 14, 38), "bg_bot": (22, 32, 78), "grid": (40, 46, 98), "border": (60, 135, 255), "accent": (85, 225, 255), "danger": (40, 85, 255), "hex": ["#260e0e", "#ff873c", "#ffe155"]},
     "arctic_ice": {"name": "3. Arctic Ice", "bg_top": (42, 24, 12), "bg_bot": (76, 52, 22), "grid": (94, 70, 36), "border": (255, 228, 110), "accent": (255, 248, 175), "danger": (90, 140, 255), "hex": ["#0c182a", "#6ee4ff", "#aff8ff"]},
@@ -41,6 +42,26 @@ THEMES: dict[str, dict] = {
     "desert_mirage": {"name": "20. Desert Mirage", "bg_top": (18, 28, 38), "bg_bot": (32, 54, 72), "grid": (52, 76, 94), "border": (185, 210, 105), "accent": (110, 215, 255), "danger": (60, 105, 255), "hex": ["#261c12", "#69d2b9", "#ffd76e"]},
     "shadow_eclipse": {"name": "21. Shadow Eclipse", "bg_top": (14, 14, 16), "bg_bot": (26, 24, 30), "grid": (46, 44, 52), "border": (165, 185, 245), "accent": (110, 175, 255), "danger": (60, 80, 255), "hex": ["#100e0e", "#f5b9a5", "#ffaf6e"]},
     "rainbow_prism": {"name": "22. Rainbow Prism", "bg_top": (28, 16, 22), "bg_bot": (50, 32, 42), "grid": (72, 54, 68), "border": (255, 190, 95), "accent": (135, 255, 215), "danger": (80, 90, 255), "hex": ["#16101c", "#5fbeff", "#d7ff87"]},
+    
+    # NEW THEMES - More vibrant and diverse
+    "volcano_core": {"name": "23. Volcano Core", "bg_top": (20, 8, 8), "bg_bot": (48, 16, 16), "grid": (68, 32, 32), "border": (255, 100, 50), "accent": (255, 200, 100), "danger": (255, 60, 40), "hex": ["#1a0808", "#ff6432", "#ffc864"]},
+    "ice_palace": {"name": "24. Ice Palace", "bg_top": (10, 20, 40), "bg_bot": (20, 40, 80), "grid": (40, 70, 120), "border": (150, 220, 255), "accent": (200, 240, 255), "danger": (100, 150, 255), "hex": ["#0a1428", "#96dcff", "#c8f0ff"]},
+    "neon_tokyo": {"name": "25. Neon Tokyo", "bg_top": (30, 10, 40), "bg_bot": (60, 20, 80), "grid": (90, 40, 120), "border": (255, 80, 200), "accent": (100, 255, 255), "danger": (200, 80, 255), "hex": ["#1e0a28", "#ff50c8", "#64ffff"]},
+    "desert_oasis": {"name": "26. Desert Oasis", "bg_top": (40, 30, 20), "bg_bot": (80, 60, 30), "grid": (120, 90, 50), "border": (255, 200, 100), "accent": (255, 220, 150), "danger": (200, 150, 50), "hex": ["#281e14", "#ffc864", "#ffdc96"]},
+    "cyber_punk": {"name": "27. Cyber Punk", "bg_top": (15, 15, 35), "bg_bot": (30, 30, 70), "grid": (50, 50, 110), "border": (100, 200, 255), "accent": (200, 100, 255), "danger": (255, 100, 200), "hex": ["#0f0f23", "#64c8ff", "#c864ff"]},
+    "emerald_forest": {"name": "28. Emerald Forest", "bg_top": (10, 30, 20), "bg_bot": (20, 60, 40), "grid": (40, 90, 60), "border": (100, 255, 150), "accent": (180, 255, 200), "danger": (50, 200, 100), "hex": ["#0a1e14", "#64ff96", "#b4ffc8"]},
+    "crimson_night": {"name": "29. Crimson Night", "bg_top": (40, 10, 20), "bg_bot": (80, 20, 40), "grid": (120, 40, 60), "border": (255, 80, 100), "accent": (255, 150, 180), "danger": (200, 50, 80), "hex": ["#280a14", "#ff5064", "#ff96b4"]},
+    "golden_temple": {"name": "30. Golden Temple", "bg_top": (30, 25, 15), "bg_bot": (60, 50, 25), "grid": (90, 75, 40), "border": (255, 215, 100), "accent": (255, 235, 150), "danger": (200, 180, 80), "hex": ["#1e1910", "#ffd764", "#ffeb96"]},
+    "sky_fortress": {"name": "31. Sky Fortress", "bg_top": (20, 30, 50), "bg_bot": (40, 60, 100), "grid": (70, 100, 150), "border": (150, 200, 255), "accent": (200, 230, 255), "danger": (100, 150, 255), "hex": ["#141e32", "#96c8ff", "#c8e6ff"]},
+    "lava_cave": {"name": "32. Lava Cave", "bg_top": (25, 10, 5), "bg_bot": (50, 20, 10), "grid": (75, 35, 15), "border": (255, 150, 50), "accent": (255, 200, 100), "danger": (255, 80, 30), "hex": ["#190a05", "#ff9632", "#ffc864"]},
+    "midnight_ocean": {"name": "33. Midnight Ocean", "bg_top": (10, 20, 40), "bg_bot": (20, 40, 80), "grid": (40, 70, 120), "border": (100, 180, 255), "accent": (150, 220, 255), "danger": (80, 140, 255), "hex": ["#0a1428", "#64b4ff", "#96dcff"]},
+    "cherry_blossom": {"name": "34. Cherry Blossom", "bg_top": (40, 20, 30), "bg_bot": (80, 40, 60), "grid": (120, 60, 90), "border": (255, 180, 200), "accent": (255, 220, 230), "danger": (255, 150, 170), "hex": ["#28141e", "#ffb4c8", "#ffdce6"]},
+    "electric_ghost": {"name": "35. Electric Ghost", "bg_top": (20, 20, 40), "bg_bot": (40, 40, 80), "grid": (60, 60, 120), "border": (150, 150, 255), "accent": (200, 200, 255), "danger": (100, 100, 255), "hex": ["#141428", "#9696ff", "#c8c8ff"]},
+    "fire_dragon": {"name": "36. Fire Dragon", "bg_top": (35, 15, 10), "bg_bot": (70, 30, 20), "grid": (105, 50, 30), "border": (255, 120, 50), "accent": (255, 180, 100), "danger": (200, 80, 30), "hex": ["#230f0a", "#ff7832", "#ffb464"]},
+    "ice_dragon": {"name": "37. Ice Dragon", "bg_top": (15, 25, 45), "bg_bot": (30, 50, 90), "grid": (50, 80, 130), "border": (120, 200, 255), "accent": (180, 230, 255), "danger": (80, 160, 255), "hex": ["#0f192d", "#78c8ff", "#b4e6ff"]},
+    "storm_cloud": {"name": "38. Storm Cloud", "bg_top": (25, 25, 35), "bg_bot": (50, 50, 70), "grid": (75, 75, 105), "border": (150, 180, 255), "accent": (200, 210, 255), "danger": (100, 120, 255), "hex": ["#191923", "#96b4ff", "#c8d2ff"]},
+    "golden_dragon": {"name": "39. Golden Dragon", "bg_top": (40, 30, 10), "bg_bot": (80, 60, 20), "grid": (120, 90, 30), "border": (255, 200, 50), "accent": (255, 230, 100), "danger": (200, 180, 50), "hex": ["#281e0a", "#ffc832", "#ffe664"]},
+    "shadow_knight": {"name": "40. Shadow Knight", "bg_top": (20, 15, 25), "bg_bot": (40, 30, 50), "grid": (60, 45, 75), "border": (180, 150, 255), "accent": (220, 200, 255), "danger": (150, 100, 255), "hex": ["#140f19", "#b496ff", "#dcc8ff"]},
 }
 
 MODES = {
@@ -546,8 +567,14 @@ def render_short(
         base_d = cfg.ball_size * S * auto_scale * (1.42 if is_boss else 0.92 if cfg.mode == "boss_raid" else 1.0)
         if cfg.mode == "gauntlet_race":
             base_d *= 0.72
+        # Level-based size scaling: higher rounds = slightly larger but capped
+        level_scale = 1.0 + min(0.25, (round_num - 1) * 0.03) if cfg.levels_enabled else 1.0
+        base_d *= level_scale
         rad = max(14.0 * S, base_d * 0.5)
         hp_max = float(cfg.start_hp * (3.0 if is_boss else 1.0))
+        # Level-based HP scaling
+        if cfg.levels_enabled:
+            hp_max *= (1.0 + (round_num - 1) * 0.15)
         if carry_hp is None or cfg.winner_heal_mode == "full":
             hp_val = hp_max
         elif cfg.winner_heal_mode == "half":
@@ -774,8 +801,10 @@ def render_short(
                 })
 
         round_speed_scale = max(1.0, 9.5 / max(3.2, round_budget)) if cfg.tournament_loop else (1.45 if len(first_batch) > 20 else 1.0)
+        # Level-based difficulty scaling
+        level_difficulty = 1.0 + (round_num - 1) * 0.12 if cfg.levels_enabled else 1.0
         sudden_death = round_elapsed > round_budget * 0.68
-        dmg_ramp = (1.85 if sudden_death else 1.0) * cfg.damage_mult * round_speed_scale
+        dmg_ramp = (1.85 if sudden_death else 1.0) * cfg.damage_mult * round_speed_scale * level_difficulty
 
         if sec >= round_pause_until and winner is None and grand_champion is None:
             for f in alive_list:
@@ -1099,7 +1128,8 @@ def render_short(
                     ]
                     winner = None
                     win_time = None
-                    if cfg.theme_per_round:
+                    # Theme changes every 3 rounds for variety but not every round
+                    if cfg.theme_per_round and (round_num % 3 == 0 or round_num == 1):
                         theme_idx = (theme_idx + 1) % len(theme_keys)
                         theme = THEMES[theme_keys[theme_idx]]
                         bg = build_backdrop(theme)
@@ -1249,8 +1279,15 @@ def render_short(
             _draw_text(frame, f"{lvl_tag}R{round_num} SUDDEN DEATH! | {int(sec):02d}s", int(202 * S), int(26 * S), (80, 95, 255), max(2, int(3 * S)))
         else:
             lvl_tag = f"LVL {round_num} | " if cfg.levels_enabled else ""
-            left_info = f"Q:{len(challenger_queue)}" if cfg.tournament_loop and challenger_queue else f"ALIVE:{len(alive_list)}"
-            _draw_text(frame, f"{lvl_tag}R{round_num} | {left_info} | {int(sec):02d}s", int(202 * S), int(26 * S), (255, 255, 255), max(2, int(3 * S)))
+            # Add level indicator with visual flair
+            level_indicator = ""
+            if cfg.levels_enabled:
+                level_bars = min(10, round_num // 3)
+                level_indicator = "█" * level_bars + "░" * (10 - level_bars)
+                left_info = f"{level_indicator} {int(sec):02d}s"
+            else:
+                left_info = f"ALIVE:{len(alive_list)}"
+            _draw_text(frame, f"{lvl_tag}R{round_num} | {left_info}", int(202 * S), int(26 * S), (255, 255, 255), max(2, int(3 * S)))
 
         if cfg.auto_captions and cfg.caption_style != "off" and caption_text and sec <= caption_until:
             cap_y = int(242 * S)
@@ -1273,11 +1310,12 @@ def render_short(
         progress_cb(total_frames, total_frames, "encoding")
 
     preset_map = {
-        "ultra_fast": ("ultrafast", "23"),
-        "balanced": ("veryfast", "21"),
-        "high_quality": ("fast", "19"),
+        "ultra_fast": ("ultrafast", "23", "0"),
+        "balanced": ("veryfast", "21", "2"),
+        "high_quality": ("fast", "18", "4"),
+        "ultra_quality": ("slow", "15", "8"),
     }
-    ff_preset, ff_crf = preset_map.get(cfg.export_quality, ("ultrafast", "23"))
+    ff_preset, ff_crf, ff_threads = preset_map.get(cfg.export_quality, ("ultrafast", "23", "0"))
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     cmd = [ffmpeg, "-y", "-i", str(temp_mp4), "-i", str(wav_path)]
     if (W, H) != (OUT_W, OUT_H):
@@ -1286,8 +1324,8 @@ def render_short(
     if FPS != OUT_FPS:
         cmd += ["-r", str(OUT_FPS)]
     cmd += [
-        "-c:v", "libx264", "-preset", ff_preset, "-crf", ff_crf, "-threads", "0", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(output_path),
+        "-c:v", "libx264", "-preset", ff_preset, "-crf", ff_crf, "-threads", ff_threads, "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(output_path),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
     temp_mp4.unlink(missing_ok=True)

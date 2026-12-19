@@ -32,6 +32,26 @@ const THEMES_JS = {
   desert_mirage: { bgTop: "#261c12", bgBot: "#483620", grid: "#5e4c34", border: "#69d2b9", accent: "#ffd76e", danger: "#ff693c" },
   shadow_eclipse: { bgTop: "#100e0e", bgBot: "#1e181a", grid: "#342c2e", border: "#f5b9a5", accent: "#ffaf6e", danger: "#ff503c" },
   rainbow_prism: { bgTop: "#16101c", bgBot: "#2a2032", grid: "#443648", border: "#5fbeff", accent: "#d7ff87", danger: "#ff5a50" },
+  
+  // NEW THEMES - 18 additional vibrant themes
+  volcano_core: { bgTop: "#1a0808", bgBot: "#301010", grid: "#442020", border: "#ff6432", accent: "#ffc864", danger: "#ff3c28" },
+  ice_palace: { bgTop: "#0a1428", bgBot: "#142850", grid: "#284678", border: "#96dcff", accent: "#c8f0ff", danger: "#6496ff" },
+  neon_tokyo: { bgTop: "#1e0a28", bgBot: "#3c1450", grid: "#5a1e78", border: "#ff50c8", accent: "#64ffff", danger: "#c850ff" },
+  desert_oasis: { bgTop: "#281e14", bgBot: "#503c1e", grid: "#785032", border: "#ffc864", accent: "#ffdc96", danger: "#c89632" },
+  cyber_punk: { bgTop: "#0f0f23", bgBot: "#1e1e46", grid: "#323270", border: "#64c8ff", accent: "#c864ff", danger: "#ff64c8" },
+  emerald_forest: { bgTop: "#0a1e14", bgBot: "#143e28", grid: "#285e3c", border: "#64ff96", accent: "#b4ffc8", danger: "#32c864" },
+  crimson_night: { bgTop: "#280a14", bgBot: "#501428", grid: "#781e3c", border: "#ff5064", accent: "#ff96b4", danger: "#c83250" },
+  golden_temple: { bgTop: "#1e1910", bgBot: "#3c3228", grid: "#5a4a3c", border: "#ffd764", accent: "#ffeb96", danger: "#c8b450" },
+  sky_fortress: { bgTop: "#141e32", bgBot: "#283c64", grid: "#466496", border: "#96c8ff", accent: "#c8e6ff", danger: "#6496ff" },
+  lava_cave: { bgTop: "#190a05", bgBot: "#321408", grid: "#4b2014", border: "#ff9632", accent: "#ffc864", danger: "#ff5028" },
+  midnight_ocean: { bgTop: "#0a1428", bgBot: "#142850", grid: "#284878", border: "#64b4ff", accent: "#96dcff", danger: "#5096ff" },
+  cherry_blossom: { bgTop: "#28141e", bgBot: "#50283c", grid: "#783c5a", border: "#ffb4c8", accent: "#ffdce6", danger: "#ff96aa" },
+  electric_ghost: { bgTop: "#141428", bgBot: "#282850", grid: "#3c3c78", border: "#9696ff", accent: "#c8c8ff", danger: "#6464ff" },
+  fire_dragon: { bgTop: "#230f0a", bgBot: "#461e14", grid: "#692e20", border: "#ff7832", accent: "#ffb464", danger: "#c85020" },
+  ice_dragon: { bgTop: "#0f192d", bgBot: "#1e325a", grid: "#324a82", border: "#78c8ff", accent: "#b4e6ff", danger: "#5096ff" },
+  storm_cloud: { bgTop: "#191923", bgBot: "#323246", grid: "#4b4b69", border: "#96b4ff", accent: "#c8d2ff", danger: "#6478ff" },
+  golden_dragon: { bgTop: "#281e0a", bgBot: "#503c14", grid: "#785a20", border: "#ffc832", accent: "#ffe664", danger: "#c8b432" },
+  shadow_knight: { bgTop: "#140f19", bgBot: "#281e32", grid: "#3c2e4b", border: "#b496ff", accent: "#dcc8ff", danger: "#9664ff" },
 };
 
 const state = {
