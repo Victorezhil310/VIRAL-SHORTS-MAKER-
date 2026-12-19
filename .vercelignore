@@ -50,5 +50,6 @@ yarn-error.log*
 *.temp
 ~$*
 
-# Root index.html (we use public/index.html instead)
+# Root files (we use public/ instead)
 index.html
+RUN_VIRAL_SHORTS_STUDIO.bat
