@@ -1,0 +1,1837 @@
+"use strict";
+
+const W = 720;
+const H = 1280;
+const ARENA_L = 28;
+const ARENA_R = W - 28;
+const ARENA_T = 255;
+const ARENA_B = H - 90;
+const ARENA_CX = (ARENA_L + ARENA_R) * 0.5;
+const ARENA_CY = (ARENA_T + ARENA_B) * 0.5;
+
+const THEMES_JS = {
+  cyber_neon: { bgTop: "#180c20", bgBot: "#30143e", grid: "#462a5f", border: "#ff73eb", accent: "#46d7ff", danger: "#ff4646" },
+  magma_pit: { bgTop: "#260e0e", bgBot: "#4e2016", grid: "#622e28", border: "#ff873c", accent: "#ffe155", danger: "#ff5528" },
+  arctic_ice: { bgTop: "#0c182a", bgBot: "#16344c", grid: "#24465e", border: "#6ee4ff", accent: "#aff8ff", danger: "#ff8c5a" },
+  gold_championship: { bgTop: "#1a1412", bgBot: "#302622", grid: "#2e3c38", border: "#ffd746", accent: "#fff273", danger: "#ff503c" },
+  matrix_grid: { bgTop: "#0c180c", bgBot: "#123412", grid: "#246024", border: "#73ff5f", accent: "#91ffaf", danger: "#ff733c" },
+  crimson_fury: { bgTop: "#1c0a10", bgBot: "#3e0e20", grid: "#561c36", border: "#ff3246", accent: "#ffd278", danger: "#ff3232" },
+  synthwave_sunset: { bgTop: "#220e30", bgBot: "#5c244e", grid: "#702e62", border: "#ff69c3", accent: "#ffcd78", danger: "#ff4b50" },
+  emerald_temple: { bgTop: "#0a1e1a", bgBot: "#123e30", grid: "#225640", border: "#41eb9b", accent: "#ffe15f", danger: "#ff6441" },
+  cosmic_void: { bgTop: "#0e0a24", bgBot: "#201442", grid: "#362654", border: "#9182ff", accent: "#b4d2ff", danger: "#ff555f" },
+  electric_cobalt: { bgTop: "#0a1230", bgBot: "#12245c", grid: "#20386e", border: "#3ca5ff", accent: "#78f5ff", danger: "#ff5f46" },
+  toxic_slime: { bgTop: "#101818", bgBot: "#1c3824", grid: "#2c5434", border: "#b9ff50", accent: "#6effeb", danger: "#ff41b9" },
+  royal_velvet: { bgTop: "#1c0c2a", bgBot: "#34164a", grid: "#4a2a5c", border: "#ff6ebe", accent: "#ffe164", danger: "#ff464b" },
+  solar_flare: { bgTop: "#26140c", bgBot: "#542a14", grid: "#6c3e24", border: "#ffaf37", accent: "#fff57d", danger: "#ff462d" },
+  midnight_sakura: { bgTop: "#180e22", bgBot: "#301a3a", grid: "#442c4e", border: "#ff91c3", accent: "#ffc3dc", danger: "#ff5050" },
+  inferno_ember: { bgTop: "#161010", bgBot: "#341e18", grid: "#482e28", border: "#ff7837", accent: "#ffcd55", danger: "#ff4128" },
+  ocean_abyss: { bgTop: "#081a26", bgBot: "#103644", grid: "#1c4a58", border: "#46ebe6", accent: "#8cffff", danger: "#ff6e50" },
+  titanium_steel: { bgTop: "#181a1e", bgBot: "#2a2e34", grid: "#3e444a", border: "#9bc3e1", accent: "#c8e6f5", danger: "#ff5f50" },
+  ultraviolet_x: { bgTop: "#1a0a36", bgBot: "#301258", grid: "#48246c", border: "#b45aff", accent: "#64e1f5", danger: "#ff4150" },
+  candy_pop: { bgTop: "#22122c", bgBot: "#40224a", grid: "#56345e", border: "#ff82d2", accent: "#87ffcd", danger: "#ff5555" },
+  desert_mirage: { bgTop: "#261c12", bgBot: "#483620", grid: "#5e4c34", border: "#69d2b9", accent: "#ffd76e", danger: "#ff693c" },
+  shadow_eclipse: { bgTop: "#100e0e", bgBot: "#1e181a", grid: "#342c2e", border: "#f5b9a5", accent: "#ffaf6e", danger: "#ff503c" },
+  rainbow_prism: { bgTop: "#16101c", bgBot: "#2a2032", grid: "#443648", border: "#5fbeff", accent: "#d7ff87", danger: "#ff5a50" },
+};
+
+const state = {
+  meta: null,
+  config: {
+    mode: "arena_battle",
+    countries: ["IN", "US", "JP", "BR", "GB", "FR", "DE", "PK"],
+    title: "INDIA VS WORLD",
+    subtitle: "WIN = NEXT ROUND!",
+    theme: "cyber_neon",
+    duration: 45,
+    fps: 30,
+    width: 720,
+    height: 1280,
+    ball_size: 165,
+    gravity: 420,
+    speed_mult: 1.0,
+    bounciness: 0.96,
+    start_hp: 100,
+    damage_mult: 1.0,
+    shrinking_zone: false,
+    powerups: true,
+    cartoon_eyes: true,
+    trails: true,
+    particles: true,
+    screen_shake: true,
+    damage_popups: true,
+    shockwaves: true,
+    bass_pulse: true,
+    confetti: true,
+    gloss_3d: true,
+    ambient_fx: true,
+    lightning_arcs: true,
+    vignette_glow: true,
+    tournament_loop: true,
+    infinity_loop: true,
+    levels_enabled: true,
+    theme_per_round: true,
+    fighters_per_round: 4,
+    winner_heal_mode: "full",
+    export_engine: "auto",
+    export_quality: "ultra_fast",
+    audio_style: "mega_bass",
+    bpm: 150,
+    bass_boost: 1.5,
+    music_vol: 0.75,
+    sfx_vol: 0.85,
+    sfx_enabled: true,
+    seed: 2026,
+    filename: "",
+  },
+  autoDownload: false,
+  activeJobId: null,
+  activeRecorder: null,
+  flagImages: new Map(),
+  paused: false,
+  playSpeed: 1,
+  audioOn: false,
+  audioCtx: null,
+  lastBeatIndex: -1,
+  sim: null,
+  renderPolling: null,
+};
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function el(id) {
+  return document.getElementById(id);
+}
+
+function loadFlagImage(code) {
+  if (state.flagImages.has(code)) return state.flagImages.get(code);
+  const img = new Image();
+  img.src = `/api/flags/${code}.png`;
+  state.flagImages.set(code, img);
+  return img;
+}
+
+function ensureAudioCtx() {
+  if (!state.audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) state.audioCtx = new AC();
+  }
+  if (state.audioCtx && state.audioCtx.state === "suspended") {
+    state.audioCtx.resume();
+  }
+  return state.audioCtx;
+}
+
+function playSfx(kind) {
+  if (!state.audioOn || !state.config.sfx_enabled || state.config.sfx_vol <= 0.01) return;
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const gain = ctx.createGain();
+  gain.connect(ctx.destination);
+  const vol = Math.min(0.45, state.config.sfx_vol * 0.25);
+
+  const osc = ctx.createOscillator();
+  osc.connect(gain);
+
+  if (kind === "hit") {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(65, now + 0.08);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  } else if (kind === "blade") {
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(1240, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.1);
+    gain.gain.setValueAtTime(vol * 0.7, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  } else if (kind === "orb") {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.14);
+    gain.gain.setValueAtTime(vol * 0.8, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  } else if (kind === "ko") {
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.32);
+    gain.gain.setValueAtTime(vol * 1.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    osc.start(now);
+    osc.stop(now + 0.34);
+  } else if (kind === "win") {
+    [523.25, 659.25, 783.99].forEach((freq) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(vol * 0.55, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(now);
+      o.stop(now + 0.56);
+    });
+  }
+}
+
+function tickLiveMusic(sec) {
+  if (!state.audioOn || state.config.audio_style === "none" || state.config.music_vol <= 0.01) return;
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  const beatDur = 60 / Math.max(90, state.config.bpm);
+  const subStep = Math.floor((sec / beatDur) * 2);
+  if (subStep <= state.lastBeatIndex) return;
+  state.lastBeatIndex = subStep;
+
+  const now = ctx.currentTime;
+  const bassGain = Math.max(0.4, Math.min(2.5, state.config.bass_boost));
+  const vol = Math.min(0.55, state.config.music_vol * 0.24 * bassGain);
+  const style = state.config.audio_style;
+
+  if (subStep % 2 === 0) {
+    const k = subStep / 2;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(style === "mega_bass" ? 115 : style === "hyper_trap" ? 120 : 95, now);
+    osc.frequency.exponentialRampToValueAtTime(style === "mega_bass" ? 32 : 36, now + (style === "mega_bass" ? 0.28 : 0.16));
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + (style === "mega_bass" ? 0.30 : 0.18));
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.32);
+
+    const bassNotes = style === "arcade"
+      ? [261.6, 329.6, 392.0, 523.3]
+      : style === "mega_bass"
+      ? [41.2, 41.2, 49.0, 36.7, 41.2, 55.0, 49.0, 36.7]
+      : [55.0, 55.0, 65.4, 49.0, 55.0, 73.4, 65.4, 49.0];
+    const bo = ctx.createOscillator();
+    const bg = ctx.createGain();
+    bo.type = style === "arcade" ? "square" : "sawtooth";
+    bo.frequency.setValueAtTime(bassNotes[k % bassNotes.length], now);
+    bg.gain.setValueAtTime(vol * 0.3, now);
+    bg.gain.exponentialRampToValueAtTime(0.001, now + beatDur * 0.78);
+    bo.connect(bg);
+    bg.connect(ctx.destination);
+    bo.start(now);
+    bo.stop(now + beatDur * 0.8);
+  }
+}
+
+function getCountryObj(code) {
+  return state.meta?.countries.find((c) => c.code === code) || { code, name: code, color: "#38bdf8" };
+}
+
+function spawnFighter(code, idx, totalN, rng, wins = 0, carryHp = null) {
+  const cfg = state.config;
+  const cinfo = getCountryObj(code);
+  loadFlagImage(code);
+  const isBoss = cfg.mode === "boss_raid" && idx === 0;
+  const autoScale = totalN <= 6 ? 1.0 : Math.max(0.24, Math.min(1.0, (5.8 / totalN) ** 0.48));
+  let diam = cfg.ball_size * autoScale * (isBoss ? 1.42 : cfg.mode === "boss_raid" ? 0.92 : 1.0);
+  if (cfg.mode === "gauntlet_race") diam *= 0.72;
+  const rad = Math.max(14, diam * 0.5);
+  const maxHp = cfg.start_hp * (isBoss ? 3 : 1);
+
+  let hpVal = maxHp;
+  if (carryHp !== null) {
+    if (cfg.winner_heal_mode === "half") hpVal = Math.min(maxHp, Math.max(maxHp * 0.35, carryHp + maxHp * 0.5));
+    else if (cfg.winner_heal_mode === "keep") hpVal = Math.max(maxHp * 0.25, carryHp);
+  }
+
+  let fx, fy;
+  if (cfg.mode === "gauntlet_race") {
+    fx = ARENA_L + 70 + idx * ((ARENA_R - ARENA_L - 140) / Math.max(1, totalN - 1));
+    fy = ARENA_T + rad + 20;
+  } else if (totalN > 10) {
+    const cols = Math.max(4, Math.ceil(Math.sqrt(totalN * 0.75)));
+    const rows = Math.max(2, Math.ceil(totalN / cols));
+    const colI = idx % cols;
+    const rowI = Math.floor(idx / cols);
+    const usableW = (ARENA_R - ARENA_L) - rad * 2.6;
+    const usableH = (ARENA_B - ARENA_T) - rad * 2.6;
+    fx = ARENA_L + rad * 1.3 + (colI + 0.5) * (usableW / cols) + (rng() - 0.5) * 12;
+    fy = ARENA_T + rad * 1.3 + (rowI + 0.5) * (usableH / rows) + (rng() - 0.5) * 12;
+  } else {
+    const ang = idx * ((Math.PI * 2) / Math.max(1, totalN)) + (rng() - 0.5) * 0.45;
+    const dist = 70 + rng() * 110;
+    fx = Math.max(ARENA_L + rad + 12, Math.min(ARENA_R - rad - 12, ARENA_CX + Math.cos(ang) * dist));
+    fy = Math.max(ARENA_T + rad + 20, Math.min(ARENA_B - rad - 20, ARENA_CY + Math.sin(ang) * dist));
+  }
+  const spd = (220 + rng() * 110) * cfg.speed_mult;
+  const vang = rng() * Math.PI * 2;
+  return {
+    code,
+    name: cinfo.name,
+    color: cinfo.color,
+    x: fx,
+    y: fy,
+    vx: Math.cos(vang) * spd,
+    vy: Math.sin(vang) * spd,
+    radius: rad,
+    mass: (rad / 60) ** 2,
+    hp: hpVal,
+    maxHp,
+    alive: true,
+    isBoss,
+    wins,
+    bladeAngle: rng() * Math.PI * 2,
+    rageTimer: 0,
+    speedTimer: 0,
+    flash: 0,
+    cooldown: 0,
+    kills: 0,
+    dmgDealt: 0,
+    trail: [],
+  };
+}
+
+function initSimulation() {
+  const cfg = state.config;
+  const rng = mulberry32(cfg.seed || 2026);
+  const codes = cfg.countries.length >= 2 ? [...cfg.countries] : ["IN", "US"];
+  const perRound = Math.max(2, Math.min(8, cfg.fighters_per_round));
+
+  let firstBatch;
+  let challengerQueue = [];
+  if (cfg.tournament_loop) {
+    firstBatch = codes.slice(0, perRound);
+    challengerQueue = codes.slice(perRound);
+  } else {
+    firstBatch = codes;
+  }
+
+  const fighters = firstBatch.map((code, idx) => spawnFighter(code, idx, firstBatch.length, rng, 0, null));
+  const ambientStars = Array.from({ length: 28 }, () => ({
+    x: ARENA_L + 10 + rng() * (ARENA_R - ARENA_L - 20),
+    y: ARENA_T + 10 + rng() * (ARENA_B - ARENA_T - 20),
+    vy: -12 - rng() * 24,
+    r: 1.6 + rng() * 2.4,
+  }));
+
+  const bumpers = [];
+  const bars = [];
+  if (cfg.mode === "gauntlet_race") {
+    for (let row = 0; row < 3; row++) {
+      const by = ARENA_T + (row + 1) * (ARENA_B - ARENA_T) * 0.22;
+      const cols = row % 2 === 0 ? 4 : 3;
+      for (let col = 0; col < cols; col++) {
+        const bx = ARENA_L + (col + 0.8 + (row % 2 === 1 ? 0.4 : 0)) * (ARENA_R - ARENA_L) / (cols + 0.6);
+        bumpers.push({ x: bx, y: by, r: 24 });
+      }
+    }
+    bars.push(
+      { cx: ARENA_CX - 120, cy: ARENA_T + 280, len: 115, ang: 0, spd: 2.1 },
+      { cx: ARENA_CX + 120, cy: ARENA_T + 520, len: 125, ang: 1.2, spd: -2.4 },
+      { cx: ARENA_CX, cy: ARENA_T + 740, len: 140, ang: 0.5, spd: 2.8 }
+    );
+  } else if (cfg.mode === "pinball_chaos") {
+    [
+      [0.28, 0.25], [0.72, 0.25], [0.50, 0.48],
+      [0.25, 0.72], [0.75, 0.72], [0.18, 0.48], [0.82, 0.48],
+    ].forEach(([pxf, pyf]) => {
+      bumpers.push({ x: ARENA_L + (ARENA_R - ARENA_L) * pxf, y: ARENA_T + (ARENA_B - ARENA_T) * pyf, r: 28 });
+    });
+  }
+
+  state.sim = {
+    rng,
+    allCodes: codes,
+    challengerQueue,
+    perRound,
+    roundNum: 1,
+    roundStartSec: 0,
+    roundPauseUntil: 1.5,
+    winTime: null,
+    grandChampion: null,
+    winStreaks: {},
+    sec: 0,
+    fighters,
+    ambientStars,
+    bumpers,
+    bars,
+    orbs: [],
+    particles: [],
+    shockwaves: [],
+    lightning: [],
+    confetti: [],
+    popups: [],
+    orbTimer: 1.6,
+    shake: 0,
+    winner: null,
+    lastHitSfx: -1,
+    telemetryTick: 0,
+  };
+  state.lastBeatIndex = -1;
+  updateTelemetryUI();
+}
+
+function stepSim(dt) {
+  const sim = state.sim;
+  const cfg = state.config;
+  if (!sim) return;
+
+  sim.sec += dt;
+  const sec = sim.sec;
+  tickLiveMusic(sec);
+
+  for (const st of sim.ambientStars) {
+    st.y += st.vy * dt;
+    if (st.y < ARENA_T + 6) {
+      st.y = ARENA_B - 8;
+      st.x = ARENA_L + 10 + sim.rng() * (ARENA_R - ARENA_L - 20);
+    }
+  }
+
+  const alive = sim.fighters.filter((f) => f.alive);
+  const roundElapsed = Math.max(0, sec - sim.roundStartSec);
+  const ringActive = (cfg.mode === "shrinking_ring" || cfg.shrinking_zone) && cfg.mode !== "gauntlet_race";
+  const maxRingR = Math.min((ARENA_R - ARENA_L) * 0.49, (ARENA_B - ARENA_T) * 0.49);
+  const ringProg = Math.max(0, Math.min(1, (roundElapsed - 1.5) / 14));
+  const ringR = maxRingR - (maxRingR - 95) * ringProg;
+  const finishY = ARENA_B - 48;
+  const suddenDeath = roundElapsed > 11;
+  const massScale = !cfg.tournament_loop && sim.fighters.length > 20 ? 1.55 : 1.0;
+  const dmgRamp = (suddenDeath ? 1.85 : 1.0) * cfg.damage_mult * massScale;
+
+  if (sec >= sim.roundPauseUntil && !sim.winner && !sim.grandChampion && (cfg.powerups || cfg.mode === "grow_eat")) {
+    sim.orbTimer -= dt;
+    const maxOrbs = cfg.mode === "grow_eat" ? 6 : 3;
+    if (sim.orbTimer <= 0 && sim.orbs.length < maxOrbs) {
+      sim.orbTimer = cfg.mode === "grow_eat" ? 1.1 : 2.8;
+      const kinds = ["heal", "rage", "speed"];
+      sim.orbs.push({
+        x: ARENA_L + 55 + sim.rng() * (ARENA_R - ARENA_L - 110),
+        y: ARENA_T + 65 + sim.rng() * (ARENA_B - ARENA_T - 130),
+        r: 16,
+        kind: cfg.mode === "grow_eat" ? "grow" : kinds[Math.floor(sim.rng() * kinds.length)],
+      });
+    }
+  }
+
+  if (sec >= sim.roundPauseUntil && !sim.winner && !sim.grandChampion) {
+    for (const f of alive) {
+      f.flash = Math.max(0, f.flash - dt * 5);
+      f.cooldown = Math.max(0, f.cooldown - dt);
+      f.rageTimer = Math.max(0, f.rageTimer - dt);
+      f.speedTimer = Math.max(0, f.speedTimer - dt);
+      f.bladeAngle += 5.5 * dt;
+
+      const spdBoost = f.speedTimer > 0 ? 1.38 : 1.0;
+      const gVal = cfg.gravity * (cfg.mode === "gauntlet_race" ? 1.25 : 1.0);
+      f.vy += gVal * dt;
+      f.x += f.vx * spdBoost * dt;
+      f.y += f.vy * spdBoost * dt;
+
+      const curSpd = Math.hypot(f.vx, f.vy);
+      const minSpd = 175 * cfg.speed_mult;
+      const maxSpd = 580 * cfg.speed_mult;
+      if (curSpd > 0.01 && curSpd < minSpd) {
+        const s = minSpd / curSpd;
+        f.vx *= s;
+        f.vy *= s;
+      } else if (curSpd > maxSpd) {
+        const s = maxSpd / curSpd;
+        f.vx *= s;
+        f.vy *= s;
+      }
+
+      if (f.x - f.radius < ARENA_L + 4) {
+        f.x = ARENA_L + 4 + f.radius;
+        f.vx = Math.abs(f.vx) * cfg.bounciness;
+      } else if (f.x + f.radius > ARENA_R - 4) {
+        f.x = ARENA_R - 4 - f.radius;
+        f.vx = -Math.abs(f.vx) * cfg.bounciness;
+      }
+
+      if (f.y - f.radius < ARENA_T + 4) {
+        f.y = ARENA_T + 4 + f.radius;
+        f.vy = Math.abs(f.vy) * cfg.bounciness;
+      } else if (f.y + f.radius > ARENA_B - 4) {
+        f.y = ARENA_B - 4 - f.radius;
+        f.vy = -Math.max(180, Math.abs(f.vy) * cfg.bounciness);
+      }
+
+      if (cfg.trails) {
+        f.trail.push({ x: f.x, y: f.y });
+        if (f.trail.length > 10) f.trail.shift();
+      }
+
+      if (ringActive) {
+        const dCenter = Math.hypot(f.x - ARENA_CX, f.y - ARENA_CY);
+        if (dCenter + f.radius * 0.35 > ringR) {
+          f.hp = Math.max(0, f.hp - 20 * dmgRamp * dt);
+        }
+      }
+
+      if (cfg.mode === "gauntlet_race" || cfg.mode === "pinball_chaos") {
+        for (const bmp of sim.bumpers) {
+          const dx = f.x - bmp.x;
+          const dy = f.y - bmp.y;
+          const dist = Math.hypot(dx, dy);
+          const md = f.radius + bmp.r;
+          if (dist > 0.01 && dist < md) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            f.x = bmp.x + nx * md;
+            f.y = bmp.y + ny * md;
+            const dot = f.vx * nx + f.vy * ny;
+            if (dot < 0) {
+              const boost = cfg.mode === "pinball_chaos" ? 2.35 : 2.05;
+              f.vx -= boost * dot * nx;
+              f.vy -= boost * dot * ny;
+              if (cfg.mode === "pinball_chaos" && cfg.shockwaves) {
+                sim.shockwaves.push({ x: bmp.x, y: bmp.y, r: bmp.r, maxR: bmp.r + 45, life: 0.25, color: "#fde047" });
+              }
+            }
+          }
+        }
+        if (cfg.mode === "gauntlet_race" && f.y + f.radius >= finishY && !sim.winner) {
+          sim.winner = f;
+        }
+      }
+
+      if (cfg.mode === "gravity_vortex") {
+        const vdx = ARENA_CX - f.x;
+        const vdy = ARENA_CY - f.y;
+        const vdist = Math.hypot(vdx, vdy);
+        if (vdist > 4) {
+          const pull = 360 / Math.max(60, vdist);
+          f.vx += (vdx / vdist) * pull * 90 * dt + (-vdy / vdist) * 140 * dt;
+          f.vy += (vdy / vdist) * pull * 90 * dt + (vdx / vdist) * 140 * dt;
+        }
+        if (vdist < 56 + f.radius * 0.4) {
+          f.hp = Math.max(0, f.hp - 32 * dmgRamp * dt);
+        }
+      }
+    }
+
+    if (cfg.mode === "gauntlet_race") {
+      for (const bar of sim.bars) {
+        bar.ang += bar.spd * dt;
+        const x1 = bar.cx - Math.cos(bar.ang) * bar.len;
+        const y1 = bar.cy - Math.sin(bar.ang) * bar.len;
+        const x2 = bar.cx + Math.cos(bar.ang) * bar.len;
+        const y2 = bar.cy + Math.sin(bar.ang) * bar.len;
+        const abx = x2 - x1;
+        const aby = y2 - y1;
+        const abLen2 = abx * abx + aby * aby + 1e-6;
+        for (const f of alive) {
+          const tProj = Math.max(0, Math.min(1, ((f.x - x1) * abx + (f.y - y1) * aby) / abLen2));
+          const px = x1 + tProj * abx;
+          const py = y1 + tProj * aby;
+          const dx = f.x - px;
+          const dy = f.y - py;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.01 && dist < f.radius + 8) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            f.x = px + nx * (f.radius + 8);
+            f.y = py + ny * (f.radius + 8);
+            const dot = f.vx * nx + f.vy * ny;
+            if (dot < 0) {
+              f.vx -= 1.9 * dot * nx;
+              f.vy -= 1.9 * dot * ny;
+            }
+          }
+        }
+      }
+    }
+
+    sim.orbs = sim.orbs.filter((orb) => {
+      for (const f of alive) {
+        if (Math.hypot(f.x - orb.x, f.y - orb.y) < f.radius + orb.r) {
+          playSfx("orb");
+          let lbl = "+25 HP";
+          let pcol = "#4ade80";
+          if (orb.kind === "heal") {
+            f.hp = Math.min(f.maxHp, f.hp + 25);
+          } else if (orb.kind === "rage") {
+            f.rageTimer = 5;
+            lbl = "RAGE 2X!";
+            pcol = "#fb7185";
+          } else if (orb.kind === "speed") {
+            f.speedTimer = 5;
+            lbl = "TURBO!";
+            pcol = "#fde047";
+          } else {
+            f.radius = Math.min(145, f.radius + 6.5);
+            f.mass = (f.radius / 60) ** 2;
+            f.hp = Math.min(f.maxHp * 1.4, f.hp + 12);
+            lbl = "+SIZE!";
+            pcol = "#5eead4";
+          }
+          if (cfg.damage_popups) {
+            sim.popups.push({ x: f.x, y: f.y - f.radius, text: lbl, color: pcol, life: 0.75 });
+          }
+          return false;
+        }
+      }
+      return true;
+    });
+
+    for (let i = 0; i < alive.length; i++) {
+      for (let j = i + 1; j < alive.length; j++) {
+        const a = alive[i];
+        const b = alive[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = a.radius + b.radius;
+        if (dist > 0.001 && dist < minDist) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = (minDist - dist) * 0.5;
+          a.x -= nx * overlap;
+          a.y -= ny * overlap;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+
+          const velN = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          if (velN < 0) {
+            const invA = 1 / a.mass;
+            const invB = 1 / b.mass;
+            const jImp = (-(1 + Math.min(1.08, cfg.bounciness)) * velN) / (invA + invB);
+            a.vx -= jImp * invA * nx;
+            a.vy -= jImp * invA * ny;
+            b.vx += jImp * invB * nx;
+            b.vy += jImp * invB * ny;
+
+            if (cfg.mode !== "gauntlet_race" && (a.cooldown <= 0 || b.cooldown <= 0)) {
+              let dmgA = (5 + sim.rng() * 6) * dmgRamp * (b.rageTimer > 0 ? 1.8 : 1);
+              let dmgB = (5 + sim.rng() * 6) * dmgRamp * (a.rageTimer > 0 ? 1.8 : 1);
+              if (cfg.mode === "grow_eat") {
+                dmgA *= Math.max(0.6, b.radius / Math.max(1, a.radius));
+                dmgB *= Math.max(0.6, a.radius / Math.max(1, b.radius));
+              }
+              if (cfg.mode === "blade_duel") {
+                dmgA *= 1.35;
+                dmgB *= 1.35;
+              }
+              a.hp = Math.max(0, a.hp - dmgA);
+              b.hp = Math.max(0, b.hp - dmgB);
+              a.dmgDealt += dmgB;
+              b.dmgDealt += dmgA;
+              a.flash = 1;
+              b.flash = 1;
+              a.cooldown = 0.14;
+              b.cooldown = 0.14;
+              if (cfg.screen_shake) sim.shake = Math.max(sim.shake, 5);
+              if (sec - sim.lastHitSfx > 0.08) {
+                playSfx(cfg.mode === "blade_duel" ? "blade" : "hit");
+                sim.lastHitSfx = sec;
+              }
+              const mx = (a.x + b.x) * 0.5;
+              const my = (a.y + b.y) * 0.5;
+              if (cfg.shockwaves) {
+                sim.shockwaves.push({ x: mx, y: my, r: 8, maxR: alive.length > 20 ? 36 : 98, life: 0.25, color: "#fde047" });
+              }
+              if (cfg.lightning_arcs && alive.length <= 24) {
+                sim.lightning.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, life: 0.16 });
+              }
+              if (cfg.damage_popups && alive.length <= 24) {
+                sim.popups.push({ x: a.x, y: a.y - a.radius, text: `-${Math.round(dmgA)}`, color: "#fb7185", life: 0.55 });
+                sim.popups.push({ x: b.x, y: b.y - b.radius, text: `-${Math.round(dmgB)}`, color: "#fb7185", life: 0.55 });
+              }
+              if (cfg.particles) {
+                const sparkN = alive.length > 20 ? 4 : 12;
+                for (let k = 0; k < sparkN; k++) {
+                  const ang = sim.rng() * Math.PI * 2;
+                  const sp = 100 + sim.rng() * 210;
+                  sim.particles.push({ x: mx, y: my, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 0.35, color: "#fde047", r: 4 });
+                }
+              }
+              if (a.hp <= 0) b.kills += 1;
+              if (b.hp <= 0) a.kills += 1;
+            }
+          }
+        }
+      }
+    }
+
+    if (cfg.mode === "blade_duel") {
+      for (const att of alive) {
+        const bx = att.x + Math.cos(att.bladeAngle) * (att.radius + 26);
+        const by = att.y + Math.sin(att.bladeAngle) * (att.radius + 26);
+        for (const tgt of alive) {
+          if (tgt === att || tgt.cooldown > 0) continue;
+          if (Math.hypot(tgt.x - bx, tgt.y - by) < tgt.radius + 16) {
+            const bdmg = (8 + sim.rng() * 7) * dmgRamp * (att.rageTimer > 0 ? 1.8 : 1);
+            tgt.hp = Math.max(0, tgt.hp - bdmg);
+            att.dmgDealt += bdmg;
+            tgt.flash = 1;
+            tgt.cooldown = 0.22;
+            if (tgt.hp <= 0) att.kills += 1;
+            if (sec - sim.lastHitSfx > 0.07) {
+              playSfx("blade");
+              sim.lastHitSfx = sec;
+            }
+            if (cfg.lightning_arcs) {
+              sim.lightning.push({ x1: bx, y1: by, x2: tgt.x, y2: tgt.y, life: 0.14 });
+            }
+            if (cfg.damage_popups) {
+              sim.popups.push({ x: tgt.x, y: tgt.y - tgt.radius, text: `SAW -${Math.round(bdmg)}`, color: "#f87171", life: 0.6 });
+            }
+          }
+        }
+      }
+    }
+
+    for (const f of alive) {
+      if (f.hp <= 0) {
+        f.alive = false;
+        playSfx("ko");
+        if (cfg.screen_shake) sim.shake = Math.max(sim.shake, 12);
+        if (cfg.shockwaves) {
+          sim.shockwaves.push({ x: f.x, y: f.y, r: 18, maxR: 170, life: 0.42, color: f.color });
+        }
+        if (cfg.particles) {
+          for (let k = 0; k < 28; k++) {
+            const ang = sim.rng() * Math.PI * 2;
+            const sp = 120 + sim.rng() * 340;
+            sim.particles.push({ x: f.x, y: f.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 0.65, color: f.color, r: 5 });
+          }
+        }
+        if (cfg.damage_popups) {
+          sim.popups.push({ x: f.x, y: f.y, text: "K.O.!", color: "#ef4444", life: 0.9 });
+        }
+      }
+    }
+  }
+
+  const nowAlive = sim.fighters.filter((f) => f.alive);
+  if (!sim.winner && !sim.grandChampion) {
+    if (nowAlive.length === 1) {
+      sim.winner = nowAlive[0];
+    } else if (nowAlive.length === 0) {
+      sim.winner = sim.fighters.slice().sort((a, b) => b.dmgDealt - a.dmgDealt)[0];
+      sim.winner.alive = true;
+      sim.winner.hp = Math.max(1, sim.winner.hp);
+    } else if (roundElapsed >= 20) {
+      sim.winner = cfg.mode === "gauntlet_race"
+        ? nowAlive.slice().sort((a, b) => b.y - a.y)[0]
+        : nowAlive.slice().sort((a, b) => b.hp - a.hp)[0];
+    }
+
+    if (sim.winner) {
+      sim.winTime = sec;
+      sim.winner.wins += 1;
+      sim.winStreaks[sim.winner.code] = (sim.winStreaks[sim.winner.code] || 0) + 1;
+      playSfx("win");
+      if (cfg.confetti) {
+        for (let k = 0; k < 38; k++) {
+          sim.confetti.push({
+            x: ARENA_L + 30 + sim.rng() * (ARENA_R - ARENA_L - 60),
+            y: ARENA_T + 20 + sim.rng() * 100,
+            vx: (sim.rng() - 0.5) * 220,
+            vy: 90 + sim.rng() * 170,
+            life: 1.4,
+            color: `hsl(${Math.floor(sim.rng() * 360)}, 90%, 62%)`,
+          });
+        }
+      }
+      updateTelemetryUI();
+    }
+  }
+
+  if (sim.winner && !sim.grandChampion) {
+    if (cfg.tournament_loop) {
+      if (sec - sim.winTime >= 1.25) {
+        const hasMore = sim.challengerQueue.length > 0;
+        if (hasMore || cfg.infinity_loop) {
+          sim.roundNum += 1;
+          sim.roundStartSec = sec;
+          sim.roundPauseUntil = sec + 0.9;
+          sim.orbs = [];
+          let nextChallengers;
+          if (hasMore) {
+            const takeN = Math.min(sim.perRound - 1, sim.challengerQueue.length);
+            nextChallengers = sim.challengerQueue.slice(0, takeN);
+            sim.challengerQueue = sim.challengerQueue.slice(takeN);
+            if (cfg.infinity_loop && sim.challengerQueue.length === 0) {
+              const pool = sim.allCodes.filter((c) => c !== sim.winner.code && !nextChallengers.includes(c));
+              for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(sim.rng() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+              }
+              sim.challengerQueue.push(...pool);
+            }
+          } else {
+            const others = sim.allCodes.filter((c) => c !== sim.winner.code);
+            for (let i = others.length - 1; i > 0; i--) {
+              const j = Math.floor(sim.rng() * (i + 1));
+              [others[i], others[j]] = [others[j], others[i]];
+            }
+            nextChallengers = others.slice(0, sim.perRound - 1);
+          }
+
+          const batch = [sim.winner.code, ...nextChallengers];
+          sim.fighters = batch.map((code, idx) =>
+            spawnFighter(code, idx, batch.length, sim.rng, sim.winStreaks[code] || 0, idx === 0 ? sim.winner.hp : null)
+          );
+          sim.winner = null;
+          sim.winTime = null;
+          if (cfg.theme_per_round && state.meta?.themes?.length) {
+            const idxT = state.meta.themes.findIndex((t) => t.id === cfg.theme);
+            const nextTheme = state.meta.themes[(idxT + 1) % state.meta.themes.length];
+            cfg.theme = nextTheme.id;
+            if (el("ctrl-theme")) el("ctrl-theme").value = nextTheme.id;
+            renderThemeSwatches();
+          }
+          updateTelemetryUI();
+        } else {
+          sim.grandChampion = sim.winner;
+        }
+      }
+    } else if (cfg.infinity_loop && sec - sim.winTime >= 2.4) {
+      initSimulation();
+      return;
+    }
+  } else if (sim.grandChampion && cfg.infinity_loop && sec - sim.winTime >= 2.8) {
+    initSimulation();
+    return;
+  }
+
+  sim.particles = sim.particles.filter((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; return p.life > 0; });
+  sim.shockwaves = sim.shockwaves.filter((sw) => { sw.life -= dt; return sw.life > 0; });
+  sim.lightning = sim.lightning.filter((b) => { b.life -= dt; return b.life > 0; });
+  sim.confetti = sim.confetti.filter((cf) => { cf.x += cf.vx * dt; cf.y += cf.vy * dt; cf.life -= dt; return cf.life > 0; });
+  sim.popups = sim.popups.filter((p) => { p.y -= 55 * dt; p.life -= dt; return p.life > 0; });
+  sim.shake *= 0.78;
+
+  sim.telemetryTick += dt;
+  if (sim.telemetryTick >= 0.14) {
+    sim.telemetryTick = 0;
+    updateTelemetryUI();
+  }
+}
+
+function drawCanvas() {
+  const canvas = el("preview-canvas");
+  const ctx = canvas.getContext("2d");
+  const sim = state.sim;
+  const cfg = state.config;
+  const th = THEMES_JS[cfg.theme] || THEMES_JS.cyber_neon;
+  if (!sim) return;
+
+  ctx.save();
+  if (cfg.screen_shake && sim.shake > 0.5) {
+    ctx.translate((Math.random() - 0.5) * sim.shake * 2, (Math.random() - 0.5) * sim.shake * 2);
+  }
+
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, th.bgTop);
+  grad.addColorStop(1, th.bgBot);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  if (cfg.vignette_glow) {
+    const spot = ctx.createRadialGradient(ARENA_CX, ARENA_CY, 60, ARENA_CX, ARENA_CY, 620);
+    spot.addColorStop(0, th.accent + "22");
+    spot.addColorStop(0.65, "rgba(0,0,0,0)");
+    spot.addColorStop(1, "rgba(0,0,0,0.45)");
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  ctx.strokeStyle = th.grid;
+  ctx.lineWidth = 1;
+  for (let x = ARENA_L; x <= ARENA_R; x += 60) {
+    ctx.beginPath();
+    ctx.moveTo(x, ARENA_T);
+    ctx.lineTo(x, ARENA_B);
+    ctx.stroke();
+  }
+  for (let y = ARENA_T; y <= ARENA_B; y += 60) {
+    ctx.beginPath();
+    ctx.moveTo(ARENA_L, y);
+    ctx.lineTo(ARENA_R, y);
+    ctx.stroke();
+  }
+
+  if (cfg.ambient_fx) {
+    ctx.fillStyle = th.accent + "aa";
+    for (const st of sim.ambientStars) {
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const beatSec = 60 / Math.max(80, cfg.bpm);
+  const beatPhase = (sim.sec % beatSec) / beatSec;
+  const pulse = Math.max(0, 1 - beatPhase * 3.8);
+  const pulsing = cfg.bass_pulse && cfg.audio_style !== "none" && pulse > 0.05;
+  ctx.save();
+  if (cfg.vignette_glow) {
+    ctx.shadowColor = pulsing ? th.accent : th.border;
+    ctx.shadowBlur = pulsing ? 22 : 12;
+  }
+  ctx.strokeStyle = pulsing ? th.accent : th.border;
+  ctx.lineWidth = pulsing ? 3 + 7 * pulse * Math.min(1.8, cfg.bass_boost) : 3;
+  ctx.strokeRect(ARENA_L, ARENA_T, ARENA_R - ARENA_L, ARENA_B - ARENA_T);
+  ctx.restore();
+
+  // Header glass pill
+  ctx.fillStyle = "rgba(12, 14, 24, 0.82)";
+  ctx.strokeStyle = th.border;
+  ctx.lineWidth = 2;
+  ctx.fillRect(ARENA_L, 20, ARENA_R - ARENA_L, 132);
+  ctx.strokeRect(ARENA_L, 20, ARENA_R - ARENA_L, 132);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 38px system-ui, sans-serif";
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = "#000000";
+  ctx.strokeText((cfg.title || "VIRAL BATTLE").toUpperCase(), W / 2, 62);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText((cfg.title || "VIRAL BATTLE").toUpperCase(), W / 2, 62);
+
+  ctx.font = "800 25px system-ui, sans-serif";
+  ctx.lineWidth = 5;
+  ctx.strokeText((cfg.subtitle || "").toUpperCase(), W / 2, 118);
+  ctx.fillStyle = th.accent;
+  ctx.fillText((cfg.subtitle || "").toUpperCase(), W / 2, 118);
+
+  const ringActive = (cfg.mode === "shrinking_ring" || cfg.shrinking_zone) && cfg.mode !== "gauntlet_race";
+  if (ringActive) {
+    const roundElapsed = Math.max(0, sim.sec - sim.roundStartSec);
+    const maxRingR = Math.min((ARENA_R - ARENA_L) * 0.49, (ARENA_B - ARENA_T) * 0.49);
+    const ringProg = Math.max(0, Math.min(1, (roundElapsed - 1.5) / 14));
+    const ringR = maxRingR - (maxRingR - 95) * ringProg;
+    ctx.strokeStyle = th.danger;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(ARENA_CX, ARENA_CY, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (cfg.mode === "gauntlet_race" || cfg.mode === "pinball_chaos") {
+    if (cfg.mode === "gauntlet_race") {
+      const finishY = ARENA_B - 48;
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(ARENA_L + 10, finishY, ARENA_R - ARENA_L - 20, 40);
+      ctx.font = "800 22px system-ui, sans-serif";
+      ctx.fillStyle = "#06140a";
+      ctx.fillText("FINISH PORTAL", W / 2, finishY + 21);
+    }
+
+    for (const bmp of sim.bumpers) {
+      ctx.fillStyle = th.accent;
+      ctx.beginPath();
+      ctx.arc(bmp.x, bmp.y, bmp.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    for (const bar of sim.bars) {
+      const x1 = bar.cx - Math.cos(bar.ang) * bar.len;
+      const y1 = bar.cy - Math.sin(bar.ang) * bar.len;
+      const x2 = bar.cx + Math.cos(bar.ang) * bar.len;
+      const y2 = bar.cy + Math.sin(bar.ang) * bar.len;
+      ctx.strokeStyle = th.danger;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+  } else if (cfg.mode === "gravity_vortex") {
+    const vr = 50 + 8 * Math.sin(sim.sec * 7);
+    const halo = ctx.createRadialGradient(ARENA_CX, ARENA_CY, vr * 0.6, ARENA_CX, ARENA_CY, vr + 75);
+    halo.addColorStop(0, "rgba(0,0,0,0.95)");
+    halo.addColorStop(0.45, th.accent + "88");
+    halo.addColorStop(0.75, th.border + "44");
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(ARENA_CX, ARENA_CY, vr + 75, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let arm = 0; arm < 4; arm++) {
+      ctx.strokeStyle = arm % 2 === 0 ? th.accent : th.border;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      const baseA = sim.sec * 3.5 + arm * (Math.PI / 2);
+      ctx.arc(ARENA_CX, ARENA_CY, vr + 26 + arm * 5, baseA, baseA + 1.4);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#04020a";
+    ctx.beginPath();
+    ctx.arc(ARENA_CX, ARENA_CY, vr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = th.danger;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(ARENA_CX, ARENA_CY, vr + 6, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  for (const orb of sim.orbs) {
+    ctx.fillStyle = orb.kind === "heal" ? "#4ade80" : orb.kind === "rage" ? "#fb7185" : orb.kind === "speed" ? "#fde047" : "#5eead4";
+    ctx.beginPath();
+    ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  for (const sw of sim.shockwaves) {
+    const prog = Math.max(0, Math.min(1, 1 - sw.life / 0.42));
+    const curR = sw.r + (sw.maxR - sw.r) * prog;
+    ctx.strokeStyle = sw.color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, curR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  for (const bolt of sim.lightning) {
+    ctx.strokeStyle = th.accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(bolt.x1, bolt.y1);
+    for (let k = 1; k < 5; k++) {
+      const t = k / 5;
+      ctx.lineTo(
+        bolt.x1 + (bolt.x2 - bolt.x1) * t + (Math.random() - 0.5) * 32,
+        bolt.y1 + (bolt.y2 - bolt.y1) * t + (Math.random() - 0.5) * 32
+      );
+    }
+    ctx.lineTo(bolt.x2, bolt.y2);
+    ctx.stroke();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  const alive = sim.fighters.filter((f) => f.alive);
+  for (const f of alive) {
+    if (cfg.trails && f.trail.length > 2) {
+      f.trail.forEach((pt, idx) => {
+        ctx.fillStyle = f.color + "55";
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, f.radius * 0.32 * ((idx + 1) / f.trail.length), 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    if (cfg.gloss_3d) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y + f.radius * 0.92, f.radius * 0.72, f.radius * 0.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+
+    const img = state.flagImages.get(f.code);
+    if (img && img.complete && img.naturalWidth > 0) {
+      const scale = Math.max((f.radius * 2) / img.naturalWidth, (f.radius * 2) / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, f.x - dw / 2, f.y - dh / 2, dw, dh);
+    } else {
+      ctx.fillStyle = f.color;
+      ctx.fillRect(f.x - f.radius, f.y - f.radius, f.radius * 2, f.radius * 2);
+    }
+
+    if (cfg.gloss_3d) {
+      const sphereShade = ctx.createRadialGradient(
+        f.x - f.radius * 0.35, f.y - f.radius * 0.38, f.radius * 0.1,
+        f.x, f.y, f.radius
+      );
+      sphereShade.addColorStop(0, "rgba(255, 255, 255, 0.38)");
+      sphereShade.addColorStop(0.45, "rgba(255, 255, 255, 0.0)");
+      sphereShade.addColorStop(1, "rgba(0, 0, 0, 0.35)");
+      ctx.fillStyle = sphereShade;
+      ctx.fillRect(f.x - f.radius, f.y - f.radius, f.radius * 2, f.radius * 2);
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = f.isBoss ? "#ffd03c" : f.flash > 0.15 ? "#ffffff" : "#0e0e18";
+    ctx.lineWidth = f.isBoss ? 6 : 4;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (cfg.cartoon_eyes) {
+      const ey = f.y - f.radius * 0.14;
+      [-0.26, 0.26].forEach((ox) => {
+        const ex = f.x + f.radius * ox;
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, f.radius * 0.13, f.radius * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(ex, ey, f.radius * 0.07, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    if (cfg.mode === "blade_duel") {
+      const bx = f.x + Math.cos(f.bladeAngle) * (f.radius + 24);
+      const by = f.y + Math.sin(f.bladeAngle) * (f.radius + 24);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(bx, by, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    const compact = alive.length > 16;
+    ctx.font = compact ? "800 12px system-ui, sans-serif" : "800 19px system-ui, sans-serif";
+    ctx.lineWidth = compact ? 2.5 : 4;
+    ctx.strokeStyle = "#000000";
+    const ly = Math.min(ARENA_B - (compact ? 12 : 20), f.y + f.radius + (compact ? 10 : 18));
+    const lbl = compact ? f.code : (f.wins > 0 ? `${f.name.toUpperCase()} (${f.wins}W)` : f.name.toUpperCase());
+    ctx.strokeText(lbl, f.x, ly);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(lbl, f.x, ly);
+
+    if (cfg.mode !== "gauntlet_race") {
+      const bw = compact ? Math.max(26, Math.min(124, f.radius * 1.75)) : 124;
+      const bh = compact ? 5 : 10;
+      const bx0 = Math.max(ARENA_L + 4, Math.min(ARENA_R - bw - 4, f.x - bw / 2));
+      const by0 = Math.max(ARENA_T + 4, f.y - f.radius - (compact ? 9 : 18));
+      const frac = Math.max(0, Math.min(1, f.hp / f.maxHp));
+      ctx.fillStyle = "#272736";
+      ctx.fillRect(bx0, by0, bw, bh);
+      ctx.fillStyle = frac > 0.45 ? "#22c55e" : frac > 0.22 ? "#f59e0b" : "#ef4444";
+      ctx.fillRect(bx0, by0, bw * frac, bh);
+    }
+  }
+
+  for (const p of sim.particles) {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const cf of sim.confetti) {
+    ctx.fillStyle = cf.color;
+    ctx.fillRect(cf.x, cf.y, 8, 8);
+  }
+
+  for (const pop of sim.popups) {
+    ctx.font = "900 22px system-ui, sans-serif";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#000000";
+    ctx.strokeText(pop.text, pop.x, pop.y);
+    ctx.fillStyle = pop.color;
+    ctx.fillText(pop.text, pop.x, pop.y);
+  }
+
+  let bannerText = `ROUND ${sim.roundNum} | ${cfg.infinity_loop ? "∞ LOOP" : `Q:${sim.challengerQueue.length}`} | ${String(Math.floor(sim.sec)).padStart(2, "0")}s`;
+  let bannerColor = "#ffffff";
+  if (sim.sec < 1.5) {
+    bannerText = sim.sec < 1.1 ? "3... 2... 1..." : "ROUND 1 FIGHT!";
+    bannerColor = "#38bdf8";
+  } else if (sim.grandChampion) {
+    bannerText = `CHAMPION: ${sim.grandChampion.name.toUpperCase()}!`;
+    bannerColor = "#4ade80";
+  } else if (sim.winner) {
+    bannerText = cfg.tournament_loop ? `${sim.winner.name.toUpperCase()} -> NEXT ROUND!` : `${sim.winner.name.toUpperCase()} WINS!`;
+    bannerColor = "#4ade80";
+  } else if (sim.sec < sim.roundPauseUntil) {
+    bannerText = `ROUND ${sim.roundNum} | FIGHT!`;
+    bannerColor = "#38bdf8";
+  } else if (sim.sec - sim.roundStartSec > 11 && cfg.mode !== "gauntlet_race") {
+    bannerText = `R${sim.roundNum} SUDDEN DEATH! | ${String(Math.floor(sim.sec)).padStart(2, "0")}s`;
+    bannerColor = "#fb7185";
+  }
+
+  ctx.font = "900 32px system-ui, sans-serif";
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#000000";
+  ctx.strokeText(bannerText, W / 2, 202);
+  ctx.fillStyle = bannerColor;
+  ctx.fillText(bannerText, W / 2, 202);
+
+  ctx.restore();
+
+  el("hud-phase").textContent = sim.grandChampion ? "CHAMPION" : sim.winner ? "NEXT ROUND" : `ROUND ${sim.roundNum}`;
+  el("hud-timer").textContent = `${String(Math.floor(sim.sec)).padStart(2, "0")}s • ${cfg.infinity_loop ? "∞ LOOP" : `${cfg.duration}s`}`;
+}
+
+function updateTelemetryUI() {
+  const list = el("telemetry-list");
+  if (!state.sim) return;
+  list.innerHTML = "";
+  const sorted = state.sim.fighters.slice().sort((a, b) => (b.alive - a.alive) || (b.hp - a.hp));
+  const shown = sorted.slice(0, 20);
+  for (const f of shown) {
+    const isWin = state.sim.winner === f || state.sim.grandChampion === f;
+    const row = document.createElement("div");
+    row.className = `telemetry-row${f.alive ? "" : " dead"}`;
+    const pct = Math.max(0, Math.min(100, Math.round((f.hp / f.maxHp) * 100)));
+    const statusTxt = isWin ? "WIN!" : f.alive ? `${Math.ceil(f.hp)} HP` : "K.O.";
+    const streak = f.wins > 0 ? ` • ${f.wins}W` : "";
+    row.innerHTML = `
+      <img src="/api/flags/${f.code}.png" alt="${f.code}">
+      <div class="telemetry-meta">
+        <div class="telemetry-name">
+          <span>${f.name}${f.isBoss ? " (BOSS)" : ""}${streak}</span>
+          <span>${statusTxt}</span>
+        </div>
+        <div class="hp-track"><div class="hp-fill" style="width:${pct}%"></div></div>
+      </div>
+      <span>${f.kills} KO</span>
+    `;
+    list.appendChild(row);
+  }
+  if (sorted.length > 20) {
+    const extra = document.createElement("p");
+    extra.className = "progress-text";
+    const aliveCount = sorted.filter((f) => f.alive).length;
+    extra.textContent = `Showing top 20 of ${sorted.length} fighters (${aliveCount} alive)`;
+    list.appendChild(extra);
+  }
+}
+
+function renderModeButtons() {
+  const grid = el("mode-grid");
+  grid.innerHTML = "";
+  for (const m of state.meta.modes) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `mode-btn${state.config.mode === m.id ? " active" : ""}`;
+    btn.textContent = m.name;
+    btn.addEventListener("click", () => {
+      state.config.mode = m.id;
+      renderModeButtons();
+      initSimulation();
+    });
+    grid.appendChild(btn);
+  }
+}
+
+function renderThemeSwatches() {
+  const wrap = el("theme-swatches");
+  wrap.innerHTML = "";
+  for (const t of state.meta.themes) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `swatch-btn${state.config.theme === t.id ? " active" : ""}`;
+    btn.title = t.name;
+    btn.setAttribute("aria-label", t.name);
+    const [bg, c1, c2] = t.hex || ["#111", "#38bdf8", "#a855f7"];
+    btn.style.background = `linear-gradient(135deg, ${bg} 20%, ${c1} 60%, ${c2} 100%)`;
+    btn.addEventListener("click", () => {
+      state.config.theme = t.id;
+      el("ctrl-theme").value = t.id;
+      renderThemeSwatches();
+    });
+    wrap.appendChild(btn);
+  }
+}
+
+function renderCountryControls() {
+  const roster = el("selected-roster");
+  const grid = el("country-grid");
+  const query = el("country-search").value.trim().toLowerCase();
+
+  el("selected-count").textContent = String(state.config.countries.length);
+  roster.innerHTML = "";
+  state.config.countries.forEach((code) => {
+    const c = getCountryObj(code);
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "roster-chip";
+    chip.title = "Click to remove";
+    chip.innerHTML = `<img src="/api/flags/${code}.png" alt="${code}"><span>${c.name}</span><span aria-hidden="true">×</span>`;
+    chip.addEventListener("click", () => {
+      if (state.config.countries.length <= 2) return;
+      state.config.countries = state.config.countries.filter((x) => x !== code);
+      renderCountryControls();
+      initSimulation();
+    });
+    roster.appendChild(chip);
+  });
+
+  grid.innerHTML = "";
+  state.meta.countries
+    .filter((c) => !query || c.name.toLowerCase().includes(query) || c.code.toLowerCase().includes(query))
+    .forEach((c) => {
+      const sel = state.config.countries.includes(c.code);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `country-chip${sel ? " selected" : ""}`;
+      btn.innerHTML = `<img src="/api/flags/${c.code}.png" alt="${c.code}"><span>${c.name}</span>`;
+      btn.addEventListener("click", () => {
+        if (sel) {
+          if (state.config.countries.length <= 2) return;
+          state.config.countries = state.config.countries.filter((x) => x !== c.code);
+        } else {
+          state.config.countries.push(c.code);
+        }
+        renderCountryControls();
+        initSimulation();
+      });
+      grid.appendChild(btn);
+    });
+}
+
+function syncFormFromConfig() {
+  el("input-title").value = state.config.title;
+  el("input-subtitle").value = state.config.subtitle;
+  el("ctrl-theme").value = state.config.theme;
+  el("ctrl-audio_style").value = state.config.audio_style;
+  el("ctrl-winner_heal_mode").value = state.config.winner_heal_mode;
+  if (el("ctrl-export_engine")) el("ctrl-export_engine").value = state.config.export_engine;
+  if (el("ctrl-export_quality")) el("ctrl-export_quality").value = state.config.export_quality;
+  if (el("ctrl-auto_download")) el("ctrl-auto_download").checked = Boolean(state.autoDownload);
+  el("ctrl-seed").value = String(state.config.seed);
+
+  const sliders = [
+    ["fighters_per_round", (v) => `${v}`],
+    ["ball_size", (v) => `${v}px`],
+    ["gravity", (v) => `${v}`],
+    ["speed_mult", (v) => `${Number(v).toFixed(2)}x`],
+    ["bounciness", (v) => `${Number(v).toFixed(2)}`],
+    ["start_hp", (v) => `${v}`],
+    ["damage_mult", (v) => `${Number(v).toFixed(2)}x`],
+    ["bpm", (v) => `${v} BPM`],
+    ["bass_boost", (v) => `${Math.round(v * 100)}%`],
+    ["music_vol", (v) => `${Math.round(v * 100)}%`],
+    ["sfx_vol", (v) => `${Math.round(v * 100)}%`],
+    ["duration", (v) => `${v}s`],
+  ];
+  for (const [key, fmt] of sliders) {
+    el(`ctrl-${key}`).value = String(state.config[key]);
+    el(`val-${key}`).textContent = fmt(state.config[key]);
+  }
+
+  [
+    "tournament_loop", "infinity_loop", "levels_enabled", "theme_per_round",
+    "shrinking_zone", "powerups",
+    "cartoon_eyes", "trails", "particles", "screen_shake", "damage_popups",
+    "shockwaves", "bass_pulse", "confetti", "gloss_3d", "ambient_fx",
+    "lightning_arcs", "vignette_glow", "sfx_enabled",
+  ].forEach((k) => {
+    if (el(`ctrl-${k}`)) el(`ctrl-${k}`).checked = Boolean(state.config[k]);
+  });
+
+  renderModeButtons();
+  renderThemeSwatches();
+  renderCountryControls();
+  updateExportEstimate();
+}
+
+function bindControls() {
+  el("input-title").addEventListener("input", (e) => { state.config.title = e.target.value; });
+  el("input-subtitle").addEventListener("input", (e) => { state.config.subtitle = e.target.value; });
+  el("country-search").addEventListener("input", renderCountryControls);
+
+  el("ctrl-theme").addEventListener("change", (e) => {
+    state.config.theme = e.target.value;
+    renderThemeSwatches();
+  });
+  el("btn-random-theme").addEventListener("click", () => {
+    const pool = state.meta.themes;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    state.config.theme = pick.id;
+    el("ctrl-theme").value = pick.id;
+    renderThemeSwatches();
+  });
+  el("ctrl-audio_style").addEventListener("change", (e) => { state.config.audio_style = e.target.value; });
+  el("ctrl-winner_heal_mode").addEventListener("change", (e) => { state.config.winner_heal_mode = e.target.value; });
+  if (el("ctrl-export_engine")) {
+    el("ctrl-export_engine").addEventListener("change", (e) => {
+      state.config.export_engine = e.target.value;
+      updateExportEstimate();
+    });
+  }
+  if (el("ctrl-export_quality")) {
+    el("ctrl-export_quality").addEventListener("change", (e) => {
+      state.config.export_quality = e.target.value;
+      updateExportEstimate();
+    });
+  }
+  if (el("ctrl-auto_download")) {
+    el("ctrl-auto_download").addEventListener("change", (e) => { state.autoDownload = e.target.checked; });
+  }
+  if (el("ctrl-levels_enabled")) {
+    el("ctrl-levels_enabled").addEventListener("change", (e) => { state.config.levels_enabled = e.target.checked; });
+  }
+  if (el("ctrl-theme_per_round")) {
+    el("ctrl-theme_per_round").addEventListener("change", (e) => { state.config.theme_per_round = e.target.checked; });
+  }
+  el("ctrl-seed").addEventListener("change", (e) => {
+    state.config.seed = Math.max(1, Number(e.target.value) || 2026);
+    initSimulation();
+  });
+  el("btn-reroll-seed").addEventListener("click", () => {
+    state.config.seed = Math.floor(1000 + Math.random() * 90000);
+    el("ctrl-seed").value = String(state.config.seed);
+    initSimulation();
+  });
+
+  el("btn-all-103").addEventListener("click", () => {
+    state.config.countries = state.meta.countries.map((c) => c.code);
+    state.config.tournament_loop = true;
+    state.config.infinity_loop = true;
+    syncFormFromConfig();
+    initSimulation();
+  });
+
+  el("btn-top-24").addEventListener("click", () => {
+    state.config.countries = state.meta.countries.slice(0, 24).map((c) => c.code);
+    state.config.tournament_loop = false;
+    syncFormFromConfig();
+    initSimulation();
+  });
+
+  el("btn-top-16").addEventListener("click", () => {
+    state.config.countries = state.meta.countries.slice(0, 16).map((c) => c.code);
+    state.config.tournament_loop = true;
+    syncFormFromConfig();
+    initSimulation();
+  });
+
+  el("btn-random-4").addEventListener("click", () => {
+    state.config.countries = [...state.meta.countries].sort(() => Math.random() - 0.5).slice(0, 4).map((c) => c.code);
+    renderCountryControls();
+    initSimulation();
+  });
+
+  el("btn-clear-fighters").addEventListener("click", () => {
+    state.config.countries = ["IN", "US", "JP", "BR"];
+    renderCountryControls();
+    initSimulation();
+  });
+
+  el("btn-reset-physics").addEventListener("click", () => {
+    Object.assign(state.config, {
+      ball_size: 165, gravity: 420, speed_mult: 1.0, bounciness: 0.96, start_hp: 100, damage_mult: 1.0,
+    });
+    syncFormFromConfig();
+    initSimulation();
+  });
+
+  const sliderMap = [
+    ["fighters_per_round", Number, (v) => `${v}`, true],
+    ["ball_size", Number, (v) => `${v}px`, true],
+    ["gravity", Number, (v) => `${v}`, false],
+    ["speed_mult", Number, (v) => `${v.toFixed(2)}x`, false],
+    ["bounciness", Number, (v) => `${v.toFixed(2)}`, false],
+    ["start_hp", Number, (v) => `${v}`, true],
+    ["damage_mult", Number, (v) => `${v.toFixed(2)}x`, false],
+    ["bpm", Number, (v) => `${v} BPM`, false],
+    ["bass_boost", Number, (v) => `${Math.round(v * 100)}%`, false],
+    ["music_vol", Number, (v) => `${Math.round(v * 100)}%`, false],
+    ["sfx_vol", Number, (v) => `${Math.round(v * 100)}%`, false],
+    ["duration", Number, (v) => `${v}s`, false],
+  ];
+  for (const [key, parse, fmt, resetSim] of sliderMap) {
+    el(`ctrl-${key}`).addEventListener("input", (e) => {
+      const val = parse(e.target.value);
+      state.config[key] = val;
+      el(`val-${key}`).textContent = fmt(val);
+      if (resetSim) initSimulation();
+    });
+  }
+
+  [
+    ["tournament_loop", true], ["infinity_loop", false], ["shrinking_zone", false],
+    ["powerups", false], ["cartoon_eyes", false], ["trails", false],
+    ["particles", false], ["screen_shake", false], ["damage_popups", false],
+    ["shockwaves", false], ["bass_pulse", false], ["confetti", false],
+    ["gloss_3d", false], ["ambient_fx", false], ["lightning_arcs", false],
+    ["vignette_glow", false], ["sfx_enabled", false],
+  ].forEach(([k, resetSim]) => {
+    el(`ctrl-${k}`).addEventListener("change", (e) => {
+      state.config[k] = e.target.checked;
+      if (resetSim) initSimulation();
+    });
+  });
+
+  el("ctrl-resolution").addEventListener("change", (e) => {
+    const [w, h] = e.target.value.split("x").map(Number);
+    state.config.width = w;
+    state.config.height = h;
+  });
+  el("ctrl-fps").addEventListener("change", (e) => { state.config.fps = Number(e.target.value); });
+  el("ctrl-filename").addEventListener("input", (e) => { state.config.filename = e.target.value; });
+
+  el("btn-play-pause").addEventListener("click", () => {
+    state.paused = !state.paused;
+    el("btn-play-pause").textContent = state.paused ? "Play" : "Pause";
+  });
+  el("btn-restart").addEventListener("click", () => {
+    state.paused = false;
+    el("btn-play-pause").textContent = "Pause";
+    initSimulation();
+  });
+  document.querySelectorAll(".speed-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.playSpeed = Number(btn.dataset.speed);
+      document.querySelectorAll(".speed-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+    });
+  });
+  el("btn-live-audio").addEventListener("click", () => {
+    state.audioOn = !state.audioOn;
+    if (state.audioOn) ensureAudioCtx();
+    el("btn-live-audio").textContent = state.audioOn ? "Audio: ON" : "Audio: OFF";
+  });
+  el("btn-snapshot").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = el("preview-canvas").toDataURL("image/png");
+    a.download = `short_snapshot_${Date.now()}.png`;
+    a.click();
+  });
+
+  el("tab-live").addEventListener("click", () => switchView("live"));
+  el("tab-player").addEventListener("click", () => switchView("player"));
+
+  el("btn-generate-mp4").addEventListener("click", triggerRender);
+  el("top-render-btn").addEventListener("click", triggerRender);
+  if (el("btn-cancel-mp4")) el("btn-cancel-mp4").addEventListener("click", cancelActiveExport);
+  el("btn-refresh-videos").addEventListener("click", loadVideos);
+  el("ctrl-resolution").addEventListener("change", updateExportEstimate);
+  el("ctrl-fps").addEventListener("change", updateExportEstimate);
+  el("ctrl-duration").addEventListener("input", updateExportEstimate);
+}
+
+function updateExportEstimate() {
+  const est = el("export-estimate");
+  if (!est) return;
+  const frames = state.config.duration * state.config.fps;
+  const isFHD = state.config.width >= 1080;
+  const speedMul = state.config.export_quality === "ultra_fast" ? 0.015 : state.config.export_quality === "balanced" ? 0.025 : 0.04;
+  const estSec = Math.max(3, Math.round(frames * speedMul * (isFHD ? 1.8 : 1.0)));
+  const warn = isFHD && state.config.fps === 60 && state.config.duration > 90 ? " • Heavy job" : " • Safe";
+  est.textContent = `Estimate: ${frames} frames • ~${estSec}s${warn}`;
+}
+
+async function cancelActiveExport() {
+  if (state.activeRecorder && state.activeRecorder.state !== "inactive") {
+    state.activeRecorder.stop();
+    state.activeRecorder = null;
+  }
+  if (state.activeJobId) {
+    try {
+      await fetch(`/api/render/${state.activeJobId}/cancel`, { method: "POST" });
+    } catch (_) {}
+  }
+}
+
+function runBrowserCaptureExport() {
+  const btn = el("btn-generate-mp4");
+  const topBtn = el("top-render-btn");
+  const cancelBtn = el("btn-cancel-mp4");
+  const bar = el("render-progress-bar");
+  const txt = el("render-progress-text");
+  const canvas = el("preview-canvas");
+  if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
+    txt.textContent = "Browser MediaRecorder not supported here. Use Python Fast Engine.";
+    btn.disabled = false;
+    topBtn.disabled = false;
+    return;
+  }
+  const stream = canvas.captureStream(state.config.fps);
+  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+  const rec = new MediaRecorder(stream, { mimeType: mime });
+  const chunks = [];
+  state.activeRecorder = rec;
+  state.paused = false;
+  if (cancelBtn) cancelBtn.classList.remove("hidden");
+
+  const startMs = performance.now();
+  const durMs = Math.min(state.config.duration, 60) * 1000;
+  rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  rec.onstop = () => {
+    clearInterval(timer);
+    state.activeRecorder = null;
+    if (cancelBtn) cancelBtn.classList.add("hidden");
+    btn.disabled = false;
+    topBtn.disabled = false;
+    el("server-status").textContent = "Ready";
+    if (!chunks.length) {
+      txt.textContent = "Capture cancelled.";
+      return;
+    }
+    const blob = new Blob(chunks, { type: "video/webm" });
+    const url = URL.createObjectURL(blob);
+    const fname = `${(state.config.filename || "viral_short").replace(/[^a-zA-Z0-9_-]/g, "_")}.webm`;
+    if (bar) bar.value = 100;
+    txt.textContent = `DONE (Browser Capture): ${fname} (${(blob.size / 1048576).toFixed(2)} MB)`;
+    playVideoInStudio(url);
+    if (state.autoDownload) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fname;
+      a.click();
+    }
+  };
+  rec.start(250);
+  const timer = setInterval(() => {
+    const pct = Math.min(99, Math.round(((performance.now() - startMs) / durMs) * 100));
+    if (bar) bar.value = pct;
+    txt.textContent = `CAPTURING LIVE CANVAS (${pct}%)`;
+    if (performance.now() - startMs >= durMs && rec.state !== "inactive") rec.stop();
+  }, 200);
+}
+
+function switchView(which) {
+  const isLive = which === "live";
+  el("tab-live").classList.toggle("active", isLive);
+  el("tab-player").classList.toggle("active", !isLive);
+  el("tab-live").setAttribute("aria-selected", String(isLive));
+  el("tab-player").setAttribute("aria-selected", String(!isLive));
+  el("live-view").classList.toggle("hidden", !isLive);
+  el("transport-bar").classList.toggle("hidden", !isLive);
+  el("player-view").classList.toggle("hidden", isLive);
+}
+
+function playVideoInStudio(url) {
+  switchView("player");
+  el("player-empty").classList.add("hidden");
+  const vid = el("mp4-player");
+  vid.src = url;
+  vid.load();
+  vid.play().catch(() => {});
+}
+
+async function loadVideos() {
+  const res = await fetch("/api/videos");
+  const data = await res.json();
+  const list = el("video-library");
+  el("video-count").textContent = String(data.videos.length);
+  list.innerHTML = "";
+  if (data.videos.length === 0) {
+    list.innerHTML = `<p class="progress-text">No MP4 files generated yet. Click GENERATE REAL MP4 above.</p>`;
+    return;
+  }
+  for (const v of data.videos) {
+    const mb = (v.size_bytes / (1024 * 1024)).toFixed(2);
+    const item = document.createElement("div");
+    item.className = "video-item";
+    item.innerHTML = `
+      <div class="video-item-top">
+        <span>${v.filename}</span>
+        <span>${mb} MB</span>
+      </div>
+      <div class="video-item-actions">
+        <button type="button" class="btn btn-xs btn-primary play-btn">Play</button>
+        <a class="btn btn-xs" href="${v.url}?download=1" download="${v.filename}">Download</a>
+        <button type="button" class="btn btn-xs btn-danger del-btn">Delete</button>
+      </div>
+    `;
+    item.querySelector(".play-btn").addEventListener("click", () => playVideoInStudio(v.url));
+    item.querySelector(".del-btn").addEventListener("click", async () => {
+      await fetch(`/api/videos/${encodeURIComponent(v.filename)}`, { method: "DELETE" });
+      await loadVideos();
+    });
+    list.appendChild(item);
+  }
+}
+
+async function triggerRender() {
+  const btn = el("btn-generate-mp4");
+  const topBtn = el("top-render-btn");
+  const cancelBtn = el("btn-cancel-mp4");
+  const bar = el("render-progress-bar");
+  const txt = el("render-progress-text");
+  btn.disabled = true;
+  topBtn.disabled = true;
+  el("render-progress-wrap").classList.remove("hidden");
+  if (bar) bar.value = 4;
+  txt.textContent = "Starting Fast Synthetic Export Engine...";
+  el("server-status").textContent = "Exporting...";
+
+  if (state.config.export_engine === "turbo_canvas") {
+    runBrowserCaptureExport();
+    return;
+  }
+
+  const startedAt = performance.now();
+  try {
+    const res = await fetch("/api/render", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state.config),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Render request failed");
+    state.activeJobId = data.job_id;
+    if (cancelBtn) cancelBtn.classList.remove("hidden");
+
+    if (state.renderPolling) clearInterval(state.renderPolling);
+    state.renderPolling = setInterval(async () => {
+      try {
+        const sres = await fetch(`/api/render/${data.job_id}`);
+        const job = await sres.json();
+        const pct = job.percent || 5;
+        if (bar) bar.value = pct;
+        const elapsed = (performance.now() - startedAt) / 1000;
+        const eta = pct > 8 ? ` • ETA ${Math.max(1, Math.round((elapsed / pct) * (100 - pct)))}s` : "";
+        txt.textContent = `${job.stage.toUpperCase()} (${job.frame}/${job.total} frames — ${pct}%${eta})`;
+        if (job.status === "done") {
+          clearInterval(state.renderPolling);
+          state.renderPolling = null;
+          state.activeJobId = null;
+          if (cancelBtn) cancelBtn.classList.add("hidden");
+          btn.disabled = false;
+          topBtn.disabled = false;
+          el("server-status").textContent = "Ready";
+          if (bar) bar.value = 100;
+          const totalS = elapsed.toFixed(1);
+          txt.textContent = `DONE in ${totalS}s: ${job.result.filename} (${(job.result.size_bytes / 1048576).toFixed(2)} MB) • ${job.result.rounds} Rounds • Winner: ${job.result.winner}`;
+          await loadVideos();
+          const url = `/outputs/${job.result.filename}`;
+          playVideoInStudio(url);
+          if (state.autoDownload) {
+            const a = document.createElement("a");
+            a.href = `${url}?download=1`;
+            a.download = job.result.filename;
+            a.click();
+          }
+        } else if (job.status === "error" || job.status === "cancelled") {
+          clearInterval(state.renderPolling);
+          state.renderPolling = null;
+          state.activeJobId = null;
+          if (cancelBtn) cancelBtn.classList.add("hidden");
+          btn.disabled = false;
+          topBtn.disabled = false;
+          el("server-status").textContent = job.status === "cancelled" ? "Ready" : "Error";
+          txt.textContent = job.status === "cancelled" ? "Export cancelled safely." : `ERROR: ${job.error}`;
+        }
+      } catch (err) {
+        clearInterval(state.renderPolling);
+        state.activeJobId = null;
+        if (cancelBtn) cancelBtn.classList.add("hidden");
+        btn.disabled = false;
+        topBtn.disabled = false;
+        txt.textContent = `Polling error: ${err.message}`;
+      }
+    }, 280);
+  } catch (err) {
+    if (state.config.export_engine === "auto") {
+      txt.textContent = "Python server unavailable — switching to Instant Browser Capture...";
+      runBrowserCaptureExport();
+      return;
+    }
+    state.activeJobId = null;
+    if (cancelBtn) cancelBtn.classList.add("hidden");
+    btn.disabled = false;
+    topBtn.disabled = false;
+    el("server-status").textContent = "Error";
+    txt.textContent = `Failed: ${err.message}`;
+  }
+}
+
+async function boot() {
+  const res = await fetch("/api/meta");
+  state.meta = await res.json();
+
+  const themeSel = el("ctrl-theme");
+  state.meta.themes.forEach((t) => {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = t.name;
+    themeSel.appendChild(opt);
+  });
+
+  const audioSel = el("ctrl-audio_style");
+  state.meta.audio_styles.forEach((a) => {
+    const opt = document.createElement("option");
+    opt.value = a.id;
+    opt.textContent = a.name;
+    audioSel.appendChild(opt);
+  });
+
+  const presetsBar = el("presets-bar");
+  state.meta.presets.forEach((p) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "preset-pill";
+    b.textContent = p.label;
+    b.addEventListener("click", () => {
+      Object.assign(state.config, {
+        mode: p.mode,
+        countries: [...p.countries],
+        title: p.title,
+        subtitle: p.subtitle,
+        theme: p.theme,
+        audio_style: p.audio_style,
+        bpm: p.bpm,
+        ball_size: p.ball_size ?? 165,
+        tournament_loop: p.tournament_loop ?? true,
+        infinity_loop: p.infinity_loop ?? true,
+        fighters_per_round: p.fighters_per_round ?? 4,
+        bass_boost: p.bass_boost ?? 1.5,
+      });
+      syncFormFromConfig();
+      initSimulation();
+      switchView("live");
+    });
+    presetsBar.appendChild(b);
+  });
+
+  syncFormFromConfig();
+  bindControls();
+  initSimulation();
+  await loadVideos();
+
+  let lastTs = performance.now();
+  function frameLoop(now) {
+    const rawDt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (!state.paused) {
+      stepSim(rawDt * state.playSpeed);
+    }
+    drawCanvas();
+    requestAnimationFrame(frameLoop);
+  }
+  requestAnimationFrame(frameLoop);
+}
+
+boot().catch((err) => {
+  el("server-status").textContent = "Boot Error";
+  console.error(err);
+});

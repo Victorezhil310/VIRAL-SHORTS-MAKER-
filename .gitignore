@@ -1,0 +1,19 @@
+# Generated media & temp files
+outputs/
+*.mp4
+*.wav
+*.webm
+*.log
+
+# Python caches & virtual envs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Secrets & IDE
+.env
+.env.*
+.vscode/
+.idea/
