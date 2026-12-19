@@ -82,6 +82,18 @@ const state = {
     shockwaves: true,
     bass_pulse: true,
     confetti: true,
+    chromatic_burst: true,
+    bloom_glow: true,
+    scanlines: false,
+    film_grain: true,
+    speed_lines: true,
+    impact_zoom: true,
+    hologram_sweep: false,
+    cinematic_letterbox: false,
+    magnetic_pulse: true,
+    color_flash: true,
+    trail_echo: true,
+    neon_ripple: true,
     gloss_3d: true,
     ambient_fx: true,
     lightning_arcs: true,
@@ -91,6 +103,8 @@ const state = {
     tournament_loop: true,
     infinity_loop: true,
     levels_enabled: true,
+    max_levels: 50,
+    level_boost: 1.0,
     theme_per_round: true,
     fighters_per_round: 4,
     winner_heal_mode: "full",
@@ -111,6 +125,7 @@ const state = {
   captureCancelled: false,
   activeJobId: null,
   activeRecorder: null,
+  captureAudioDestination: null,
   flagImages: new Map(),
   paused: false,
   playSpeed: 1,
@@ -134,6 +149,118 @@ function mulberry32(seed) {
 
 function el(id) {
   return document.getElementById(id);
+}
+
+function readEbmlVint(bytes, offset, isSize = false) {
+  if (offset >= bytes.length) return null;
+  const first = bytes[offset];
+  let width = 1;
+  while (width <= 8 && (first & (0x80 >> (width - 1))) === 0) width += 1;
+  if (width > 8 || offset + width > bytes.length) return null;
+  let value = isSize ? first & (0xff >> width) : first;
+  for (let i = 1; i < width; i += 1) value = value * 256 + bytes[offset + i];
+  if (isSize && value === (2 ** (7 * width) - 1)) return { value: null, width, end: offset + width };
+  return { value, width, end: offset + width };
+}
+
+function encodeEbmlSize(value, width) {
+  const out = new Uint8Array(width);
+  const marker = 1 << (8 - width);
+  for (let i = width - 1; i >= 0; i -= 1) {
+    out[i] = value % 256;
+    value = Math.floor(value / 256);
+  }
+  out[0] |= marker;
+  return out;
+}
+
+function concatBytes(...parts) {
+  const total = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}
+
+function findEbmlElement(bytes, id, start, end) {
+  let offset = start;
+  while (offset < end) {
+    const idInfo = readEbmlVint(bytes, offset, false);
+    if (!idInfo) return null;
+    const sizeInfo = readEbmlVint(bytes, idInfo.end, true);
+    if (!sizeInfo) return null;
+    const dataStart = sizeInfo.end;
+    const dataEnd = sizeInfo.value === null ? end : dataStart + sizeInfo.value;
+    if (dataEnd > end) return null;
+    if (idInfo.value === id) {
+      return {
+        idStart: offset,
+        sizeStart: idInfo.end,
+        sizeWidth: sizeInfo.width,
+        dataStart,
+        dataEnd,
+        size: sizeInfo.value,
+      };
+    }
+    offset = dataEnd;
+  }
+  return null;
+}
+
+function makeDurationElement(seconds, timecodeScale) {
+  const id = Uint8Array.from([0x44, 0x89]);
+  const size = Uint8Array.from([0x88]);
+  const data = new Uint8Array(8);
+  const duration = seconds * 1e9 / timecodeScale;
+  new DataView(data.buffer).setFloat64(0, duration, false);
+  return concatBytes(id, size, data);
+}
+
+async function patchWebmDuration(blob, durationSeconds) {
+  if (!blob || blob.type.indexOf("webm") === -1) return blob;
+  const source = new Uint8Array(await blob.arrayBuffer());
+  const segment = findEbmlElement(source, 0x18538067, 0, source.length);
+  if (!segment) return blob;
+  const info = findEbmlElement(source, 0x1549A966, segment.dataStart, segment.dataEnd);
+  if (!info) return blob;
+  const timecode = findEbmlElement(source, 0x2AD7B1, info.dataStart, info.dataEnd);
+  let timecodeScale = 1e6;
+  if (timecode && timecode.dataEnd - timecode.dataStart <= 8) {
+    let scale = 0;
+    for (let i = timecode.dataStart; i < timecode.dataEnd; i += 1) scale = scale * 256 + source[i];
+    if (scale > 0) timecodeScale = scale;
+  }
+  const duration = findEbmlElement(source, 0x4489, info.dataStart, info.dataEnd);
+  if (duration) {
+    if (duration.dataEnd - duration.dataStart !== 8) return blob;
+    const patched = source.slice();
+    new DataView(patched.buffer).setFloat64(duration.dataStart, durationSeconds * 1e9 / timecodeScale, false);
+    return new Blob([patched], { type: blob.type });
+  }
+  const durationElement = makeDurationElement(durationSeconds, timecodeScale);
+  const infoSize = info.size === null ? null : info.size + durationElement.length;
+  if (infoSize !== null && infoSize > (2 ** (7 * info.sizeWidth) - 1)) return blob;
+  const infoHeader = concatBytes(
+    source.slice(info.idStart, info.sizeStart),
+    infoSize === null ? source.slice(info.sizeStart, info.dataStart) : encodeEbmlSize(infoSize, info.sizeWidth)
+  );
+  const patchedInfo = concatBytes(infoHeader, source.slice(info.dataStart, info.dataEnd), durationElement);
+  let patched = concatBytes(source.slice(0, info.idStart), patchedInfo, source.slice(info.dataEnd));
+  if (segment.size !== null) {
+    const segmentSize = segment.size + durationElement.length;
+    const segmentSizeStart = segment.sizeStart;
+    const segmentSizeEnd = segment.dataStart;
+    const segmentSizeBytes = encodeEbmlSize(segmentSize, segment.sizeWidth);
+    patched = concatBytes(
+      patched.slice(0, segmentSizeStart),
+      segmentSizeBytes,
+      patched.slice(segmentSizeEnd)
+    );
+  }
+  return new Blob([patched], { type: blob.type });
 }
 
 function getFlagUrl(code) {
@@ -172,13 +299,26 @@ function ensureAudioCtx() {
   return state.audioCtx;
 }
 
+function getAudioStyleFamily() {
+  const style = state.config.audio_style;
+  return state.meta?.audio_styles?.find((item) => item.id === style)?.family
+    || (style === "none" ? "none" : style);
+}
+
+function connectAudioOutput(node) {
+  node.connect(state.audioCtx.destination);
+  if (state.captureAudioDestination) {
+    node.connect(state.captureAudioDestination);
+  }
+}
+
 function playSfx(kind) {
   if (!state.audioOn || !state.config.sfx_enabled || state.config.sfx_vol <= 0.01) return;
   const ctx = ensureAudioCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
   const gain = ctx.createGain();
-  gain.connect(ctx.destination);
+  connectAudioOutput(gain);
   const vol = Math.min(0.45, state.config.sfx_vol * 0.25);
 
   const osc = ctx.createOscillator();
@@ -225,7 +365,7 @@ function playSfx(kind) {
       g.gain.setValueAtTime(vol * 0.55, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
       o.connect(g);
-      g.connect(ctx.destination);
+      connectAudioOutput(g);
       o.start(now);
       o.stop(now + 0.56);
     });
@@ -244,7 +384,7 @@ function tickLiveMusic(sec) {
   const now = ctx.currentTime;
   const bassGain = Math.max(0.4, Math.min(2.5, state.config.bass_boost));
   const vol = Math.min(0.55, state.config.music_vol * 0.24 * bassGain);
-  const style = state.config.audio_style;
+  const style = getAudioStyleFamily();
 
   if (subStep % 2 === 0) {
     const k = subStep / 2;
@@ -256,7 +396,7 @@ function tickLiveMusic(sec) {
     g.gain.setValueAtTime(vol, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + (style === "mega_bass" ? 0.30 : 0.18));
     osc.connect(g);
-    g.connect(ctx.destination);
+    connectAudioOutput(g);
     osc.start(now);
     osc.stop(now + 0.32);
 
@@ -272,7 +412,7 @@ function tickLiveMusic(sec) {
     bg.gain.setValueAtTime(vol * 0.3, now);
     bg.gain.exponentialRampToValueAtTime(0.001, now + beatDur * 0.78);
     bo.connect(bg);
-    bg.connect(ctx.destination);
+    connectAudioOutput(bg);
     bo.start(now);
     bo.stop(now + beatDur * 0.8);
   }
@@ -880,6 +1020,118 @@ function stepSim(dt) {
   }
 }
 
+function drawAnimationFX(ctx, sim, cfg, th) {
+  const sec = sim.sec;
+  ctx.save();
+
+  if (cfg.chromatic_burst) {
+    const burst = Math.max(0, 1 - (sec % (60 / Math.max(80, cfg.bpm))) * 6);
+    if (burst > 0.05) {
+      ctx.globalAlpha = burst * 0.22;
+      ctx.strokeStyle = "#ff1744";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(ARENA_L + 4, ARENA_T + 4, ARENA_R - ARENA_L - 8, ARENA_B - ARENA_T - 8);
+      ctx.strokeStyle = "#00d9ff";
+      ctx.strokeRect(ARENA_L - 4, ARENA_T - 4, ARENA_R - ARENA_L + 8, ARENA_B - ARENA_T + 8);
+    }
+  }
+
+  if (cfg.bloom_glow) {
+    ctx.globalAlpha = 0.62;
+    ctx.shadowColor = th.accent;
+    ctx.shadowBlur = 24;
+    ctx.strokeStyle = th.accent;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(ARENA_L, ARENA_T, ARENA_R - ARENA_L, ARENA_B - ARENA_T);
+    ctx.shadowBlur = 0;
+  }
+
+  if (cfg.speed_lines) {
+    ctx.globalAlpha = 0.22;
+    ctx.strokeStyle = th.accent;
+    ctx.lineWidth = 2;
+    for (let k = 0; k < 18; k += 1) {
+      const ang = sec * 0.45 + k * (Math.PI * 2 / 18);
+      ctx.beginPath();
+      ctx.moveTo(ARENA_CX + Math.cos(ang) * 55, ARENA_CY + Math.sin(ang) * 55);
+      ctx.lineTo(ARENA_CX + Math.cos(ang) * 430, ARENA_CY + Math.sin(ang) * 430);
+      ctx.stroke();
+    }
+  }
+
+  if (cfg.magnetic_pulse) {
+    const pulse = (sec * 1.8) % 1;
+    ctx.globalAlpha = 0.5 * (1 - pulse);
+    ctx.strokeStyle = th.accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(ARENA_CX, ARENA_CY, 55 + pulse * 170, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (cfg.neon_ripple) {
+    const ripple = (sec * 2.4) % 1;
+    ctx.globalAlpha = 0.45 * (1 - ripple);
+    ctx.strokeStyle = th.border;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(ARENA_CX, ARENA_CY, 80 + ripple * 230, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (cfg.color_flash) {
+    const beat = (sec % (60 / Math.max(80, cfg.bpm))) / (60 / Math.max(80, cfg.bpm));
+    const flash = Math.max(0, 1 - beat * 8);
+    if (flash > 0.05) {
+      ctx.globalAlpha = flash * 0.11;
+      ctx.fillStyle = th.accent;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  if (cfg.hologram_sweep) {
+    const y = (sec * 180) % H;
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = th.accent;
+    ctx.fillRect(0, y - 3, W, 6);
+  }
+
+  if (cfg.scanlines) {
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = "#000000";
+    for (let y = 0; y < H; y += 5) ctx.fillRect(0, y, W, 1);
+  }
+
+  if (cfg.film_grain) {
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = "#ffffff";
+    for (let k = 0; k < 70; k += 1) {
+      const x = Math.floor((Math.sin(sec * 80 + k * 91.7) * 0.5 + 0.5) * W);
+      const y = Math.floor((Math.sin(sec * 55 + k * 47.3) * 0.5 + 0.5) * H);
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+
+  if (cfg.trail_echo) {
+    const echo = Math.floor((sec * 2) % 4);
+    ctx.globalAlpha = 0.26;
+    ctx.strokeStyle = th.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ARENA_CX, ARENA_CY, 90 + echo * 28, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (cfg.cinematic_letterbox) {
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, W, 48);
+    ctx.fillRect(0, H - 48, W, 48);
+  }
+
+  ctx.restore();
+}
+
 function drawCanvas() {
   const canvas = el("preview-canvas");
   const ctx = canvas.getContext("2d");
@@ -891,6 +1143,15 @@ function drawCanvas() {
   ctx.save();
   if (cfg.screen_shake && sim.shake > 0.5) {
     ctx.translate((Math.random() - 0.5) * sim.shake * 2, (Math.random() - 0.5) * sim.shake * 2);
+  }
+  if (cfg.impact_zoom) {
+    const pulse = Math.max(0, 1 - (sim.sec % 1) * 5);
+    if (pulse > 0.05) {
+      const zoom = 1 + pulse * 0.018;
+      ctx.translate(ARENA_CX, ARENA_CY);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-ARENA_CX, -ARENA_CY);
+    }
   }
 
   const grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -1262,6 +1523,7 @@ function drawCanvas() {
     ctx.fillText(sim.captionText, W / 2, capY + 1);
   }
 
+  drawAnimationFX(ctx, sim, cfg, th);
   ctx.restore();
 
   el("hud-phase").textContent = sim.grandChampion ? "CHAMPION" : sim.winner ? "NEXT ROUND" : `ROUND ${sim.roundNum}`;
@@ -1411,6 +1673,8 @@ function syncFormFromConfig() {
     ["music_vol", (v) => `${Math.round(v * 100)}%`],
     ["sfx_vol", (v) => `${Math.round(v * 100)}%`],
     ["duration", (v) => `${v}s`],
+    ["max_levels", (v) => `LVL ${v}`],
+    ["level_boost", (v) => `${Number(v).toFixed(1)}x`],
   ];
   for (const [key, fmt] of sliders) {
     el(`ctrl-${key}`).value = String(state.config[key]);
@@ -1423,6 +1687,9 @@ function syncFormFromConfig() {
     "cartoon_eyes", "trails", "particles", "screen_shake", "damage_popups",
     "shockwaves", "bass_pulse", "confetti", "gloss_3d", "ambient_fx",
     "lightning_arcs", "vignette_glow", "auto_captions", "sfx_enabled",
+    "chromatic_burst", "bloom_glow", "scanlines", "film_grain",
+    "speed_lines", "impact_zoom", "hologram_sweep", "cinematic_letterbox",
+    "magnetic_pulse", "color_flash", "trail_echo", "neon_ripple",
   ].forEach((k) => {
     if (el(`ctrl-${k}`)) el(`ctrl-${k}`).checked = Boolean(state.config[k]);
   });
@@ -1543,6 +1810,8 @@ function bindControls() {
     ["music_vol", Number, (v) => `${Math.round(v * 100)}%`, false],
     ["sfx_vol", Number, (v) => `${Math.round(v * 100)}%`, false],
     ["duration", Number, (v) => `${v}s`, false],
+    ["max_levels", Number, (v) => `LVL ${v}`, false],
+    ["level_boost", Number, (v) => `${v.toFixed(1)}x`, false],
   ];
   for (const [key, parse, fmt, resetSim] of sliderMap) {
     el(`ctrl-${key}`).addEventListener("input", (e) => {
@@ -1560,6 +1829,11 @@ function bindControls() {
     ["shockwaves", false], ["bass_pulse", false], ["confetti", false],
     ["gloss_3d", false], ["ambient_fx", false], ["lightning_arcs", false],
     ["vignette_glow", false], ["sfx_enabled", false],
+    ["chromatic_burst", false], ["bloom_glow", false], ["scanlines", false],
+    ["film_grain", false], ["speed_lines", false], ["impact_zoom", false],
+    ["hologram_sweep", false], ["cinematic_letterbox", false],
+    ["magnetic_pulse", false], ["color_flash", false], ["trail_echo", false],
+    ["neon_ripple", false],
   ].forEach(([k, resetSim]) => {
     el(`ctrl-${k}`).addEventListener("change", (e) => {
       state.config[k] = e.target.checked;
@@ -1620,7 +1894,15 @@ function updateExportEstimate() {
   if (!est) return;
   const outFrames = state.config.duration * state.config.fps;
   const resTag = state.config.width >= 8640 ? "16K" : state.config.width >= 4320 ? "8K" : state.config.width >= 2160 ? "4K" : state.config.width >= 1080 ? "FHD" : "HD";
-  const speedMul = state.config.export_quality === "ultra_fast" ? 0.015 : state.config.export_quality === "balanced" ? 0.025 : 0.04;
+  const speedMul = state.config.export_quality === "ultra_fast"
+    ? 0.015
+    : state.config.export_quality === "balanced"
+      ? 0.025
+      : state.config.export_quality === "high_quality"
+        ? 0.04
+        : state.config.export_quality === "studio_master"
+          ? 0.055
+          : 0.075;
   const scaleFactor = state.config.width >= 8640 ? 4.5 : state.config.width >= 4320 ? 2.8 : state.config.width >= 2160 ? 1.8 : state.config.width >= 1080 ? 1.3 : 1.0;
   const estSec = Math.max(4, Math.round(state.config.duration * 30 * speedMul * scaleFactor));
   const warn = (state.config.width >= 4320 || state.config.fps >= 144) ? " • Fast Upscale" : " • Safe";
@@ -1663,16 +1945,34 @@ function runBrowserCaptureExport() {
     topBtn.disabled = false;
     return;
   }
+  const ctx = ensureAudioCtx();
+  if (ctx) {
+    state.captureAudioDestination = ctx.createMediaStreamDestination();
+    state.captureAudioDestination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
+  }
+  state.audioOn = true;
+  if (el("btn-live-audio")) el("btn-live-audio").textContent = "Audio: ON";
   const mimeCandidates = [
+    "video/mp4;codecs=avc1.42E01E,opus",
+    "video/mp4;codecs=avc1.42E01E",
+    "video/mp4",
     "video/webm;codecs=vp9",
     "video/webm;codecs=vp8",
     "video/webm",
-    "video/mp4",
   ];
   const mime = mimeCandidates.find((m) => {
     try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; }
   }) || "";
-  const rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_500_000 }) : new MediaRecorder(stream);
+  const bitrateMap = {
+    ultra_fast: 4_500_000,
+    balanced: 7_000_000,
+    high_quality: 10_000_000,
+    ultra_quality: 14_000_000,
+    studio_master: 16_000_000,
+    cinematic_master: 20_000_000,
+  };
+  const videoBitsPerSecond = bitrateMap[state.config.export_quality] || 4_500_000;
+  const rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond }) : new MediaRecorder(stream);
   const chunks = [];
   state.captureCancelled = false;
   state.activeRecorder = rec;
@@ -1681,11 +1981,12 @@ function runBrowserCaptureExport() {
   if (cancelBtn) cancelBtn.classList.remove("hidden");
 
   const startMs = performance.now();
-  const durMs = Math.min(state.config.duration, 60) * 1000;
+  const durMs = state.config.duration * 1000;
   rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-  rec.onstop = () => {
+  rec.onstop = async () => {
     clearInterval(timer);
     state.activeRecorder = null;
+    state.captureAudioDestination = null;
     stream.getTracks().forEach((t) => t.stop());
     if (cancelBtn) cancelBtn.classList.add("hidden");
     btn.disabled = false;
@@ -1697,7 +1998,15 @@ function runBrowserCaptureExport() {
     }
     const outType = mime.includes("mp4") ? "video/mp4" : "video/webm";
     const ext = mime.includes("mp4") ? "mp4" : "webm";
-    const blob = new Blob(chunks, { type: outType });
+    let blob = new Blob(chunks, { type: outType });
+    if (outType === "video/webm") {
+      try {
+        blob = await patchWebmDuration(blob, state.config.duration);
+      } catch (err) {
+        txt.textContent = `WebM duration repair failed: ${err.message}`;
+        return;
+      }
+    }
     const url = URL.createObjectURL(blob);
     const fname = `${(state.config.filename || `viral_short_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, "_")}.${ext}`;
     state.localVideos.unshift({ filename: fname, size_bytes: blob.size, url, isLocal: true });

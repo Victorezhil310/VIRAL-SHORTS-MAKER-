@@ -75,6 +75,86 @@ MODES = {
     "gravity_vortex": "Black Hole Vortex",
 }
 
+VIRAL_FORMATS = {
+    "viral_shock_5s": "01. 5-Second Shock",
+    "viral_shock_10s": "02. 10-Second Shock",
+    "viral_reveal": "03. Fast Reveal",
+    "viral_reveal_slow": "04. Slow-Burn Reveal",
+    "viral_faceoff": "05. Face-Off Duel",
+    "viral_round_robin": "06. Round-Robin Battle",
+    "viral_elimination": "07. Elimination Rush",
+    "viral_sudden_death": "08. Sudden Death",
+    "viral_final_boss": "09. Final Boss",
+    "viral_champion_run": "10. Champion Run",
+    "viral_hype_intro": "11. Hype Intro",
+    "viral_hype_drop": "12. Hype Drop",
+    "viral_combo": "13. Combo Attack",
+    "viral_counter": "14. Counter Attack",
+    "viral_comeback": "15. Comeback Story",
+    "viral_upset": "16. Giant Upset",
+    "viral_rivalry": "17. Rivalry Clash",
+    "viral_underdog": "18. Underdog Win",
+    "viral_tournament": "19. Tournament Bracket",
+    "viral_world_cup": "20. World Cup Battle",
+    "viral_continent": "21. Continent Clash",
+    "viral_country_vs_world": "22. Country vs World",
+    "viral_flag_royale": "23. Flag Royale",
+    "viral_flag_rush": "24. Flag Rush",
+    "viral_flag_fusion": "25. Flag Fusion",
+    "viral_flag_storm": "26. Flag Storm",
+    "viral_neon_arena": "27. Neon Arena",
+    "viral_cyber_arena": "28. Cyber Arena",
+    "viral_lava_arena": "29. Lava Arena",
+    "viral_ice_arena": "30. Ice Arena",
+    "viral_cosmic_arena": "31. Cosmic Arena",
+    "viral_shadow_arena": "32. Shadow Arena",
+    "viral_gold_arena": "33. Gold Arena",
+    "viral_matrix_arena": "34. Matrix Arena",
+    "viral_powerup": "35. Power-Up Frenzy",
+    "viral_shrink_zone": "36. Shrinking Zone",
+    "viral_black_hole": "37. Black Hole Vortex",
+    "viral_gravity_flip": "38. Gravity Flip",
+    "viral_meteor_rain": "39. Meteor Rain",
+    "viral_lightning": "40. Lightning Strike",
+    "viral_blade_clash": "41. Blade Clash",
+    "viral_blade_storm": "42. Blade Storm",
+    "viral_gauntlet": "43. Gauntlet Escape",
+    "viral_maze_race": "44. Maze Race",
+    "viral_boss_raid": "45. Titan Boss Raid",
+    "viral_snowball": "46. Grow & Eat",
+    "viral_pinball": "47. Pinball Chaos",
+    "viral_bumper_rush": "48. Bumper Rush",
+    "viral_speed_run": "49. Speed Run",
+    "viral_hyper_speed": "50. Hyper Speed",
+    "viral_slow_motion": "51. Slow-Motion Impact",
+    "viral_mega_hit": "52. Mega Hit",
+    "viral_ko": "53. KO Montage",
+    "viral_last_flag": "54. Last Flag Standing",
+    "viral_champion": "55. Champion Ceremony",
+    "viral_loop": "56. Infinity Loop",
+    "viral_loop_upgrade": "57. Infinity Upgrade",
+    "viral_level_rush": "58. Level Rush",
+    "viral_level_50": "59. Level 50 Challenge",
+    "viral_viral_mix": "60. Viral Mix",
+}
+
+MODE_ALIASES = {
+    **{key: "arena_battle" for key in VIRAL_FORMATS},
+    "viral_blade_clash": "blade_duel",
+    "viral_blade_storm": "blade_duel",
+    "viral_gauntlet": "gauntlet_race",
+    "viral_maze_race": "gauntlet_race",
+    "viral_boss_raid": "boss_raid",
+    "viral_snowball": "grow_eat",
+    "viral_pinball": "pinball_chaos",
+    "viral_bumper_rush": "pinball_chaos",
+    "viral_black_hole": "gravity_vortex",
+    "viral_gravity_flip": "gravity_vortex",
+    "viral_shrink_zone": "shrinking_ring",
+}
+
+MODES.update(VIRAL_FORMATS)
+
 AUDIO_STYLES = {
     "phonk": "Phonk Drive",
     "mega_bass": "Mega 808 Bass Drop",
@@ -83,6 +163,40 @@ AUDIO_STYLES = {
     "arcade": "Retro Arcade",
     "none": "SFX Only",
 }
+
+AUDIO_STYLE_ALIASES = {
+    "none": "none",
+    "phonk": "phonk",
+    "mega_bass": "mega_bass",
+    "hyper_trap": "hyper_trap",
+    "epic_bass": "epic_bass",
+    "arcade": "arcade",
+}
+
+for _i, _name in enumerate([
+    "808 Club", "808 Chrome", "808 Drill", "808 Punch", "808 Rage", "808 Road",
+    "Bassquake", "Bassline Blaze", "Bassline Neon", "Bassline Rush", "Bassline Voltage",
+    "Club Crusher", "Club Ignite", "Club Riot", "Club Thunder", "Club Velocity",
+    "Deep Wave", "Drift Bass", "Drumline Pulse", "Dungeon Bass", "Electric Pulse",
+    "Epic Impact", "Epic Thunder", "Festival Drop", "Firestorm Bass", "Future Bass",
+    "Hyper Pulse", "Hyper Rush", "Laser Bass", "Lava Bass", "Midnight Bass",
+    "Neon Bass", "Neon Drop", "Neon Riot", "Night Drive", "Phonk Chrome",
+    "Phonk Fury", "Phonk Night", "Phonk Rumble", "Phonk Surge", "Phonk Velocity",
+    "Rage Mode", "Retro Surge", "Rocket Bass", "Subwoofer Shock", "Trap Blaze",
+    "Trap Circuit", "Trap Crown", "Trap Impact", "Trap Nova", "Trap Reactor",
+    "Urban Rumble", "Viral Drop", "Viral Pulse", "Viral Rush", "War Drum",
+], 1):
+    _id = f"bass_track_{_i:02d}"
+    AUDIO_STYLES[_id] = f"{_i:02d}. {_name}"
+    AUDIO_STYLE_ALIASES[_id] = "mega_bass"
+
+for _i, _name in enumerate([
+    "Arcade Boom", "Arcade Neon", "Arcade Pixel", "Arcade Quest", "Arcade Rush",
+    "Chipwave Dash", "Chipwave Party", "Chipwave Turbo", "Pixel Clash", "Pixel Rush",
+], 1):
+    _id = f"arcade_track_{_i:02d}"
+    AUDIO_STYLES[_id] = f"{_i:02d}. {_name}"
+    AUDIO_STYLE_ALIASES[_id] = "arcade"
 
 
 @dataclass
@@ -112,6 +226,18 @@ class RenderConfig:
     shockwaves: bool = True
     bass_pulse: bool = True
     confetti: bool = True
+    chromatic_burst: bool = True
+    bloom_glow: bool = True
+    scanlines: bool = False
+    film_grain: bool = True
+    speed_lines: bool = True
+    impact_zoom: bool = True
+    hologram_sweep: bool = False
+    cinematic_letterbox: bool = False
+    magnetic_pulse: bool = True
+    color_flash: bool = True
+    trail_echo: bool = True
+    neon_ripple: bool = True
     gloss_3d: bool = True
     ambient_fx: bool = True
     lightning_arcs: bool = True
@@ -121,6 +247,8 @@ class RenderConfig:
     tournament_loop: bool = True
     infinity_loop: bool = True
     levels_enabled: bool = True
+    max_levels: int = 50
+    level_boost: float = 1.0
     theme_per_round: bool = True
     fighters_per_round: int = 4
     winner_heal_mode: str = "full"
@@ -250,6 +378,91 @@ def _blend_sprite(frame: np.ndarray, bgr: np.ndarray, alpha: np.ndarray, cx: int
     frame[fy1:fy2, fx1:fx2] = np.clip(src * a + roi * (1.0 - a), 0, 255).astype(np.uint8)
 
 
+def _apply_animation_fx(
+    frame: np.ndarray,
+    cfg: RenderConfig,
+    sec: float,
+    theme: dict,
+    arena_left: int,
+    arena_top: int,
+    arena_right: int,
+    arena_bottom: int,
+    scale: float,
+) -> np.ndarray:
+    h, w = frame.shape[:2]
+    cx, cy = (arena_left + arena_right) * 0.5, (arena_top + arena_bottom) * 0.5
+
+    if cfg.chromatic_burst:
+        beat = (sec % (60.0 / max(80, cfg.bpm))) / (60.0 / max(80, cfg.bpm))
+        shift = int(max(1, 3 * scale) * max(0.0, 1.0 - beat * 4.0))
+        if shift:
+            frame[:, :, 0] = np.roll(frame[:, :, 0], shift, axis=1)
+            frame[:, :, 2] = np.roll(frame[:, :, 2], -shift, axis=1)
+
+    if cfg.bloom_glow:
+        blur = cv2.GaussianBlur(frame, (0, 0), max(1.2, 2.2 * scale))
+        frame = cv2.addWeighted(frame, 0.90, blur, 0.10, 0)
+
+    if cfg.speed_lines:
+        phase = sec * 0.45
+        for k in range(18):
+            ang = phase + k * (math.tau / 18)
+            r0 = 48 * scale
+            r1 = min(w, h) * (0.38 + (k % 4) * 0.035)
+            p1 = (int(cx + math.cos(ang) * r0), int(cy + math.sin(ang) * r0))
+            p2 = (int(cx + math.cos(ang) * r1), int(cy + math.sin(ang) * r1))
+            cv2.line(frame, p1, p2, theme["accent"], max(1, int(1.5 * scale)))
+
+    if cfg.magnetic_pulse:
+        pulse = (sec * 1.8) % 1.0
+        radius = int((55 + pulse * 170) * scale)
+        cv2.circle(frame, (int(cx), int(cy)), radius, theme["accent"], max(1, int(2 * scale)))
+
+    if cfg.neon_ripple:
+        ripple = (sec * 2.4) % 1.0
+        radius = int((80 + ripple * 230) * scale)
+        cv2.circle(frame, (int(cx), int(cy)), radius, theme["border"], max(1, int(3 * scale)))
+
+    if cfg.color_flash:
+        beat = (sec % (60.0 / max(80, cfg.bpm))) / (60.0 / max(80, cfg.bpm))
+        flash = max(0.0, 1.0 - beat * 8.0)
+        if flash > 0.05:
+            overlay = np.zeros_like(frame)
+            overlay[:] = theme["accent"]
+            frame = cv2.addWeighted(frame, 1.0 - flash * 0.12, overlay, flash * 0.12, 0)
+
+    if cfg.hologram_sweep:
+        y = int((sec * 180 * scale) % max(1, h))
+        cv2.rectangle(frame, (0, max(0, y - 3), w, min(h, y + 3)), theme["accent"], -1)
+
+    if cfg.scanlines:
+        for y in range(0, h, max(3, int(5 * scale))):
+            cv2.line(frame, (0, y), (w, y), (0, 0, 0), max(1, int(1 * scale)))
+
+    if cfg.film_grain:
+        rng = np.random.default_rng(cfg.seed + int(sec * 100))
+        noise = rng.normal(0, 4.5, frame.shape[:2]).astype(np.float32)
+        frame = np.clip(frame.astype(np.float32) + noise[:, :, None], 0, 255).astype(np.uint8)
+
+    if cfg.cinematic_letterbox:
+        bar = max(8, int(48 * scale))
+        cv2.rectangle(frame, (0, 0), (w, bar), (0, 0, 0), -1)
+        cv2.rectangle(frame, (0, h - bar), (w, h), (0, 0, 0), -1)
+
+    if cfg.trail_echo:
+        echo = int((sec * 2.0) % 4)
+        cv2.circle(frame, (int(cx), int(cy)), int((90 + echo * 28) * scale), theme["accent"], max(1, int(2 * scale)))
+
+    if cfg.impact_zoom:
+        pulse = max(0.0, 1.0 - (sec % 1.0) * 5.0)
+        if pulse > 0.05:
+            zoom = 1.0 + pulse * 0.018
+            matrix = cv2.getRotationMatrix2D((cx, cy), 0, zoom)
+            frame = cv2.warpAffine(frame, matrix, (w, h), borderMode=cv2.BORDER_REPLICATE)
+
+    return frame
+
+
 def _render_text_patch(text: str, size: int, color_rgb: tuple[int, int, int], stroke: int) -> tuple[np.ndarray, np.ndarray]:
     key = (text, size, color_rgb, stroke)
     if key in _TEXT_CACHE:
@@ -321,13 +534,20 @@ def _synthesize_audio(
     n = int(sr * duration)
     music = np.zeros(n, dtype=np.float32)
     sfx = np.zeros(n, dtype=np.float32)
-    rng = np.random.default_rng(cfg.seed + 99)
+    track_num = 0
+    if "_" in cfg.audio_style:
+        suffix = cfg.audio_style.rsplit("_", 1)[-1]
+        if suffix.isdigit():
+            track_num = int(suffix)
+    rng = np.random.default_rng(cfg.seed + 99 + track_num)
     beat = 60.0 / max(80, min(200, cfg.bpm))
-    bass_gain = max(0.3, min(2.6, cfg.bass_boost))
+    bass_gain = max(0.3, min(2.6, cfg.bass_boost)) * (0.88 + (track_num % 7) * 0.04)
 
-    if cfg.audio_style != "none" and cfg.music_vol > 0.01:
-        if cfg.audio_style == "mega_bass":
+    style_family = AUDIO_STYLE_ALIASES.get(cfg.audio_style, cfg.audio_style)
+    if style_family != "none" and cfg.music_vol > 0.01:
+        if style_family == "mega_bass":
             notes = [41.2, 41.2, 49.0, 36.7, 41.2, 55.0, 49.0, 36.7]
+            notes = notes[track_num % len(notes):] + notes[:track_num % len(notes)]
             for k, start in enumerate(np.arange(0, duration, beat)):
                 i = int(start * sr)
                 l_k = min(int(0.34 * sr), n - i)
@@ -353,8 +573,9 @@ def _synthesize_audio(
                     tt = np.arange(l_h) / sr
                     music[i:i + l_h] += 0.055 * rng.normal(0, 1, l_h).astype(np.float32) * np.exp(-tt * 115)
 
-        elif cfg.audio_style == "phonk":
+        elif style_family == "phonk":
             notes = [55.0, 55.0, 65.4, 49.0, 55.0, 73.4, 65.4, 49.0]
+            notes = notes[track_num % len(notes):] + notes[:track_num % len(notes)]
             cowbell = [261.6, 311.1, 392.0, 311.1]
             for k, start in enumerate(np.arange(0, duration, beat)):
                 i = int(start * sr)
@@ -385,8 +606,9 @@ def _synthesize_audio(
                         f = cowbell[(k // 2) % len(cowbell)] * 2
                         music[i:i + l_c] += 0.09 * np.sign(np.sin(2 * np.pi * f * tt)) * np.exp(-tt * 34)
 
-        elif cfg.audio_style == "hyper_trap":
+        elif style_family == "hyper_trap":
             notes = [65.4, 65.4, 77.8, 58.3, 65.4, 87.3, 77.8, 49.0]
+            notes = notes[track_num % len(notes):] + notes[:track_num % len(notes)]
             for k, start in enumerate(np.arange(0, duration, beat)):
                 i = int(start * sr)
                 l_k = min(int(0.26 * sr), n - i)
@@ -410,8 +632,9 @@ def _synthesize_audio(
                     tt = np.arange(l_h) / sr
                     music[i:i + l_h] += (0.075 if k % 2 == 0 else 0.04) * rng.normal(0, 1, l_h).astype(np.float32) * np.exp(-tt * 110)
 
-        elif cfg.audio_style == "epic_bass":
+        elif style_family == "epic_bass":
             notes = [49.0, 49.0, 58.3, 43.7]
+            notes = notes[track_num % len(notes):] + notes[:track_num % len(notes)]
             for k, start in enumerate(np.arange(0, duration, beat * 2)):
                 i = int(start * sr)
                 l_k = min(int(0.4 * sr), n - i)
@@ -425,8 +648,9 @@ def _synthesize_audio(
                     saw = 2.0 * ((f * tt) % 1.0) - 1.0
                     music[i:i + l_b] += 0.16 * bass_gain * (np.sin(2 * np.pi * f * tt) + 0.35 * saw) * np.exp(-tt * 0.8)
 
-        elif cfg.audio_style == "arcade":
+        elif style_family == "arcade":
             arp = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 349.2]
+            arp = arp[track_num % len(arp):] + arp[:track_num % len(arp)]
             for k, start in enumerate(np.arange(0, duration, beat / 2)):
                 i = int(start * sr)
                 l_a = min(int(beat * 0.42 * sr), n - i)
@@ -568,13 +792,13 @@ def render_short(
         if cfg.mode == "gauntlet_race":
             base_d *= 0.72
         # Level-based size scaling: higher rounds = slightly larger but capped
-        level_scale = 1.0 + min(0.25, (round_num - 1) * 0.03) if cfg.levels_enabled else 1.0
+        level_scale = 1.0 + min(0.25, (round_num - 1) * 0.03) * cfg.level_boost if cfg.levels_enabled else 1.0
         base_d *= level_scale
         rad = max(14.0 * S, base_d * 0.5)
         hp_max = float(cfg.start_hp * (3.0 if is_boss else 1.0))
         # Level-based HP scaling
         if cfg.levels_enabled:
-            hp_max *= (1.0 + (round_num - 1) * 0.15)
+            hp_max *= (1.0 + (round_num - 1) * 0.15 * cfg.level_boost)
         if carry_hp is None or cfg.winner_heal_mode == "full":
             hp_val = hp_max
         elif cfg.winner_heal_mode == "half":
@@ -802,7 +1026,7 @@ def render_short(
 
         round_speed_scale = max(1.0, 9.5 / max(3.2, round_budget)) if cfg.tournament_loop else (1.45 if len(first_batch) > 20 else 1.0)
         # Level-based difficulty scaling
-        level_difficulty = 1.0 + (round_num - 1) * 0.12 if cfg.levels_enabled else 1.0
+        level_difficulty = 1.0 + (round_num - 1) * 0.12 * cfg.level_boost if cfg.levels_enabled else 1.0
         sudden_death = round_elapsed > round_budget * 0.68
         dmg_ramp = (1.85 if sudden_death else 1.0) * cfg.damage_mult * round_speed_scale * level_difficulty
 
@@ -1103,7 +1327,7 @@ def render_short(
             can_loop = (cfg.infinity_loop or len(codes) <= per_round) and sec < cfg.duration - 4.2
             if (has_more_challengers or can_loop) and sec < cfg.duration - 2.6:
                 if sec - (win_time or sec) >= 1.15:
-                    round_num += 1
+                    round_num = min(cfg.max_levels, round_num + 1)
                     round_start_sec = sec
                     round_pause_until = sec + 0.9
                     orbs.clear()
@@ -1282,7 +1506,7 @@ def render_short(
             # Add level indicator with visual flair
             level_indicator = ""
             if cfg.levels_enabled:
-                level_bars = min(10, round_num // 3)
+                level_bars = min(10, max(1, math.ceil(round_num / max(1, cfg.max_levels) * 10)))
                 level_indicator = "█" * level_bars + "░" * (10 - level_bars)
                 left_info = f"{level_indicator} {int(sec):02d}s"
             else:
@@ -1295,6 +1519,17 @@ def render_short(
             cv2.rectangle(frame, (arena_left + int(20 * S), cap_y - int(22 * S)), (arena_right - int(20 * S), cap_y + int(22 * S)), caption_color, max(1, int(2 * S)))
             _draw_text(frame, caption_text, cap_y, int(22 * S), caption_color, max(2, int(3 * S)))
 
+        frame = _apply_animation_fx(
+            frame,
+            cfg,
+            sec,
+            theme,
+            arena_left,
+            arena_top,
+            arena_right,
+            arena_bottom,
+            S,
+        )
         writer.write(frame)
         if progress_cb and (frame_no % 10 == 0 or frame_no == total_frames - 1):
             progress_cb(frame_no + 1, total_frames, "rendering")
@@ -1314,6 +1549,8 @@ def render_short(
         "balanced": ("veryfast", "21", "2"),
         "high_quality": ("fast", "18", "4"),
         "ultra_quality": ("slow", "15", "8"),
+        "studio_master": ("slow", "10", "8"),
+        "cinematic_master": ("veryslow", "12", "8"),
     }
     ff_preset, ff_crf, ff_threads = preset_map.get(cfg.export_quality, ("ultrafast", "23", "0"))
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
@@ -1324,6 +1561,7 @@ def render_short(
     if FPS != OUT_FPS:
         cmd += ["-r", str(OUT_FPS)]
     cmd += [
+        "-t", str(cfg.duration), "-map", "0:v:0", "-map", "1:a:0",
         "-c:v", "libx264", "-preset", ff_preset, "-crf", ff_crf, "-threads", ff_threads, "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(output_path),
     ]

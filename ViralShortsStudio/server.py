@@ -20,7 +20,7 @@ if str(STUDIO_DIR) not in sys.path:
     sys.path.insert(0, str(STUDIO_DIR))
 
 from countries import COUNTRIES, ensure_flag_file
-from engine import AUDIO_STYLES, MODES, THEMES, RenderConfig, render_short
+from engine import AUDIO_STYLE_ALIASES, AUDIO_STYLES, MODE_ALIASES, MODES, THEMES, RenderConfig, render_short
 
 WORKSPACE_ROOT = STUDIO_DIR.parent
 OUTPUTS_DIR = WORKSPACE_ROOT / "outputs"
@@ -256,6 +256,18 @@ class RenderRequest(BaseModel):
     shockwaves: bool = True
     bass_pulse: bool = True
     confetti: bool = True
+    chromatic_burst: bool = True
+    bloom_glow: bool = True
+    scanlines: bool = False
+    film_grain: bool = True
+    speed_lines: bool = True
+    impact_zoom: bool = True
+    hologram_sweep: bool = False
+    cinematic_letterbox: bool = False
+    magnetic_pulse: bool = True
+    color_flash: bool = True
+    trail_echo: bool = True
+    neon_ripple: bool = True
     gloss_3d: bool = True
     ambient_fx: bool = True
     lightning_arcs: bool = True
@@ -265,6 +277,8 @@ class RenderRequest(BaseModel):
     tournament_loop: bool = True
     infinity_loop: bool = True
     levels_enabled: bool = True
+    max_levels: int = Field(default=50, ge=7, le=50)
+    level_boost: float = Field(default=1.0, ge=0.5, le=2.0)
     theme_per_round: bool = True
     fighters_per_round: int = Field(default=4, ge=2, le=8)
     winner_heal_mode: str = "full"
@@ -312,7 +326,10 @@ def get_meta() -> dict[str, Any]:
     return {
         "modes": [{"id": k, "name": v} for k, v in MODES.items()],
         "themes": [{"id": k, "name": v["name"], "hex": v["hex"]} for k, v in THEMES.items()],
-        "audio_styles": [{"id": k, "name": v} for k, v in AUDIO_STYLES.items()],
+        "audio_styles": [
+            {"id": k, "name": v, "family": AUDIO_STYLE_ALIASES.get(k, k)}
+            for k, v in AUDIO_STYLES.items()
+        ],
         "countries": [{"code": k, **v} for k, v in COUNTRIES.items()],
         "presets": clean_presets,
     }
@@ -340,6 +357,7 @@ def start_render(req: RenderRequest) -> dict[str, str]:
     allowed_res = {
         (720, 1280),
         (1080, 1920),
+        (1440, 2560),
         (2160, 3840),
         (4320, 7680),
         (8640, 15360),
@@ -356,7 +374,7 @@ def start_render(req: RenderRequest) -> dict[str, str]:
     job_id = uuid.uuid4().hex[:12]
 
     cfg = RenderConfig(
-        mode=req.mode,
+        mode=MODE_ALIASES.get(req.mode, req.mode),
         countries=codes,
         title=req.title or "VIRAL SHORTS BATTLE",
         subtitle=req.subtitle or "WIN = NEXT ROUND!",
@@ -381,6 +399,18 @@ def start_render(req: RenderRequest) -> dict[str, str]:
         shockwaves=req.shockwaves,
         bass_pulse=req.bass_pulse,
         confetti=req.confetti,
+        chromatic_burst=req.chromatic_burst,
+        bloom_glow=req.bloom_glow,
+        scanlines=req.scanlines,
+        film_grain=req.film_grain,
+        speed_lines=req.speed_lines,
+        impact_zoom=req.impact_zoom,
+        hologram_sweep=req.hologram_sweep,
+        cinematic_letterbox=req.cinematic_letterbox,
+        magnetic_pulse=req.magnetic_pulse,
+        color_flash=req.color_flash,
+        trail_echo=req.trail_echo,
+        neon_ripple=req.neon_ripple,
         gloss_3d=req.gloss_3d,
         ambient_fx=req.ambient_fx,
         lightning_arcs=req.lightning_arcs,
@@ -390,6 +420,8 @@ def start_render(req: RenderRequest) -> dict[str, str]:
         tournament_loop=req.tournament_loop,
         infinity_loop=req.infinity_loop,
         levels_enabled=req.levels_enabled,
+        max_levels=req.max_levels,
+        level_boost=req.level_boost,
         theme_per_round=req.theme_per_round,
         fighters_per_round=req.fighters_per_round,
         winner_heal_mode=req.winner_heal_mode,

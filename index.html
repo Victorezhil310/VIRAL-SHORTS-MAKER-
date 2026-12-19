@@ -85,6 +85,14 @@
             <span>Fighters Per Round <strong id="val-fighters_per_round">4</strong></span>
             <input type="range" id="ctrl-fighters_per_round" min="2" max="8" step="1" value="4">
           </label>
+          <label class="slider-row">
+            <span>Maximum Levels <strong id="val-max_levels">LVL 50</strong></span>
+            <input type="range" id="ctrl-max_levels" min="7" max="50" step="1" value="50">
+          </label>
+          <label class="slider-row">
+            <span>Level Difficulty Boost <strong id="val-level_boost">1.0x</strong></span>
+            <input type="range" id="ctrl-level_boost" min="0.5" max="2" step="0.1" value="1">
+          </label>
         </div>
         <label class="field">
           <span>Winner Carryover HP</span>
@@ -154,6 +162,18 @@
           <label class="toggle-item"><input type="checkbox" id="ctrl-shockwaves" checked><span>Shockwaves</span></label>
           <label class="toggle-item"><input type="checkbox" id="ctrl-bass_pulse" checked><span>Bass Pulse Glow</span></label>
           <label class="toggle-item"><input type="checkbox" id="ctrl-confetti" checked><span>Winner Confetti</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-chromatic_burst" checked><span>Chromatic Burst</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-bloom_glow" checked><span>Neon Bloom</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-scanlines"><span>Retro Scanlines</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-film_grain" checked><span>Film Grain</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-speed_lines" checked><span>Speed Lines</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-impact_zoom" checked><span>Impact Zoom</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-hologram_sweep"><span>Hologram Sweep</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-cinematic_letterbox"><span>Cinematic Bars</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-magnetic_pulse" checked><span>Magnetic Pulse</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-color_flash" checked><span>Beat Color Flash</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-trail_echo" checked><span>Trail Echo</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-neon_ripple" checked><span>Neon Ripple</span></label>
           <label class="toggle-item"><input type="checkbox" id="ctrl-auto_captions" checked><span>Auto Captions (EN)</span></label>
         </div>
         <label class="field">
@@ -262,6 +282,9 @@
               <option value="ultra_fast" selected>Ultra Fast (3x Speed)</option>
               <option value="balanced">Balanced (Fast HD)</option>
               <option value="high_quality">High Quality (Sharp)</option>
+              <option value="ultra_quality">Ultra Quality (4K Sharp)</option>
+              <option value="studio_master">Studio Master (1080 Pro)</option>
+              <option value="cinematic_master">Cinematic Master (4K Pro)</option>
             </select>
           </label>
           <label class="field">
@@ -281,6 +304,7 @@
           <select id="ctrl-resolution">
             <option value="720x1280" selected>720x1280 (Fast HD 9:16)</option>
             <option value="1080x1920">1080x1920 (Full HD 9:16)</option>
+            <option value="1440x2560">1440x2560 (2K Pro 9:16)</option>
             <option value="2160x3840">2160x3840 (4K Ultra HD)</option>
             <option value="4320x7680">4320x7680 (8K Ultra HD)</option>
             <option value="8640x15360">8640x15360 (16K Ultra HD)</option>
