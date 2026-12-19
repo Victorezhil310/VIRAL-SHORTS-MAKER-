@@ -254,6 +254,8 @@ class RenderRequest(BaseModel):
     ambient_fx: bool = True
     lightning_arcs: bool = True
     vignette_glow: bool = True
+    auto_captions: bool = True
+    caption_style: str = "hype_mix"
     tournament_loop: bool = True
     infinity_loop: bool = True
     levels_enabled: bool = True
@@ -373,6 +375,8 @@ def start_render(req: RenderRequest) -> dict[str, str]:
         ambient_fx=req.ambient_fx,
         lightning_arcs=req.lightning_arcs,
         vignette_glow=req.vignette_glow,
+        auto_captions=req.auto_captions,
+        caption_style=req.caption_style,
         tournament_loop=req.tournament_loop,
         infinity_loop=req.infinity_loop,
         levels_enabled=req.levels_enabled,

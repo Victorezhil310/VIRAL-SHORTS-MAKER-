@@ -66,6 +66,8 @@ const state = {
     ambient_fx: true,
     lightning_arcs: true,
     vignette_glow: true,
+    auto_captions: true,
+    caption_style: "hype_mix",
     tournament_loop: true,
     infinity_loop: true,
     levels_enabled: true,
@@ -374,6 +376,9 @@ function initSimulation() {
     lightning: [],
     confetti: [],
     popups: [],
+    captionText: "WHO TAKES THIS ROUND?!",
+    captionUntil: 1.8,
+    captionColor: "#ffe050",
     orbTimer: 1.6,
     shake: 0,
     winner: null,
@@ -647,6 +652,12 @@ function stepSim(dt) {
               if (cfg.lightning_arcs && alive.length <= 24) {
                 sim.lightning.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, life: 0.16 });
               }
+              if (cfg.auto_captions && cfg.caption_style !== "off" && sec >= sim.captionUntil) {
+                const hits = ["OH!! HUGE HIT!", "HEY! WATCH IT!", "THAT'S GOTTA HURT!", "BRUTAL BOUNCE!", "STOP PUSHING ME!"];
+                sim.captionText = hits[Math.floor(sim.rng() * hits.length)];
+                sim.captionUntil = sec + 1.25;
+                sim.captionColor = "#ffe050";
+              }
               if (cfg.damage_popups && alive.length <= 24) {
                 sim.popups.push({ x: a.x, y: a.y - a.radius, text: `-${Math.round(dmgA)}`, color: "#fb7185", life: 0.55 });
                 sim.popups.push({ x: b.x, y: b.y - b.radius, text: `-${Math.round(dmgB)}`, color: "#fb7185", life: 0.55 });
@@ -712,6 +723,11 @@ function stepSim(dt) {
         }
         if (cfg.damage_popups) {
           sim.popups.push({ x: f.x, y: f.y, text: "K.O.!", color: "#ef4444", life: 0.9 });
+        }
+        if (cfg.auto_captions && cfg.caption_style !== "off") {
+          sim.captionText = `BOOM! ${f.name.toUpperCase()} IS OUT!!`;
+          sim.captionUntil = sec + 1.5;
+          sim.captionColor = "#fb7185";
         }
       }
     }
@@ -1191,6 +1207,21 @@ function drawCanvas() {
   ctx.fillStyle = bannerColor;
   ctx.fillText(bannerText, W / 2, 202);
 
+  if (cfg.auto_captions && cfg.caption_style !== "off" && sim.captionText && sim.sec <= sim.captionUntil) {
+    const capY = H - 46;
+    ctx.fillStyle = "rgba(12, 14, 24, 0.9)";
+    ctx.strokeStyle = sim.captionColor || "#ffe050";
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(ARENA_L + 18, capY - 26, ARENA_R - ARENA_L - 36, 52);
+    ctx.strokeRect(ARENA_L + 18, capY - 26, ARENA_R - ARENA_L - 36, 52);
+    ctx.font = "900 25px system-ui, sans-serif";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#000000";
+    ctx.strokeText(sim.captionText, W / 2, capY + 1);
+    ctx.fillStyle = sim.captionColor || "#ffe050";
+    ctx.fillText(sim.captionText, W / 2, capY + 1);
+  }
+
   ctx.restore();
 
   el("hud-phase").textContent = sim.grandChampion ? "CHAMPION" : sim.winner ? "NEXT ROUND" : `ROUND ${sim.roundNum}`;
@@ -1323,6 +1354,7 @@ function syncFormFromConfig() {
   el("ctrl-winner_heal_mode").value = state.config.winner_heal_mode;
   if (el("ctrl-export_engine")) el("ctrl-export_engine").value = state.config.export_engine;
   if (el("ctrl-export_quality")) el("ctrl-export_quality").value = state.config.export_quality;
+  if (el("ctrl-caption_style")) el("ctrl-caption_style").value = state.config.caption_style;
   if (el("ctrl-auto_download")) el("ctrl-auto_download").checked = Boolean(state.autoDownload);
   el("ctrl-seed").value = String(state.config.seed);
 
@@ -1350,7 +1382,7 @@ function syncFormFromConfig() {
     "shrinking_zone", "powerups",
     "cartoon_eyes", "trails", "particles", "screen_shake", "damage_popups",
     "shockwaves", "bass_pulse", "confetti", "gloss_3d", "ambient_fx",
-    "lightning_arcs", "vignette_glow", "sfx_enabled",
+    "lightning_arcs", "vignette_glow", "auto_captions", "sfx_enabled",
   ].forEach((k) => {
     if (el(`ctrl-${k}`)) el(`ctrl-${k}`).checked = Boolean(state.config[k]);
   });
@@ -1390,6 +1422,12 @@ function bindControls() {
       state.config.export_quality = e.target.value;
       updateExportEstimate();
     });
+  }
+  if (el("ctrl-caption_style")) {
+    el("ctrl-caption_style").addEventListener("change", (e) => { state.config.caption_style = e.target.value; });
+  }
+  if (el("ctrl-auto_captions")) {
+    el("ctrl-auto_captions").addEventListener("change", (e) => { state.config.auto_captions = e.target.checked; });
   }
   if (el("ctrl-auto_download")) {
     el("ctrl-auto_download").addEventListener("change", (e) => { state.autoDownload = e.target.checked; });

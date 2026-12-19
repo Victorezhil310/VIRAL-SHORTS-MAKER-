@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Viral Shorts Studio — 103 Flags, 22 Themes & Infinity Loop</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2338bdf8'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='32' fill='%23090b12'>VS</text></svg>">
-  <link rel="stylesheet" href="/static/styles.css?v=7">
+  <link rel="stylesheet" href="/static/styles.css?v=8">
 </head>
 <body>
   <header class="topbar">
@@ -154,7 +154,17 @@
           <label class="toggle-item"><input type="checkbox" id="ctrl-shockwaves" checked><span>Shockwaves</span></label>
           <label class="toggle-item"><input type="checkbox" id="ctrl-bass_pulse" checked><span>Bass Pulse Glow</span></label>
           <label class="toggle-item"><input type="checkbox" id="ctrl-confetti" checked><span>Winner Confetti</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-auto_captions" checked><span>Auto Captions (EN)</span></label>
         </div>
+        <label class="field">
+          <span>Caption Style (Safe Fun + Intense)</span>
+          <select id="ctrl-caption_style">
+            <option value="hype_mix" selected>Fun + Intense Mix</option>
+            <option value="fun_meme">Funny Meme Style</option>
+            <option value="intense">Intense Rivalry</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
         <div class="seed-row">
           <label class="field seed-input">
             <span>Seed</span>
@@ -314,6 +324,6 @@
     </aside>
   </main>
 
-  <script src="/static/app.js?v=7"></script>
+  <script src="/static/app.js?v=8"></script>
 </body>
 </html>

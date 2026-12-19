@@ -95,6 +95,8 @@ class RenderConfig:
     ambient_fx: bool = True
     lightning_arcs: bool = True
     vignette_glow: bool = True
+    auto_captions: bool = True
+    caption_style: str = "hype_mix"
     tournament_loop: bool = True
     infinity_loop: bool = True
     levels_enabled: bool = True
@@ -662,6 +664,26 @@ def render_short(
     lightning: list[tuple[float, float, float, float, float]] = []
     confetti_list: list[dict] = []
     popups: list[dict] = []
+    caption_text = ""
+    caption_until = 0.0
+    caption_color = (80, 230, 255)
+    CAPTION_POOLS = {
+        "start": ["WHO TAKES THIS ROUND?!", "LET'S GOOOO!!", "TIME TO SETTLE THIS!", "NO HOLDING BACK!"],
+        "hit": ["OH!! HUGE HIT!", "HEY! WATCH IT!", "THAT'S GOTTA HURT!", "BRUTAL BOUNCE!", "STOP PUSHING ME!"],
+        "blade": ["SLICE! SO CLOSE!", "SHARP MOVE!", "WATCH THE BLADE!"],
+        "orb": ["POWER UP! WATCH OUT!", "TURBO MODE ON!", "OH NO, THEY'RE MAD NOW!"],
+        "ko": ["{name} IS OUT!!", "BOOM! {name} DOWN!", "GOODNIGHT {name}!", "BYE {name}!!"],
+        "win": ["{name} OWNS THIS!", "UNSTOPPABLE {name}!", "NEXT ROUND, STEP UP!"],
+    }
+    def set_caption(kind: str, sec_now: float, dur: float = 1.6, name: str = "", color=(80, 230, 255)):
+        nonlocal caption_text, caption_until, caption_color
+        if not cfg.auto_captions or cfg.caption_style == "off":
+            return
+        pool = CAPTION_POOLS.get(kind, CAPTION_POOLS["hit"])
+        caption_text = rng.choice(pool).format(name=name.upper())
+        caption_until = sec_now + dur
+        caption_color = color
+    set_caption("start", 0.0, 1.8)
     sfx_events: list[tuple[float, str]] = [(0.1, "beep"), (0.6, "beep"), (1.1, "beep"), (1.5, "go")]
     winner = None
     win_time = None
@@ -870,6 +892,7 @@ def render_short(
                             lbl, pcol = "+SIZE!", (120, 255, 220)
                         if cfg.damage_popups:
                             popups.append({"x": f["x"], "y": f["y"] - f["radius"], "text": lbl, "color": pcol, "life": 0.75})
+                        set_caption("orb", sec, 1.4, f["name"], (80, 255, 190))
                         break
                 if not picked:
                     kept_orbs.append(orb)
@@ -931,6 +954,8 @@ def render_short(
                                 if cfg.damage_popups and len(alive_list) <= 24:
                                     popups.append({"x": a["x"], "y": a["y"] - a["radius"], "text": f"-{int(base_a)}", "color": (100, 120, 255), "life": 0.55})
                                     popups.append({"x": b["x"], "y": b["y"] - b["radius"], "text": f"-{int(base_b)}", "color": (100, 120, 255), "life": 0.55})
+                                if sec >= caption_until:
+                                    set_caption("hit", sec, 1.2, "", (80, 220, 255))
                                 if cfg.particles:
                                     spark_n = 4 if len(alive_list) > 20 else 12
                                     for _ in range(spark_n):
@@ -988,6 +1013,7 @@ def render_short(
                             })
                     if cfg.damage_popups:
                         popups.append({"x": f["x"], "y": f["y"], "text": "K.O.!", "color": (80, 80, 255), "life": 0.9})
+                    set_caption("ko", sec, 1.5, f["name"], (80, 120, 255))
 
         alive_list = [f for f in fighters if f["alive"]]
         if winner is None and grand_champion is None:
@@ -1010,6 +1036,7 @@ def render_short(
                 winner["wins"] += 1
                 win_streak_map[winner["code"]] = win_streak_map.get(winner["code"], 0) + 1
                 sfx_events.append((sec, "win"))
+                set_caption("win", sec, 1.8, winner["name"], (110, 255, 130))
                 if cfg.confetti:
                     for _ in range(38):
                         confetti_list.append({
@@ -1203,6 +1230,12 @@ def render_short(
             lvl_tag = f"LVL {round_num} | " if cfg.levels_enabled else ""
             left_info = f"Q:{len(challenger_queue)}" if cfg.tournament_loop and challenger_queue else f"ALIVE:{len(alive_list)}"
             _draw_text(frame, f"{lvl_tag}R{round_num} | {left_info} | {int(sec):02d}s", int(202 * S), int(26 * S), (255, 255, 255), max(2, int(3 * S)))
+
+        if cfg.auto_captions and cfg.caption_style != "off" and caption_text and sec <= caption_until:
+            cap_y = H - int(48 * S)
+            cv2.rectangle(frame, (arena_left + int(20 * S), cap_y - int(28 * S)), (arena_right - int(20 * S), cap_y + int(28 * S)), (12, 14, 24), -1)
+            cv2.rectangle(frame, (arena_left + int(20 * S), cap_y - int(28 * S)), (arena_right - int(20 * S), cap_y + int(28 * S)), caption_color, max(1, int(2 * S)))
+            _draw_text(frame, caption_text, cap_y, int(26 * S), caption_color, max(2, int(3 * S)))
 
         writer.write(frame)
         if progress_cb and (frame_no % 10 == 0 or frame_no == total_frames - 1):
