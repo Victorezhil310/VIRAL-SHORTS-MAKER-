@@ -1232,10 +1232,10 @@ def render_short(
             _draw_text(frame, f"{lvl_tag}R{round_num} | {left_info} | {int(sec):02d}s", int(202 * S), int(26 * S), (255, 255, 255), max(2, int(3 * S)))
 
         if cfg.auto_captions and cfg.caption_style != "off" and caption_text and sec <= caption_until:
-            cap_y = H - int(48 * S)
-            cv2.rectangle(frame, (arena_left + int(20 * S), cap_y - int(28 * S)), (arena_right - int(20 * S), cap_y + int(28 * S)), (12, 14, 24), -1)
-            cv2.rectangle(frame, (arena_left + int(20 * S), cap_y - int(28 * S)), (arena_right - int(20 * S), cap_y + int(28 * S)), caption_color, max(1, int(2 * S)))
-            _draw_text(frame, caption_text, cap_y, int(26 * S), caption_color, max(2, int(3 * S)))
+            cap_y = int(242 * S)
+            cv2.rectangle(frame, (arena_left + int(20 * S), cap_y - int(22 * S)), (arena_right - int(20 * S), cap_y + int(22 * S)), (12, 14, 24), -1)
+            cv2.rectangle(frame, (arena_left + int(20 * S), cap_y - int(22 * S)), (arena_right - int(20 * S), cap_y + int(22 * S)), caption_color, max(1, int(2 * S)))
+            _draw_text(frame, caption_text, cap_y, int(22 * S), caption_color, max(2, int(3 * S)))
 
         writer.write(frame)
         if progress_cb and (frame_no % 10 == 0 or frame_no == total_frames - 1):

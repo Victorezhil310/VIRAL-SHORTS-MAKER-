@@ -1208,13 +1208,13 @@ function drawCanvas() {
   ctx.fillText(bannerText, W / 2, 202);
 
   if (cfg.auto_captions && cfg.caption_style !== "off" && sim.captionText && sim.sec <= sim.captionUntil) {
-    const capY = H - 46;
-    ctx.fillStyle = "rgba(12, 14, 24, 0.9)";
+    const capY = 242;
+    ctx.fillStyle = "rgba(12, 14, 24, 0.92)";
     ctx.strokeStyle = sim.captionColor || "#ffe050";
-    ctx.lineWidth = 2.5;
-    ctx.fillRect(ARENA_L + 18, capY - 26, ARENA_R - ARENA_L - 36, 52);
-    ctx.strokeRect(ARENA_L + 18, capY - 26, ARENA_R - ARENA_L - 36, 52);
-    ctx.font = "900 25px system-ui, sans-serif";
+    ctx.lineWidth = 2;
+    ctx.fillRect(ARENA_L + 18, capY - 22, ARENA_R - ARENA_L - 36, 44);
+    ctx.strokeRect(ARENA_L + 18, capY - 22, ARENA_R - ARENA_L - 36, 44);
+    ctx.font = "900 22px system-ui, sans-serif";
     ctx.lineWidth = 4;
     ctx.strokeStyle = "#000000";
     ctx.strokeText(sim.captionText, W / 2, capY + 1);
