@@ -4,5 +4,11 @@
   "trailingSlash": false,
   "buildCommand": null,
   "outputDirectory": "public",
-  "installCommand": null
+  "installCommand": null,
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/index.html"
+    }
+  ]
 }

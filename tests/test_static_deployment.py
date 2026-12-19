@@ -21,7 +21,10 @@ class StaticDeploymentTests(unittest.TestCase):
 
         config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
         self.assertEqual(config["outputDirectory"], "public")
-        self.assertNotIn("rewrites", config)
+        self.assertEqual(
+            config["rewrites"],
+            [{"source": "/", "destination": "/index.html"}],
+        )
 
     def test_all_local_flag_assets_are_bundled(self) -> None:
         flags = list((PUBLIC / "assets" / "flags").glob("*.png"))
