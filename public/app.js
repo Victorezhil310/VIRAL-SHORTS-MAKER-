@@ -1889,24 +1889,26 @@ function bindControls() {
   el("ctrl-duration").addEventListener("input", updateExportEstimate);
 }
 
+const EXPORT_BITRATE_MAP = {
+  ultra_fast: 4_500_000,
+  balanced: 7_000_000,
+  high_quality: 10_000_000,
+  ultra_quality: 14_000_000,
+  studio_master: 16_000_000,
+  cinematic_master: 20_000_000,
+};
+
 function updateExportEstimate() {
   const est = el("export-estimate");
   if (!est) return;
-  const outFrames = state.config.duration * state.config.fps;
+  const durSec = Math.max(1, Number(state.config.duration) || 30);
+  const outFrames = durSec * state.config.fps;
   const resTag = state.config.width >= 8640 ? "16K" : state.config.width >= 4320 ? "8K" : state.config.width >= 2160 ? "4K" : state.config.width >= 1080 ? "FHD" : "HD";
-  const speedMul = state.config.export_quality === "ultra_fast"
-    ? 0.015
-    : state.config.export_quality === "balanced"
-      ? 0.025
-      : state.config.export_quality === "high_quality"
-        ? 0.04
-        : state.config.export_quality === "studio_master"
-          ? 0.055
-          : 0.075;
-  const scaleFactor = state.config.width >= 8640 ? 4.5 : state.config.width >= 4320 ? 2.8 : state.config.width >= 2160 ? 1.8 : state.config.width >= 1080 ? 1.3 : 1.0;
-  const estSec = Math.max(4, Math.round(state.config.duration * 30 * speedMul * scaleFactor));
-  const warn = (state.config.width >= 4320 || state.config.fps >= 144) ? " • Fast Upscale" : " • Safe";
-  est.textContent = `Estimate: ${resTag} ${state.config.fps}fps (${outFrames} frames) • ~${estSec}s${warn}`;
+  const targetBps = EXPORT_BITRATE_MAP[state.config.export_quality] || 4_500_000;
+  const targetMbps = targetBps / 1_000_000;
+  const estMb = ((targetBps + 256_000) * durSec) / 8 / 1_048_576;
+  const warn = (state.config.width >= 4320 || state.config.fps >= 144) ? " • Fast Upscale" : " • Exact CBR";
+  est.textContent = `Estimate: ${resTag} ${state.config.fps}fps (${outFrames} frames) • ${durSec}s • ${targetMbps.toFixed(1)} Mbps • ~${estMb.toFixed(1)} MB${warn}`;
 }
 
 async function cancelActiveExport() {
@@ -1963,17 +1965,18 @@ function runBrowserCaptureExport() {
   const mime = mimeCandidates.find((m) => {
     try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; }
   }) || "";
-  const bitrateMap = {
-    ultra_fast: 4_500_000,
-    balanced: 7_000_000,
-    high_quality: 10_000_000,
-    ultra_quality: 14_000_000,
-    studio_master: 16_000_000,
-    cinematic_master: 20_000_000,
-  };
-  const videoBitsPerSecond = bitrateMap[state.config.export_quality] || 4_500_000;
-  const rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond }) : new MediaRecorder(stream);
+  const videoBitsPerSecond = EXPORT_BITRATE_MAP[state.config.export_quality] || 4_500_000;
+  const targetMbps = videoBitsPerSecond / 1_000_000;
+  const targetDurSec = Math.max(1, Number(state.config.duration) || 30);
+  const recOpts = mime ? { mimeType: mime, videoBitsPerSecond, audioBitsPerSecond: 256_000 } : { videoBitsPerSecond, audioBitsPerSecond: 256_000 };
+  let rec;
+  try {
+    rec = new MediaRecorder(stream, recOpts);
+  } catch (_) {
+    rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond }) : new MediaRecorder(stream);
+  }
   const chunks = [];
+  let totalBytes = 0;
   state.captureCancelled = false;
   state.activeRecorder = rec;
   state.paused = false;
@@ -1981,8 +1984,13 @@ function runBrowserCaptureExport() {
   if (cancelBtn) cancelBtn.classList.remove("hidden");
 
   const startMs = performance.now();
-  const durMs = state.config.duration * 1000;
-  rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  const durMs = targetDurSec * 1000;
+  rec.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) {
+      chunks.push(e.data);
+      totalBytes += e.data.size;
+    }
+  };
   rec.onstop = async () => {
     clearInterval(timer);
     state.activeRecorder = null;
@@ -2001,17 +2009,19 @@ function runBrowserCaptureExport() {
     let blob = new Blob(chunks, { type: outType });
     if (outType === "video/webm") {
       try {
-        blob = await patchWebmDuration(blob, state.config.duration);
+        blob = await patchWebmDuration(blob, targetDurSec);
       } catch (err) {
         txt.textContent = `WebM duration repair failed: ${err.message}`;
         return;
       }
     }
+    const actualMb = blob.size / 1_048_576;
+    const actualMbps = (blob.size * 8) / targetDurSec / 1_000_000;
     const url = URL.createObjectURL(blob);
     const fname = `${(state.config.filename || `viral_short_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, "_")}.${ext}`;
     state.localVideos.unshift({ filename: fname, size_bytes: blob.size, url, isLocal: true });
     if (bar) bar.value = 100;
-    txt.textContent = `DONE (Browser Capture): ${fname} (${(blob.size / 1048576).toFixed(2)} MB)`;
+    txt.textContent = `DONE: ${fname} • ${targetDurSec}s • ${actualMb.toFixed(2)} MB • ${actualMbps.toFixed(2)} Mbps (Target ${targetMbps.toFixed(1)} Mbps)`;
     loadVideos();
     playVideoInStudio(url);
     if (state.autoDownload) {
@@ -2023,11 +2033,19 @@ function runBrowserCaptureExport() {
   };
   rec.start(250);
   const timer = setInterval(() => {
-    const pct = Math.min(99, Math.round(((performance.now() - startMs) / durMs) * 100));
+    const elapsedMs = performance.now() - startMs;
+    const elapsedSec = Math.min(targetDurSec, elapsedMs / 1000);
+    const pct = Math.min(99, Math.round((elapsedMs / durMs) * 100));
+    const curMb = totalBytes / 1_048_576;
+    const curMbps = elapsedSec > 0.25 ? (totalBytes * 8) / elapsedSec / 1_000_000 : targetMbps;
     if (bar) bar.value = pct;
-    txt.textContent = `CAPTURING LIVE CANVAS (${pct}% • ${captureFps}fps)`;
-    if (performance.now() - startMs >= durMs && rec.state !== "inactive") rec.stop();
-  }, 200);
+    txt.textContent = `CAPTURING ${elapsedSec.toFixed(1)}s / ${targetDurSec}s (${pct}% • ${curMb.toFixed(2)} MB • ${curMbps.toFixed(1)} / ${targetMbps.toFixed(1)} Mbps • ${captureFps}fps)`;
+    if (elapsedMs >= durMs && rec.state !== "inactive") {
+      clearInterval(timer);
+      try { rec.requestData(); } catch (_) {}
+      rec.stop();
+    }
+  }, 150);
 }
 
 function switchView(which) {

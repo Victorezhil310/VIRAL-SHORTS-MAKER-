@@ -1545,14 +1545,24 @@ def render_short(
         progress_cb(total_frames, total_frames, "encoding")
 
     preset_map = {
-        "ultra_fast": ("ultrafast", "23", "0"),
-        "balanced": ("veryfast", "21", "2"),
-        "high_quality": ("fast", "18", "4"),
-        "ultra_quality": ("slow", "15", "8"),
-        "studio_master": ("slow", "10", "8"),
-        "cinematic_master": ("veryslow", "12", "8"),
+        "ultra_fast": ("ultrafast", "4500k", "0"),
+        "balanced": ("veryfast", "7000k", "2"),
+        "high_quality": ("fast", "10000k", "4"),
+        "ultra_quality": ("slow", "14000k", "8"),
+        "studio_master": ("slow", "16000k", "8"),
+        "cinematic_master": ("veryslow", "20000k", "8"),
     }
-    ff_preset, ff_crf, ff_threads = preset_map.get(cfg.export_quality, ("ultrafast", "23", "0"))
+    bitrate_mbps_map = {
+        "ultra_fast": 4.5,
+        "balanced": 7.0,
+        "high_quality": 10.0,
+        "ultra_quality": 14.0,
+        "studio_master": 16.0,
+        "cinematic_master": 20.0,
+    }
+    ff_preset, ff_bitrate, ff_threads = preset_map.get(cfg.export_quality, ("ultrafast", "4500k", "0"))
+    target_mbps = bitrate_mbps_map.get(cfg.export_quality, 4.5)
+    ff_bufsize = f"{int(target_mbps * 2000)}k"
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     cmd = [ffmpeg, "-y", "-i", str(temp_mp4), "-i", str(wav_path)]
     if (W, H) != (OUT_W, OUT_H):
@@ -1562,8 +1572,11 @@ def render_short(
         cmd += ["-r", str(OUT_FPS)]
     cmd += [
         "-t", str(cfg.duration), "-map", "0:v:0", "-map", "1:a:0",
-        "-c:v", "libx264", "-preset", ff_preset, "-crf", ff_crf, "-threads", ff_threads, "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(output_path),
+        "-c:v", "libx264", "-preset", ff_preset,
+        "-b:v", ff_bitrate, "-minrate", ff_bitrate, "-maxrate", ff_bitrate, "-bufsize", ff_bufsize,
+        "-x264-params", "nal-hrd=cbr:force-cfr=1",
+        "-threads", ff_threads, "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(output_path),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
     temp_mp4.unlink(missing_ok=True)
@@ -1571,14 +1584,18 @@ def render_short(
     if res.returncode != 0:
         raise RuntimeError(f"FFmpeg encode failed: {res.stderr[-600:]}")
 
+    size_bytes = output_path.stat().st_size
+    actual_mbps = round((size_bytes * 8) / max(1, cfg.duration) / 1_000_000, 2)
     champ = grand_champion or winner
     return {
         "output": str(output_path),
         "filename": output_path.name,
-        "size_bytes": output_path.stat().st_size,
+        "size_bytes": size_bytes,
         "winner": champ["name"] if champ else "Draw",
         "rounds": round_num,
         "duration": cfg.duration,
         "resolution": f"{OUT_W}x{OUT_H}",
         "fps": OUT_FPS,
+        "target_mbps": target_mbps,
+        "actual_mbps": actual_mbps,
     }
