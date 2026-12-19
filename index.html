@@ -2,20 +2,328 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="refresh" content="0; url=http://127.0.0.1:8765/">
-  <title>Viral Shorts Studio Launcher</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #090b12; color: #f1f5f9; display: grid; place-items: center; min-height: 100vh; margin: 0; }
-    .box { max-width: 520px; padding: 24px; border-radius: 14px; background: #121624; border: 1px solid #334155; text-align: center; }
-    a { color: #38bdf8; font-weight: 700; }
-    code { background: #0e121d; padding: 2px 6px; border-radius: 5px; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Viral Shorts Studio — 103 Flags, 22 Themes & Infinity Loop</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2338bdf8'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='32' fill='%23090b12'>VS</text></svg>">
+  <link rel="stylesheet" href="ViralShortsStudio/static/styles.css?v=10">
 </head>
 <body>
-  <div class="box">
-    <h1>Viral Shorts Studio</h1>
-    <p>Opening <a href="http://127.0.0.1:8765/">http://127.0.0.1:8765/</a>...</p>
-    <p>If it does not connect, double-click <code>RUN_VIRAL_SHORTS_STUDIO.bat</code> in this folder to start the server.</p>
-  </div>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge" aria-hidden="true">VS</span>
+      <div>
+        <h1>Viral Shorts Studio</h1>
+        <p class="brand-sub">22 Arena Themes • 3D Spheres &amp; Lightning • Real H.264 MP4</p>
+      </div>
+    </div>
+
+    <div class="presets-bar" id="presets-bar" aria-label="Viral presets"></div>
+
+    <div class="topbar-actions">
+      <span class="status-pill" id="server-status">Ready</span>
+      <button type="button" class="btn btn-primary" id="top-render-btn">Export MP4</button>
+    </div>
+  </header>
+
+  <main class="studio-grid">
+    <!-- LEFT SIDE CONTROLS -->
+    <aside class="panel panel-left" aria-label="Creation and physics controls">
+      <section class="card">
+        <div class="card-head">
+          <h2>1. Viral Format Mode</h2>
+        </div>
+        <div class="mode-grid" id="mode-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>2. Hook Titles</h2>
+        </div>
+        <div class="field-stack">
+          <label class="field">
+            <span>Top Headline</span>
+            <input type="text" id="input-title" maxlength="32" value="INDIA VS WORLD">
+          </label>
+          <label class="field">
+            <span>Sub-Hook</span>
+            <input type="text" id="input-subtitle" maxlength="38" value="WIN = NEXT ROUND!">
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>3. Fighters (<span id="selected-count">8</span>/103)</h2>
+          <div class="mini-actions">
+            <button type="button" class="btn btn-xs btn-primary" id="btn-all-103">All 103</button>
+            <button type="button" class="btn btn-xs" id="btn-top-24">24</button>
+            <button type="button" class="btn btn-xs" id="btn-top-16">16</button>
+            <button type="button" class="btn btn-xs" id="btn-random-4">Rand 4</button>
+            <button type="button" class="btn btn-xs" id="btn-clear-fighters">Reset</button>
+          </div>
+        </div>
+        <div class="selected-roster" id="selected-roster"></div>
+        <label class="field">
+          <span class="sr-only">Search countries</span>
+          <input type="search" id="country-search" placeholder="Search 103 countries (e.g. India, Japan, USA)...">
+        </label>
+        <div class="country-grid" id="country-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>4. Win &rarr; Next Round &amp; Levels</h2>
+        </div>
+        <div class="toggle-grid">
+          <label class="toggle-item"><input type="checkbox" id="ctrl-tournament_loop" checked><span>Win &rarr; Next Round</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-infinity_loop" checked><span>&infin; Infinity Loop</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-levels_enabled" checked><span>Levels (LVL 1&rarr;7+)</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-theme_per_round" checked><span>New Theme/Round</span></label>
+        </div>
+        <div class="slider-list">
+          <label class="slider-row">
+            <span>Fighters Per Round <strong id="val-fighters_per_round">4</strong></span>
+            <input type="range" id="ctrl-fighters_per_round" min="2" max="8" step="1" value="4">
+          </label>
+        </div>
+        <label class="field">
+          <span>Winner Carryover HP</span>
+          <select id="ctrl-winner_heal_mode">
+            <option value="full" selected>Full Heal (100% HP)</option>
+            <option value="half">+50% Heal Between Rounds</option>
+            <option value="keep">Keep Remaining HP (Hardcore)</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>5. Physics Engine</h2>
+          <button type="button" class="btn btn-xs" id="btn-reset-physics">Defaults</button>
+        </div>
+        <div class="slider-list">
+          <label class="slider-row">
+            <span>Fighter Size <strong id="val-ball_size">165px</strong></span>
+            <input type="range" id="ctrl-ball_size" min="90" max="220" step="5" value="165">
+          </label>
+          <label class="slider-row">
+            <span>Gravity <strong id="val-gravity">420</strong></span>
+            <input type="range" id="ctrl-gravity" min="0" max="900" step="20" value="420">
+          </label>
+          <label class="slider-row">
+            <span>Speed Multiplier <strong id="val-speed_mult">1.00x</strong></span>
+            <input type="range" id="ctrl-speed_mult" min="0.5" max="2.2" step="0.05" value="1.0">
+          </label>
+          <label class="slider-row">
+            <span>Bounciness <strong id="val-bounciness">0.96</strong></span>
+            <input type="range" id="ctrl-bounciness" min="0.6" max="1.12" step="0.02" value="0.96">
+          </label>
+          <label class="slider-row">
+            <span>Starting HP <strong id="val-start_hp">100</strong></span>
+            <input type="range" id="ctrl-start_hp" min="50" max="300" step="10" value="100">
+          </label>
+          <label class="slider-row">
+            <span>Damage Scale <strong id="val-damage_mult">1.00x</strong></span>
+            <input type="range" id="ctrl-damage_mult" min="0.5" max="3.0" step="0.1" value="1.0">
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>6. Arena &amp; Infinity FX</h2>
+          <button type="button" class="btn btn-xs" id="btn-random-theme">Random Color</button>
+        </div>
+        <label class="field">
+          <span>Arena Theme (22 Themes)</span>
+          <select id="ctrl-theme"></select>
+        </label>
+        <div class="theme-swatches" id="theme-swatches" aria-label="22 Arena Theme color swatches"></div>
+        <div class="toggle-grid">
+          <label class="toggle-item"><input type="checkbox" id="ctrl-gloss_3d" checked><span>3D Gloss &amp; Shadow</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-ambient_fx" checked><span>Arena Stars/Embers</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-lightning_arcs" checked><span>Lightning Arcs</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-vignette_glow" checked><span>Spotlight &amp; Glow</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-shrinking_zone"><span>Shrinking Zone</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-powerups" checked><span>Power-Up Orbs</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-cartoon_eyes" checked><span>Cartoon Eyes</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-trails" checked><span>Motion Trails</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-particles" checked><span>Hit Sparks</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-screen_shake" checked><span>Screen Shake</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-damage_popups" checked><span>Damage Popups</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-shockwaves" checked><span>Shockwaves</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-bass_pulse" checked><span>Bass Pulse Glow</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-confetti" checked><span>Winner Confetti</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-auto_captions" checked><span>Auto Captions (EN)</span></label>
+        </div>
+        <label class="field">
+          <span>Caption Style (Safe Fun + Intense)</span>
+          <select id="ctrl-caption_style">
+            <option value="hype_mix" selected>Fun + Intense Mix</option>
+            <option value="fun_meme">Funny Meme Style</option>
+            <option value="intense">Intense Rivalry</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <div class="seed-row">
+          <label class="field seed-input">
+            <span>Seed</span>
+            <input type="number" id="ctrl-seed" value="2026" min="1" max="999999">
+          </label>
+          <button type="button" class="btn btn-secondary" id="btn-reroll-seed">New Seed</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER STAGE -->
+    <section class="stage-center" aria-label="Live preview and video player">
+      <div class="stage-toolbar">
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="tab-btn active" id="tab-live" role="tab" aria-selected="true">Live Preview (9:16)</button>
+          <button type="button" class="tab-btn" id="tab-player" role="tab" aria-selected="false">MP4 Player</button>
+        </div>
+        <div class="live-badges">
+          <span class="badge" id="hud-phase">COUNTDOWN</span>
+          <span class="badge badge-accent" id="hud-timer">00s • ∞ LOOP</span>
+        </div>
+      </div>
+
+      <div class="phone-frame" id="live-view">
+        <canvas id="preview-canvas" width="720" height="1280"></canvas>
+      </div>
+
+      <div class="phone-frame hidden" id="player-view">
+        <video id="mp4-player" controls playsinline></video>
+        <div class="player-empty" id="player-empty">
+          <p>No MP4 selected yet. Click <strong>GENERATE REAL MP4</strong> on the right or pick a video from your library.</p>
+        </div>
+      </div>
+
+      <div class="transport-bar" id="transport-bar">
+        <button type="button" class="btn btn-secondary" id="btn-play-pause">Pause</button>
+        <button type="button" class="btn btn-secondary" id="btn-restart">Restart</button>
+        <div class="speed-group" role="group" aria-label="Playback speed">
+          <button type="button" class="btn btn-xs speed-btn" data-speed="0.5">0.5x</button>
+          <button type="button" class="btn btn-xs speed-btn active" data-speed="1">1x</button>
+          <button type="button" class="btn btn-xs speed-btn" data-speed="2">2x</button>
+        </div>
+        <button type="button" class="btn btn-secondary" id="btn-live-audio">Audio: OFF</button>
+        <button type="button" class="btn btn-secondary" id="btn-snapshot">Snap PNG</button>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDE CONTROLS -->
+    <aside class="panel panel-right" aria-label="Audio, export, live stats, and output library">
+      <section class="card">
+        <div class="card-head">
+          <h2>7. Audio &amp; Bass Studio</h2>
+        </div>
+        <label class="field">
+          <span>Music Track Style</span>
+          <select id="ctrl-audio_style"></select>
+        </label>
+        <div class="slider-list">
+          <label class="slider-row">
+            <span>Beat Tempo <strong id="val-bpm">150 BPM</strong></span>
+            <input type="range" id="ctrl-bpm" min="100" max="185" step="1" value="150">
+          </label>
+          <label class="slider-row">
+            <span>Bass Boost (808 Punch) <strong id="val-bass_boost">150%</strong></span>
+            <input type="range" id="ctrl-bass_boost" min="0.4" max="2.5" step="0.1" value="1.5">
+          </label>
+          <label class="slider-row">
+            <span>Music Volume <strong id="val-music_vol">75%</strong></span>
+            <input type="range" id="ctrl-music_vol" min="0" max="1.2" step="0.05" value="0.75">
+          </label>
+          <label class="slider-row">
+            <span>SFX Volume <strong id="val-sfx_vol">85%</strong></span>
+            <input type="range" id="ctrl-sfx_vol" min="0" max="1.2" step="0.05" value="0.85">
+          </label>
+        </div>
+        <label class="toggle-item"><input type="checkbox" id="ctrl-sfx_enabled" checked><span>Enable Hit / KO / Victory SFX</span></label>
+      </section>
+
+      <section class="card export-card">
+        <div class="card-head">
+          <h2>8. Fast Synthetic Export Engine</h2>
+        </div>
+        <label class="field">
+          <span>Export Engine Mode</span>
+          <select id="ctrl-export_engine">
+            <option value="auto" selected>Auto Fastest (Python FFmpeg / Browser Fallback)</option>
+            <option value="backend_ffmpeg">Python Fast Engine (H.264 + AAC MP4)</option>
+            <option value="turbo_canvas">Instant Browser Capture (Live Canvas WebM)</option>
+          </select>
+        </label>
+        <div class="export-grid">
+          <label class="field">
+            <span>Speed / Quality</span>
+            <select id="ctrl-export_quality">
+              <option value="ultra_fast" selected>Ultra Fast (3x Speed)</option>
+              <option value="balanced">Balanced (Fast HD)</option>
+              <option value="high_quality">High Quality (Sharp)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Frame Rate</span>
+            <select id="ctrl-fps">
+              <option value="30" selected>30 FPS (Fastest)</option>
+              <option value="60">60 FPS (Smooth)</option>
+              <option value="90">90 FPS (Ultra)</option>
+              <option value="120">120 FPS (Pro)</option>
+              <option value="144">144 FPS (Esports)</option>
+              <option value="240">240 FPS (Max)</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Resolution</span>
+          <select id="ctrl-resolution">
+            <option value="720x1280" selected>720x1280 (Fast HD 9:16)</option>
+            <option value="1080x1920">1080x1920 (Full HD 9:16)</option>
+            <option value="2160x3840">2160x3840 (4K Ultra HD)</option>
+            <option value="4320x7680">4320x7680 (8K Ultra HD)</option>
+            <option value="8640x15360">8640x15360 (16K Ultra HD)</option>
+          </select>
+        </label>
+        <label class="slider-row">
+          <span>Video Duration <strong id="val-duration">45s</strong></span>
+          <input type="range" id="ctrl-duration" min="15" max="180" step="5" value="45">
+        </label>
+        <p class="progress-text" id="export-estimate">Safe Estimate: 1350 frames</p>
+        <label class="field">
+          <span>Output Filename (.mp4)</span>
+          <input type="text" id="ctrl-filename" placeholder="auto-generated if blank">
+        </label>
+        <label class="toggle-item"><input type="checkbox" id="ctrl-auto_download"><span>Auto-download when ready</span></label>
+        <div class="mini-actions">
+          <button type="button" class="btn btn-primary btn-full" id="btn-generate-mp4">FAST EXPORT REAL MP4</button>
+          <button type="button" class="btn btn-danger hidden" id="btn-cancel-mp4">Cancel</button>
+        </div>
+
+        <div class="progress-wrap hidden" id="render-progress-wrap">
+          <progress id="render-progress-bar" class="render-progress" max="100" value="0" aria-label="Export progress"></progress>
+          <p class="progress-text" id="render-progress-text" role="status" aria-live="polite">Starting...</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>9. Live Match Telemetry</h2>
+        </div>
+        <div class="telemetry-list" id="telemetry-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>10. Generated Shorts (<span id="video-count">0</span>)</h2>
+          <button type="button" class="btn btn-xs" id="btn-refresh-videos">Refresh</button>
+        </div>
+        <div class="video-library" id="video-library"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="ViralShortsStudio/static/app.js?v=10"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 import sys
 import threading
@@ -27,18 +28,23 @@ STATIC_DIR = STUDIO_DIR / "static"
 OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Viral Shorts Studio", version="3.1.0")
+FLAGS_DIR = WORKSPACE_ROOT / "CountryFlagsBattleShorts" / "assets" / "flags"
+app = FastAPI(title="Viral Shorts Studio", version="3.2.0")
 
 
 @app.middleware("http")
 async def no_cache_static(request, call_next):
     response = await call_next(request)
-    if request.url.path == "/" or request.url.path.startswith("/static/"):
+    p = request.url.path
+    if p in ("/", "/index.html") or p.startswith("/static/") or p.startswith("/ViralShortsStudio/static/"):
         response.headers["Cache-Control"] = "no-store, must-revalidate"
     return response
 
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.mount("/ViralShortsStudio/static", StaticFiles(directory=str(STATIC_DIR)), name="studio_static")
+if FLAGS_DIR.is_dir():
+    app.mount("/CountryFlagsBattleShorts/assets/flags", StaticFiles(directory=str(FLAGS_DIR)), name="flags_static")
 
 JOBS: dict[str, dict[str, Any]] = {}
 CANCEL_EVENTS: dict[str, threading.Event] = {}
@@ -288,7 +294,11 @@ def health() -> dict[str, str]:
 
 
 @app.get("/")
+@app.get("/index.html")
 def index() -> FileResponse:
+    root_index = WORKSPACE_ROOT / "index.html"
+    if root_index.is_file():
+        return FileResponse(root_index)
     return FileResponse(STATIC_DIR / "index.html")
 
 
@@ -501,4 +511,5 @@ def delete_video(filename: str) -> dict[str, str]:
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8765, log_level="info")
+    port = int(os.environ.get("PORT", "3043"))
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="info")

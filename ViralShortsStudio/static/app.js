@@ -86,6 +86,9 @@ const state = {
     filename: "",
   },
   autoDownload: false,
+  backendOnline: false,
+  localVideos: [],
+  captureCancelled: false,
   activeJobId: null,
   activeRecorder: null,
   flagImages: new Map(),
@@ -113,10 +116,27 @@ function el(id) {
   return document.getElementById(id);
 }
 
+function getFlagUrl(code) {
+  return `CountryFlagsBattleShorts/assets/flags/${String(code).toLowerCase()}.png`;
+}
+
+function getFlagFallbackUrl(code) {
+  return `https://flagcdn.com/w160/${String(code).toLowerCase()}.png`;
+}
+
 function loadFlagImage(code) {
   if (state.flagImages.has(code)) return state.flagImages.get(code);
   const img = new Image();
-  img.src = `/api/flags/${code}.png`;
+  if (location.protocol.startsWith("http")) {
+    img.crossOrigin = "anonymous";
+  }
+  img.onerror = () => {
+    if (!img.dataset.fallbackTried) {
+      img.dataset.fallbackTried = "1";
+      img.src = getFlagFallbackUrl(code);
+    }
+  };
+  img.src = getFlagUrl(code);
   state.flagImages.set(code, img);
   return img;
 }
@@ -1242,7 +1262,7 @@ function updateTelemetryUI() {
     const statusTxt = isWin ? "WIN!" : f.alive ? `${Math.ceil(f.hp)} HP` : "K.O.";
     const streak = f.wins > 0 ? ` • ${f.wins}W` : "";
     row.innerHTML = `
-      <img src="/api/flags/${f.code}.png" alt="${f.code}">
+      <img src="${getFlagUrl(f.code)}" onerror="this.onerror=null;this.src='${getFlagFallbackUrl(f.code)}'" alt="${f.code}">
       <div class="telemetry-meta">
         <div class="telemetry-name">
           <span>${f.name}${f.isBoss ? " (BOSS)" : ""}${streak}</span>
@@ -1313,7 +1333,7 @@ function renderCountryControls() {
     chip.type = "button";
     chip.className = "roster-chip";
     chip.title = "Click to remove";
-    chip.innerHTML = `<img src="/api/flags/${code}.png" alt="${code}"><span>${c.name}</span><span aria-hidden="true">×</span>`;
+    chip.innerHTML = `<img src="${getFlagUrl(code)}" onerror="this.onerror=null;this.src='${getFlagFallbackUrl(code)}'" alt="${code}"><span>${c.name}</span><span aria-hidden="true">×</span>`;
     chip.addEventListener("click", () => {
       if (state.config.countries.length <= 2) return;
       state.config.countries = state.config.countries.filter((x) => x !== code);
@@ -1331,7 +1351,7 @@ function renderCountryControls() {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `country-chip${sel ? " selected" : ""}`;
-      btn.innerHTML = `<img src="/api/flags/${c.code}.png" alt="${c.code}"><span>${c.name}</span>`;
+      btn.innerHTML = `<img src="${getFlagUrl(c.code)}" onerror="this.onerror=null;this.src='${getFlagFallbackUrl(c.code)}'" alt="${c.code}"><span>${c.name}</span>`;
       btn.addEventListener("click", () => {
         if (sel) {
           if (state.config.countries.length <= 2) return;
@@ -1589,6 +1609,7 @@ function updateExportEstimate() {
 
 async function cancelActiveExport() {
   if (state.activeRecorder && state.activeRecorder.state !== "inactive") {
+    state.captureCancelled = true;
     state.activeRecorder.stop();
     state.activeRecorder = null;
   }
@@ -1607,17 +1628,36 @@ function runBrowserCaptureExport() {
   const txt = el("render-progress-text");
   const canvas = el("preview-canvas");
   if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
-    txt.textContent = "Browser MediaRecorder not supported here. Use Python Fast Engine.";
+    txt.textContent = "Browser MediaRecorder not supported here. Run locally on port 3043 for Python FFmpeg export.";
     btn.disabled = false;
     topBtn.disabled = false;
     return;
   }
-  const stream = canvas.captureStream(state.config.fps);
-  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
-  const rec = new MediaRecorder(stream, { mimeType: mime });
+  const captureFps = Math.min(60, Math.max(24, state.config.fps || 30));
+  let stream;
+  try {
+    stream = canvas.captureStream(captureFps);
+  } catch (err) {
+    txt.textContent = `Canvas capture blocked: ${err.message}`;
+    btn.disabled = false;
+    topBtn.disabled = false;
+    return;
+  }
+  const mimeCandidates = [
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=vp8",
+    "video/webm",
+    "video/mp4",
+  ];
+  const mime = mimeCandidates.find((m) => {
+    try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; }
+  }) || "";
+  const rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_500_000 }) : new MediaRecorder(stream);
   const chunks = [];
+  state.captureCancelled = false;
   state.activeRecorder = rec;
   state.paused = false;
+  if (el("btn-play-pause")) el("btn-play-pause").textContent = "Pause";
   if (cancelBtn) cancelBtn.classList.remove("hidden");
 
   const startMs = performance.now();
@@ -1626,19 +1666,24 @@ function runBrowserCaptureExport() {
   rec.onstop = () => {
     clearInterval(timer);
     state.activeRecorder = null;
+    stream.getTracks().forEach((t) => t.stop());
     if (cancelBtn) cancelBtn.classList.add("hidden");
     btn.disabled = false;
     topBtn.disabled = false;
-    el("server-status").textContent = "Ready";
-    if (!chunks.length) {
+    el("server-status").textContent = state.backendOnline ? "Ready" : "Browser Ready";
+    if (state.captureCancelled || !chunks.length) {
       txt.textContent = "Capture cancelled.";
       return;
     }
-    const blob = new Blob(chunks, { type: "video/webm" });
+    const outType = mime.includes("mp4") ? "video/mp4" : "video/webm";
+    const ext = mime.includes("mp4") ? "mp4" : "webm";
+    const blob = new Blob(chunks, { type: outType });
     const url = URL.createObjectURL(blob);
-    const fname = `${(state.config.filename || "viral_short").replace(/[^a-zA-Z0-9_-]/g, "_")}.webm`;
+    const fname = `${(state.config.filename || `viral_short_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, "_")}.${ext}`;
+    state.localVideos.unshift({ filename: fname, size_bytes: blob.size, url, isLocal: true });
     if (bar) bar.value = 100;
     txt.textContent = `DONE (Browser Capture): ${fname} (${(blob.size / 1048576).toFixed(2)} MB)`;
+    loadVideos();
     playVideoInStudio(url);
     if (state.autoDownload) {
       const a = document.createElement("a");
@@ -1651,7 +1696,7 @@ function runBrowserCaptureExport() {
   const timer = setInterval(() => {
     const pct = Math.min(99, Math.round(((performance.now() - startMs) / durMs) * 100));
     if (bar) bar.value = pct;
-    txt.textContent = `CAPTURING LIVE CANVAS (${pct}%)`;
+    txt.textContent = `CAPTURING LIVE CANVAS (${pct}% • ${captureFps}fps)`;
     if (performance.now() - startMs >= durMs && rec.state !== "inactive") rec.stop();
   }, 200);
 }
@@ -1677,17 +1722,29 @@ function playVideoInStudio(url) {
 }
 
 async function loadVideos() {
-  const res = await fetch("/api/videos");
-  const data = await res.json();
+  let serverVideos = [];
+  if (state.backendOnline) {
+    try {
+      const res = await fetch("/api/videos");
+      if (res.ok) {
+        const data = await res.json();
+        serverVideos = Array.isArray(data.videos) ? data.videos : [];
+      }
+    } catch (_) {}
+  }
+  const allVideos = [...state.localVideos, ...serverVideos];
   const list = el("video-library");
-  el("video-count").textContent = String(data.videos.length);
+  el("video-count").textContent = String(allVideos.length);
   list.innerHTML = "";
-  if (data.videos.length === 0) {
-    list.innerHTML = `<p class="progress-text">No MP4 files generated yet. Click GENERATE REAL MP4 above.</p>`;
+  if (allVideos.length === 0) {
+    list.innerHTML = state.backendOnline
+      ? `<p class="progress-text">No MP4 files generated yet. Click FAST EXPORT REAL MP4 above.</p>`
+      : `<p class="progress-text">Browser Mode active (instant live export). Click FAST EXPORT REAL MP4 above to record &amp; download a video, or run <code>server.py</code> on port 3043 for 4K/8K/16K H.264 MP4.</p>`;
     return;
   }
-  for (const v of data.videos) {
+  for (const v of allVideos) {
     const mb = (v.size_bytes / (1024 * 1024)).toFixed(2);
+    const dlHref = v.isLocal ? v.url : `${v.url}?download=1`;
     const item = document.createElement("div");
     item.className = "video-item";
     item.innerHTML = `
@@ -1697,13 +1754,18 @@ async function loadVideos() {
       </div>
       <div class="video-item-actions">
         <button type="button" class="btn btn-xs btn-primary play-btn">Play</button>
-        <a class="btn btn-xs" href="${v.url}?download=1" download="${v.filename}">Download</a>
+        <a class="btn btn-xs" href="${dlHref}" download="${v.filename}">Download</a>
         <button type="button" class="btn btn-xs btn-danger del-btn">Delete</button>
       </div>
     `;
     item.querySelector(".play-btn").addEventListener("click", () => playVideoInStudio(v.url));
     item.querySelector(".del-btn").addEventListener("click", async () => {
-      await fetch(`/api/videos/${encodeURIComponent(v.filename)}`, { method: "DELETE" });
+      if (v.isLocal) {
+        try { URL.revokeObjectURL(v.url); } catch (_) {}
+        state.localVideos = state.localVideos.filter((x) => x.url !== v.url);
+      } else {
+        await fetch(`/api/videos/${encodeURIComponent(v.filename)}`, { method: "DELETE" });
+      }
       await loadVideos();
     });
     list.appendChild(item);
@@ -1723,8 +1785,15 @@ async function triggerRender() {
   txt.textContent = "Starting Fast Synthetic Export Engine...";
   el("server-status").textContent = "Exporting...";
 
-  if (state.config.export_engine === "turbo_canvas") {
+  if (state.config.export_engine === "turbo_canvas" || (!state.backendOnline && state.config.export_engine === "auto")) {
     runBrowserCaptureExport();
+    return;
+  }
+  if (!state.backendOnline && state.config.export_engine === "backend_ffmpeg") {
+    btn.disabled = false;
+    topBtn.disabled = false;
+    el("server-status").textContent = "Browser Ready";
+    txt.textContent = "Python FFmpeg backend is offline here. Switch Export Engine Mode to Auto Fastest / Instant Browser Capture, or run RUN_VIRAL_SHORTS_STUDIO.bat (port 3043).";
     return;
   }
 
@@ -1804,9 +1873,37 @@ async function triggerRender() {
   }
 }
 
+async function loadMeta() {
+  const isLocalHost = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+  if (isLocalHost && location.protocol.startsWith("http")) {
+    try {
+      const res = await fetch("/api/meta", { cache: "no-store" });
+      const ct = res.headers.get("content-type") || "";
+      if (res.ok && ct.includes("application/json")) {
+        const data = await res.json();
+        if (data && Array.isArray(data.countries)) {
+          state.backendOnline = true;
+          return data;
+        }
+      }
+    } catch (_) {}
+  }
+  state.backendOnline = false;
+  for (const url of ["ViralShortsStudio/static/meta.json?v=10", "/ViralShortsStudio/static/meta.json?v=10", "/static/meta.json?v=10"]) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.countries)) return data;
+      }
+    } catch (_) {}
+  }
+  throw new Error("Could not load Studio metadata.");
+}
+
 async function boot() {
-  const res = await fetch("/api/meta");
-  state.meta = await res.json();
+  state.meta = await loadMeta();
+  el("server-status").textContent = state.backendOnline ? "Ready" : "Browser Ready";
 
   const themeSel = el("ctrl-theme");
   state.meta.themes.forEach((t) => {
