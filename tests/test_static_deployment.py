@@ -24,6 +24,10 @@ class StaticDeploymentTests(unittest.TestCase):
         self.assertFalse(config["cleanUrls"])
         self.assertNotIn("rewrites", config)
 
+        ignore = (ROOT / ".vercelignore").read_text(encoding="utf-8")
+        self.assertIn("\n/index.html\n", ignore)
+        self.assertNotIn("\nindex.html\n", ignore)
+
     def test_all_local_flag_assets_are_bundled(self) -> None:
         flags = list((PUBLIC / "assets" / "flags").glob("*.png"))
         self.assertEqual(len(flags), 103)
