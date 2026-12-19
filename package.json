@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Viral Shorts Studio - Country Flag Battle Videos",
   "scripts": {
-    "dev": "python ViralShortsStudio/server.py"
+    "dev": "python ViralShortsStudio/server.py",
+    "test": "python -m unittest discover -s tests -p \"test_*.py\""
   }
 }

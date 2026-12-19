@@ -231,6 +231,96 @@
         "#5fbeff",
         "#d7ff87"
       ]
+    },
+    {
+      "id": "volcano_core",
+      "name": "23. Volcano Core",
+      "hex": ["#1a0808", "#ff6432", "#ffc864"]
+    },
+    {
+      "id": "ice_palace",
+      "name": "24. Ice Palace",
+      "hex": ["#0a1428", "#96dcff", "#c8f0ff"]
+    },
+    {
+      "id": "neon_tokyo",
+      "name": "25. Neon Tokyo",
+      "hex": ["#1e0a28", "#ff50c8", "#64ffff"]
+    },
+    {
+      "id": "desert_oasis",
+      "name": "26. Desert Oasis",
+      "hex": ["#281e14", "#ffc864", "#ffdc96"]
+    },
+    {
+      "id": "cyber_punk",
+      "name": "27. Cyber Punk",
+      "hex": ["#0f0f23", "#64c8ff", "#c864ff"]
+    },
+    {
+      "id": "emerald_forest",
+      "name": "28. Emerald Forest",
+      "hex": ["#0a1e14", "#64ff96", "#b4ffc8"]
+    },
+    {
+      "id": "crimson_night",
+      "name": "29. Crimson Night",
+      "hex": ["#280a14", "#ff5064", "#ff96b4"]
+    },
+    {
+      "id": "golden_temple",
+      "name": "30. Golden Temple",
+      "hex": ["#1e1910", "#ffd764", "#ffeb96"]
+    },
+    {
+      "id": "sky_fortress",
+      "name": "31. Sky Fortress",
+      "hex": ["#141e32", "#96c8ff", "#c8e6ff"]
+    },
+    {
+      "id": "lava_cave",
+      "name": "32. Lava Cave",
+      "hex": ["#190a05", "#ff9632", "#ffc864"]
+    },
+    {
+      "id": "midnight_ocean",
+      "name": "33. Midnight Ocean",
+      "hex": ["#0a1428", "#64b4ff", "#96dcff"]
+    },
+    {
+      "id": "cherry_blossom",
+      "name": "34. Cherry Blossom",
+      "hex": ["#28141e", "#ffb4c8", "#ffdce6"]
+    },
+    {
+      "id": "electric_ghost",
+      "name": "35. Electric Ghost",
+      "hex": ["#141428", "#9696ff", "#c8c8ff"]
+    },
+    {
+      "id": "fire_dragon",
+      "name": "36. Fire Dragon",
+      "hex": ["#230f0a", "#ff7832", "#ffb464"]
+    },
+    {
+      "id": "ice_dragon",
+      "name": "37. Ice Dragon",
+      "hex": ["#0f192d", "#78c8ff", "#b4e6ff"]
+    },
+    {
+      "id": "storm_cloud",
+      "name": "38. Storm Cloud",
+      "hex": ["#191923", "#96b4ff", "#c8d2ff"]
+    },
+    {
+      "id": "golden_dragon",
+      "name": "39. Golden Dragon",
+      "hex": ["#281e0a", "#ffc832", "#ffe664"]
+    },
+    {
+      "id": "shadow_knight",
+      "name": "40. Shadow Knight",
+      "hex": ["#140f19", "#b496ff", "#dcc8ff"]
     }
   ],
   "audio_styles": [

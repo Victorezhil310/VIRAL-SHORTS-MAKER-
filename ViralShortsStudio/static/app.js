@@ -1894,7 +1894,8 @@ async function triggerRender() {
 }
 
 async function loadMeta() {
-  const isLocalHost = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+  const isLocalHost = (location.hostname === "127.0.0.1" || location.hostname === "localhost")
+    && location.port === "3043";
   if (isLocalHost && location.protocol.startsWith("http")) {
     try {
       const res = await fetch("/api/meta", { cache: "no-store" });

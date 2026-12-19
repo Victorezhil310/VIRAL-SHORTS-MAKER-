@@ -137,7 +137,7 @@ function el(id) {
 }
 
 function getFlagUrl(code) {
-  return `CountryFlagsBattleShorts/assets/flags/${String(code).toLowerCase()}.png`;
+  return `/assets/flags/${String(code).toLowerCase()}.png`;
 }
 
 function getFlagFallbackUrl(code) {
@@ -1894,7 +1894,8 @@ async function triggerRender() {
 }
 
 async function loadMeta() {
-  const isLocalHost = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+  const isLocalHost = (location.hostname === "127.0.0.1" || location.hostname === "localhost")
+    && location.port === "3043";
   if (isLocalHost && location.protocol.startsWith("http")) {
     try {
       const res = await fetch("/api/meta", { cache: "no-store" });
@@ -1909,7 +1910,7 @@ async function loadMeta() {
     } catch (_) {}
   }
   state.backendOnline = false;
-  for (const url of ["ViralShortsStudio/static/meta.json?v=10", "/ViralShortsStudio/static/meta.json?v=10", "/static/meta.json?v=10"]) {
+  for (const url of ["/meta.json?v=11", "/static/meta.json?v=11"]) {
     try {
       const res = await fetch(url);
       if (res.ok) {

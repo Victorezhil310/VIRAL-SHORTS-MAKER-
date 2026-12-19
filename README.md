@@ -5,7 +5,7 @@ This is the **static frontend** version of Viral Shorts Studio for deployment on
 ## Features
 
 - **103 Country Flags** with auto-generated assets
-- **22 Arena Themes** with dynamic colors
+- **40 Arena Themes** with dynamic colors
 - **8 Game Modes**: Arena Battle, Blade Duel, Shrinking Ring, Gauntlet Race, Boss Raid, Grow & Eat, Pinball Chaos, Black Hole Vortex
 - **Auto Captions** with 3 styles:
   - **Fun + Intense Mix** (default): Balanced hype and fun
@@ -25,7 +25,7 @@ This is the **static frontend** version of Viral Shorts Studio for deployment on
 npm i -g vercel
 
 # Deploy
-vercel
+vercel --prod
 ```
 
 ### Option 2: Vercel Dashboard
@@ -38,15 +38,16 @@ vercel
 
 ## Important Notes
 
-- This is a **static frontend** deployment
-- Video rendering requires the **Python backend** to run locally
-- To render videos, you need to run the backend server:
+- The Vercel deployment serves the static frontend and local flag assets.
+- Exporting on Vercel uses the browser's MediaRecorder to create and download a WebM or MP4 capture.
+- The Python backend remains optional for H.264/AAC MP4 rendering and the larger 4K/8K/16K export modes.
+- To use the Python backend locally, run:
   ```bash
   cd ViralShortsStudio
   pip install -r requirements.txt
   python server.py
   ```
-- The frontend will connect to your local backend at `http://127.0.0.1:3043`
+- The frontend connects to the local backend at `http://127.0.0.1:3043` when it is available.
 
 ## Caption Styles
 
