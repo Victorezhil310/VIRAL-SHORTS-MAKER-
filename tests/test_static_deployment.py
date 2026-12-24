@@ -14,8 +14,8 @@ PUBLIC = ROOT / "public"
 class StaticDeploymentTests(unittest.TestCase):
     def test_vercel_output_paths_are_served_from_public_root(self) -> None:
         html = (PUBLIC / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="/styles.css?v=12"', html)
-        self.assertIn('src="/app.js?v=12"', html)
+        self.assertIn('href="/styles.css?v=13"', html)
+        self.assertIn('src="/app.js?v=13"', html)
         self.assertNotIn("/static/styles.css", html)
         self.assertNotIn("/static/app.js", html)
         self.assertIn('id="ctrl-background_style"', html)
@@ -32,10 +32,28 @@ class StaticDeploymentTests(unittest.TestCase):
         self.assertNotIn("\nindex.html\n", ignore)
 
     def test_all_local_flag_assets_are_bundled(self) -> None:
+        src_flags_dir = ROOT / "CountryFlagsBattleShorts" / "assets" / "flags"
+        meta = json.loads((PUBLIC / "meta.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(meta["countries"]), 103)
         flags = list((PUBLIC / "assets" / "flags").glob("*.png"))
         self.assertEqual(len(flags), 103)
-        self.assertTrue((PUBLIC / "assets" / "flags" / "in.png").is_file())
-        self.assertTrue((PUBLIC / "assets" / "flags" / "us.png").is_file())
+        for c in meta["countries"]:
+            fname = f"{c['code'].lower()}.png"
+            p_pub = PUBLIC / "assets" / "flags" / fname
+            p_src = src_flags_dir / fname
+            self.assertTrue(p_pub.is_file(), f"Missing public flag: {fname}")
+            self.assertTrue(p_src.is_file(), f"Missing source flag: {fname}")
+            self.assertEqual(p_pub.read_bytes(), p_src.read_bytes(), f"Mismatch flag bytes: {fname}")
+
+    def test_zero_online_or_fake_flag_fallbacks(self) -> None:
+        for path in (
+            PUBLIC / "app.js",
+            ROOT / "ViralShortsStudio" / "static" / "app.js",
+            ROOT / "ViralShortsStudio" / "countries.py",
+        ):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("flagcdn", text, f"Found online CDN URL in {path}")
+            self.assertNotIn("_fallback_flag_png", text, f"Found fake flag generator in {path}")
 
     def test_metadata_contains_all_40_themes(self) -> None:
         meta = json.loads((PUBLIC / "meta.json").read_text(encoding="utf-8"))

@@ -180,9 +180,6 @@ function buildMosaicWallCanvas() {
     const y = r * ch + 2;
     if (img && img.complete && img.naturalWidth > 0) {
       octx.drawImage(img, x, y, cw - 4, ch - 4);
-    } else {
-      octx.fillStyle = c.color || "#334155";
-      octx.fillRect(x, y, cw - 4, ch - 4);
     }
   });
   return off;
@@ -190,12 +187,14 @@ function buildMosaicWallCanvas() {
 
 function ensureMosaicCanvas() {
   if (!state.meta?.countries?.length) return null;
-  const allLoaded = state.meta.countries.every((c) => {
-    const im = state.flagImages.get(c.code);
-    return im && im.complete;
-  });
-  if (!state.mosaicCanvas || (!state.mosaicReady && allLoaded)) {
+  const loadedCount = state.meta.countries.reduce((n, c) => {
+    const im = state.flagImages.get(String(c.code).toUpperCase());
+    return n + (im && im.complete && im.naturalWidth > 0 ? 1 : 0);
+  }, 0);
+  const allLoaded = loadedCount === state.meta.countries.length;
+  if (!state.mosaicCanvas || state.mosaicLoadedCount !== loadedCount) {
     state.mosaicCanvas = buildMosaicWallCanvas();
+    state.mosaicLoadedCount = loadedCount;
     state.mosaicReady = allLoaded;
   }
   return state.mosaicCanvas;
@@ -484,25 +483,44 @@ function getFlagUrl(code) {
   return `/assets/flags/${String(code).toLowerCase()}.png`;
 }
 
-function getFlagFallbackUrl(code) {
-  return `https://flagcdn.com/w160/${String(code).toLowerCase()}.png`;
+function getLocalFlagAltUrl(code) {
+  return `/CountryFlagsBattleShorts/assets/flags/${String(code).toLowerCase()}.png`;
 }
 
 function loadFlagImage(code) {
-  if (state.flagImages.has(code)) return state.flagImages.get(code);
+  const key = String(code).toUpperCase();
+  if (state.flagImages.has(key)) return state.flagImages.get(key);
   const img = new Image();
-  if (location.protocol.startsWith("http")) {
-    img.crossOrigin = "anonymous";
-  }
+  img.onload = () => {
+    state.mosaicLoadedCount = -1;
+  };
   img.onerror = () => {
-    if (!img.dataset.fallbackTried) {
-      img.dataset.fallbackTried = "1";
-      img.src = getFlagFallbackUrl(code);
+    if (!img.dataset.localAltTried) {
+      img.dataset.localAltTried = "1";
+      img.src = getLocalFlagAltUrl(key);
     }
   };
-  img.src = getFlagUrl(code);
-  state.flagImages.set(code, img);
+  img.src = getFlagUrl(key);
+  state.flagImages.set(key, img);
   return img;
+}
+
+async function preloadAllLocalFlags() {
+  if (!state.meta?.countries?.length) return;
+  const tasks = state.meta.countries.map((c) => new Promise((resolve) => {
+    const img = loadFlagImage(c.code);
+    if (img.complete && img.naturalWidth > 0) {
+      resolve();
+      return;
+    }
+    const done = () => resolve();
+    img.addEventListener("load", done, { once: true });
+    img.addEventListener("error", done, { once: true });
+    setTimeout(done, 4000);
+  }));
+  await Promise.all(tasks);
+  state.mosaicLoadedCount = -1;
+  ensureMosaicCanvas();
 }
 
 function ensureAudioCtx() {
@@ -1773,7 +1791,7 @@ function drawCanvas() {
     ctx.closePath();
     ctx.clip();
 
-    const img = state.flagImages.get(f.code);
+    const img = loadFlagImage(f.code);
     if (img && img.complete && img.naturalWidth > 0) {
       const scale = Math.max((f.radius * 2) / img.naturalWidth, (f.radius * 2) / img.naturalHeight);
       const dw = img.naturalWidth * scale;
@@ -1946,7 +1964,7 @@ function updateTelemetryUI() {
     const statusTxt = isWin ? "WIN!" : f.alive ? `${Math.ceil(f.hp)} HP` : "K.O.";
     const streak = f.wins > 0 ? ` • ${f.wins}W` : "";
     row.innerHTML = `
-      <img src="${getFlagUrl(f.code)}" onerror="this.onerror=null;this.src='${getFlagFallbackUrl(f.code)}'" alt="${f.code}">
+      <img src="${getFlagUrl(f.code)}" onerror="this.onerror=null;this.src='${getLocalFlagAltUrl(f.code)}'" alt="${f.code}">
       <div class="telemetry-meta">
         <div class="telemetry-name">
           <span>${f.name}${f.isBoss ? " (BOSS)" : ""}${streak}</span>
@@ -2017,7 +2035,7 @@ function renderCountryControls() {
     chip.type = "button";
     chip.className = "roster-chip";
     chip.title = "Click to remove";
-    chip.innerHTML = `<img src="${getFlagUrl(code)}" onerror="this.onerror=null;this.src='${getFlagFallbackUrl(code)}'" alt="${code}"><span>${c.name}</span><span aria-hidden="true">×</span>`;
+    chip.innerHTML = `<img src="${getFlagUrl(code)}" onerror="this.onerror=null;this.src='${getLocalFlagAltUrl(code)}'" alt="${code}"><span>${c.name}</span><span aria-hidden="true">×</span>`;
     chip.addEventListener("click", () => {
       if (state.config.countries.length <= 2) return;
       state.config.countries = state.config.countries.filter((x) => x !== code);
@@ -2035,7 +2053,7 @@ function renderCountryControls() {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `country-chip${sel ? " selected" : ""}`;
-      btn.innerHTML = `<img src="${getFlagUrl(c.code)}" onerror="this.onerror=null;this.src='${getFlagFallbackUrl(c.code)}'" alt="${c.code}"><span>${c.name}</span>`;
+      btn.innerHTML = `<img src="${getFlagUrl(c.code)}" onerror="this.onerror=null;this.src='${getLocalFlagAltUrl(c.code)}'" alt="${c.code}"><span>${c.name}</span>`;
       btn.addEventListener("click", () => {
         if (sel) {
           if (state.config.countries.length <= 2) return;
@@ -2856,6 +2874,7 @@ async function boot() {
 
   syncFormFromConfig();
   bindControls();
+  await preloadAllLocalFlags();
   initSimulation();
   await loadVideos();
 

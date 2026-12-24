@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import random
 from pathlib import Path
-import requests
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 FLAGS_DIR = WORKSPACE_ROOT / "CountryFlagsBattleShorts" / "assets" / "flags"
+PUBLIC_FLAGS_DIR = WORKSPACE_ROOT / "public" / "assets" / "flags"
 
 COUNTRIES: dict[str, dict[str, str]] = {
     "IN": {"name": "India", "color": "#FF9933"},
@@ -116,55 +115,21 @@ COUNTRIES: dict[str, dict[str, str]] = {
 }
 
 
-def _load_font(size: int) -> ImageFont.ImageFont:
-    for p in (
-        "C:/Windows/Fonts/arialbd.ttf",
-        "C:/Windows/Fonts/segoeuib.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ):
-        if Path(p).exists():
-            return ImageFont.truetype(p, size)
-    return ImageFont.load_default()
-
-
-def _fallback_flag_png(code: str, out_path: Path) -> None:
-    rng = random.Random(code)
-    c1 = (rng.randint(50, 210), rng.randint(50, 210), rng.randint(50, 210), 255)
-    c2 = (rng.randint(30, 190), rng.randint(30, 190), rng.randint(30, 190), 255)
-    im = Image.new("RGBA", (320, 200), c1)
-    d = ImageDraw.Draw(im)
-    d.rectangle((0, 68, 320, 134), fill=c2)
-    f = _load_font(68)
-    box = d.textbbox((0, 0), code, font=f)
-    d.text(
-        ((320 - (box[2] - box[0])) // 2, (200 - (box[3] - box[1])) // 2 - 6),
-        code,
-        font=f,
-        fill=(255, 255, 255, 255),
-        stroke_width=4,
-        stroke_fill=(0, 0, 0, 255),
-    )
-    im.save(out_path, format="PNG")
-
-
 def ensure_flag_file(code: str) -> Path:
     code = code.upper()
-    FLAGS_DIR.mkdir(parents=True, exist_ok=True)
-    path = FLAGS_DIR / f"{code.lower()}.png"
-    if not path.exists():
-        try:
-            r = requests.get(f"https://flagcdn.com/w320/{code.lower()}.png", timeout=12)
-            r.raise_for_status()
-            path.write_bytes(r.content)
-        except Exception:
-            _fallback_flag_png(code, path)
-    return path
+    filename = f"{code.lower()}.png"
+    primary = FLAGS_DIR / filename
+    if primary.is_file():
+        return primary
+    secondary = PUBLIC_FLAGS_DIR / filename
+    if secondary.is_file():
+        return secondary
+    raise FileNotFoundError(
+        f"Local flag asset missing for {code}: expected {primary} or {secondary} (offline real flags only)."
+    )
 
 
 def get_flag_image(code: str) -> Image.Image:
     path = ensure_flag_file(code)
-    try:
-        return Image.open(path).convert("RGBA")
-    except Exception:
-        _fallback_flag_png(code, path)
-        return Image.open(path).convert("RGBA")
+    with Image.open(path) as im:
+        return im.convert("RGBA")
