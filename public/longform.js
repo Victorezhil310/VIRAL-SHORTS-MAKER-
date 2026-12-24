@@ -432,7 +432,7 @@ function drawLongFormCanvas() {
   ctx.textAlign = "left";
   ctx.font = "900 32px system-ui, sans-serif";
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(sim.cfg.title.toUpperCase().slice(0, 42), 42, 34);
+  ctx.fillText(sim.cfg.title.toUpperCase(), 42, 34, 860);
   ctx.font = "700 18px system-ui, sans-serif";
   ctx.fillStyle = th.accent;
   ctx.fillText(`${sim.cfg.subtitle.toUpperCase()}  •  ${fmtMMSS(sim.sec)} / ${fmtMMSS(sim.cfg.duration)}`, 42, 68);
@@ -704,7 +704,7 @@ function drawLiveCanvas() {
     ctx.fillText(fmtMMSS(app.liveRemaining), LF_W / 2, 330);
     ctx.font = "800 30px system-ui, sans-serif";
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(title.toUpperCase().slice(0, 44), LF_W / 2, 465);
+    ctx.fillText(title.toUpperCase(), LF_W / 2, 465, LF_W - 140);
     ctx.font = "600 20px system-ui, sans-serif";
     ctx.fillStyle = "#94a3b8";
     ctx.fillText("OBS PREVIEW SCREEN • NOT BROADCASTING TO YOUTUBE YET", LF_W / 2, 540);
@@ -1166,6 +1166,35 @@ async function boot() {
     saveAnalytics();
     renderAnalytics();
     e.target.reset();
+  });
+  $("an-import-csv")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const startIdx = lines[0]?.toLowerCase().startsWith("title,") ? 1 : 0;
+    let added = 0;
+    for (let i = startIdx; i < lines.length; i++) {
+      const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
+      if (!cols || cols.length < 4) continue;
+      const unq = (s) => String(s || "").replace(/^"|"$/g, "").replace(/""/g, '"').trim();
+      app.analytics.unshift({
+        title: unq(cols[0]) || "Imported Video",
+        format: unq(cols[1]) || "Single Elimination",
+        country: unq(cols[2]) || "India",
+        views: Math.max(0, Number(unq(cols[3])) || 0),
+        impressions: Math.max(0, Number(unq(cols[4])) || 0),
+        ctr: Math.max(0, Math.min(100, Number(unq(cols[5])) || 0)),
+        avd: Math.max(0, Number(unq(cols[6])) || 0),
+        retention: Math.max(0, Math.min(100, Number(unq(cols[7])) || 0)),
+      });
+      added += 1;
+    }
+    if (added > 0) {
+      saveAnalytics();
+      renderAnalytics();
+    }
+    e.target.value = "";
   });
   $("an-export-csv").addEventListener("click", () => {
     const csv = ["Title,Format,Country,Views,Impressions,CTR,AVD_Sec,Retention", ...app.analytics.map((r) => `"${r.title.replace(/"/g, '""')}","${r.format}","${r.country}",${r.views},${r.impressions},${r.ctr},${r.avd},${r.retention}`)].join("\n");

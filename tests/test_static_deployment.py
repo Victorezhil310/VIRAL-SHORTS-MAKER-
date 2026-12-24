@@ -14,8 +14,8 @@ PUBLIC = ROOT / "public"
 class StaticDeploymentTests(unittest.TestCase):
     def test_vercel_output_paths_are_served_from_public_root(self) -> None:
         html = (PUBLIC / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="/styles.css?v=13"', html)
-        self.assertIn('src="/app.js?v=13"', html)
+        self.assertIn('href="/styles.css?v=14"', html)
+        self.assertIn('src="/app.js?v=14"', html)
         self.assertNotIn("/static/styles.css", html)
         self.assertNotIn("/static/app.js", html)
         self.assertIn('id="ctrl-background_style"', html)
@@ -92,8 +92,10 @@ class StaticDeploymentTests(unittest.TestCase):
         self.assertIn('id="lf-canvas"', html)
         self.assertIn('id="th-canvas"', html)
         self.assertIn('id="live-canvas"', html)
-        self.assertIn('href="/longform.css?v=1"', html)
-        self.assertIn('src="/longform.js?v=1"', html)
+        self.assertIn('href="/longform.css?v=2"', html)
+        self.assertIn('src="/longform.js?v=2"', html)
+        self.assertIn('href="/index.html"', html)
+        self.assertIn('id="an-import-csv"', html)
         self.assertNotIn("flagcdn", js)
         self.assertNotIn("app.js", html)
 

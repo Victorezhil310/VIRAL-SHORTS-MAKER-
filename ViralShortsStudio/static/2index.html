@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>2index — YouTube Country Flags Long-Form & Live CMS</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2300e5ff'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='28' fill='%23060812'>LF</text></svg>">
-  <link rel="stylesheet" href="/longform.css?v=1">
+  <link rel="stylesheet" href="/longform.css?v=2">
 </head>
 <body>
   <header class="lf-header">
@@ -17,7 +17,11 @@
       </div>
     </div>
     <div class="lf-header-right">
-      <span class="status-chip status-offline" id="api-status-chip" title="YouTube Data / Live / Analytics APIs are not connected">Offline Local Mode</span>
+      <nav class="studio-switcher" aria-label="Switch studio mode">
+        <a href="/index.html" class="switch-pill">1. Shorts (9:16)</a>
+        <a href="/2index.html" class="switch-pill active" aria-current="page">2. Long-Form (16:9)</a>
+      </nav>
+      <span class="status-pill status-offline" id="api-status-chip" title="YouTube Data / Live / Analytics APIs are not connected">Offline Local Mode</span>
       <span class="status-chip" id="flags-status-chip">Flags: Loading...</span>
     </div>
   </header>
@@ -488,6 +492,10 @@
               </div>
               <div class="btn-row">
                 <button type="submit" class="btn btn-accent">Add Record</button>
+                <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer;">
+                  Import CSV
+                  <input type="file" id="an-import-csv" accept=".csv,text/csv" hidden>
+                </label>
                 <button type="button" class="btn" id="an-export-csv">Export CSV</button>
                 <button type="button" class="btn btn-danger" id="an-clear">Clear All</button>
               </div>
@@ -592,6 +600,6 @@
     </section>
   </main>
 
-  <script src="/longform.js?v=1"></script>
+  <script src="/longform.js?v=2"></script>
 </body>
 </html>

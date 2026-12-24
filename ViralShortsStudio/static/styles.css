@@ -144,6 +144,40 @@
     align-items: center;
   }
 
+  .studio-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    border-radius: 999px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .switch-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    font-weight: 800;
+    padding: 0.34rem 0.72rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .switch-pill:hover {
+    color: var(--text-primary);
+    background: rgba(56, 189, 248, 0.14);
+  }
+
+  .switch-pill.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #060913;
+  }
+
   .preset-pill {
     padding: 0.32rem 0.68rem;
     border-radius: 999px;

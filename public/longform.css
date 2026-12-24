@@ -80,10 +80,45 @@ h1, h2, h3, p {
 .lf-header-right {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
 }
 
-.status-chip {
+.studio-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+}
+
+.switch-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.34rem 0.72rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.switch-pill:hover {
+  color: var(--text);
+  background: rgba(0, 229, 255, 0.14);
+}
+
+.switch-pill.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #060913;
+}
+
+.status-chip, .status-pill {
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.3rem 0.65rem;
