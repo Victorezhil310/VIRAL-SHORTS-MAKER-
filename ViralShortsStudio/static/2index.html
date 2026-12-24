@@ -156,7 +156,8 @@
                 <label class="field inline-field">
                   <span>Export Segment (s)</span>
                   <select id="lf-export-seconds">
-                    <option value="30">30s Verified Preview Clip</option>
+                    <option value="15">15s Quick Test Clip</option>
+                    <option value="30" selected>30s Verified Preview Clip</option>
                     <option value="60">60s Clip</option>
                     <option value="300">5 Min (300s Full)</option>
                     <option value="600">10 Min (600s)</option>
@@ -166,11 +167,39 @@
                   </select>
                 </label>
                 <label class="field inline-field">
-                  <span>Bitrate (Mbps)</span>
+                  <span>Format</span>
+                  <select id="lf-export-format">
+                    <option value="auto" selected>Auto Best (MP4 / WebM)</option>
+                    <option value="mp4">MP4 (H.264)</option>
+                    <option value="webm">WebM (VP9 / VP8)</option>
+                    <option value="mov">MOV (QuickTime)</option>
+                    <option value="mkv">MKV (Matroska)</option>
+                  </select>
+                </label>
+                <label class="field inline-field">
+                  <span>Resolution</span>
+                  <select id="lf-export-res">
+                    <option value="1280x720" selected>1280×720 (HD)</option>
+                    <option value="1920x1080">1920×1080 (Full HD)</option>
+                    <option value="2560x1440">2560×1440 (2K QHD)</option>
+                    <option value="3840x2160">3840×2160 (4K UHD)</option>
+                  </select>
+                </label>
+                <label class="field inline-field">
+                  <span>FPS</span>
+                  <select id="lf-export-fps">
+                    <option value="30" selected>30 FPS (Best Mobile)</option>
+                    <option value="60">60 FPS (Smooth)</option>
+                  </select>
+                </label>
+                <label class="field inline-field">
+                  <span>Bitrate / Quality</span>
                   <select id="lf-export-mbps">
                     <option value="4500000">4.5 Mbps (Fast)</option>
-                    <option value="8000000" selected>8.0 Mbps (1080/720 YouTube)</option>
+                    <option value="8000000" selected>8.0 Mbps (HD YouTube)</option>
                     <option value="12000000">12.0 Mbps (Crisp Gaming)</option>
+                    <option value="18000000">18.0 Mbps (Ultra Sharp)</option>
+                    <option value="24000000">24.0 Mbps (4K Pro)</option>
                   </select>
                 </label>
               </div>
@@ -180,7 +209,16 @@
                 <button type="button" class="btn" id="lf-btn-export-blueprint">Export Blueprint JSON</button>
               </div>
               <progress id="lf-export-progress" max="100" value="0" class="hidden"></progress>
-              <p class="muted" id="lf-export-status">Note: Long 30m–60m browser recordings run in real time. For fastest multi-hour H.264 MP4, export the Blueprint JSON and use FFmpeg/OBS locally.</p>
+              <p class="muted" id="lf-export-status" role="status" aria-live="polite">Ready to export real 16:9 video directly in your browser (mobile &amp; desktop).</p>
+              <div class="lf-export-ready hidden" id="lf-export-ready">
+                <p class="lf-export-ready-meta" id="lf-export-ready-meta"></p>
+                <video id="lf-export-preview" controls playsinline muted class="lf-export-preview"></video>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-accent" id="lf-btn-ready-download">Download Video</button>
+                  <button type="button" class="btn hidden" id="lf-btn-ready-share">Save / Share</button>
+                  <a class="btn" id="lf-btn-ready-open" href="#" target="_blank" rel="noopener">Open File</a>
+                </div>
+              </div>
             </div>
           </div>
 

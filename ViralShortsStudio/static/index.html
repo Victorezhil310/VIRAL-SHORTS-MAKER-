@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -279,45 +279,58 @@
           <span>Export Engine Mode</span>
           <select id="ctrl-export_engine">
             <option value="auto" selected>Auto Smart Engine (FFmpeg / Verified Browser)</option>
-            <option value="backend_ffmpeg">Python FFmpeg Power Engine (Exact H.264 MP4)</option>
-            <option value="turbo_canvas">Verified Browser Engine (Exact Frame-Locked)</option>
+            <option value="backend_ffmpeg">Python FFmpeg Power Engine (Exact H.264 / Multi-Format)</option>
+            <option value="turbo_canvas">Verified Browser Engine (Mobile &amp; Web Ready)</option>
           </select>
         </label>
         <div class="export-grid">
           <label class="field">
-            <span>Speed / Quality</span>
-            <select id="ctrl-export_quality">
-              <option value="ultra_fast" selected>Ultra Fast (3x Speed)</option>
-              <option value="balanced">Balanced (Fast HD)</option>
-              <option value="high_quality">High Quality (Sharp)</option>
-              <option value="ultra_quality">Ultra Quality (4K Sharp)</option>
-              <option value="studio_master">Studio Master (1080 Pro)</option>
-              <option value="cinematic_master">Cinematic Master (4K Pro)</option>
+            <span>Output Format</span>
+            <select id="ctrl-export_format">
+              <option value="auto" selected>Auto Best (MP4 / WebM)</option>
+              <option value="mp4">MP4 (H.264 Video)</option>
+              <option value="webm">WebM (VP9 / VP8 / H.264)</option>
+              <option value="mov">MOV (QuickTime H.264)</option>
+              <option value="mkv">MKV (Matroska)</option>
             </select>
           </label>
           <label class="field">
-            <span>Frame Rate</span>
-            <select id="ctrl-fps">
-              <option value="30" selected>30 FPS (Fastest)</option>
-              <option value="60">60 FPS (Smooth)</option>
-              <option value="90">90 FPS (Ultra)</option>
-              <option value="120">120 FPS (Pro)</option>
-              <option value="144">144 FPS (Esports)</option>
-              <option value="240">240 FPS (Max)</option>
+            <span>Speed / Quality</span>
+            <select id="ctrl-export_quality">
+              <option value="ultra_fast" selected>Ultra Fast (4.5 Mbps)</option>
+              <option value="balanced">Balanced (7 Mbps HD)</option>
+              <option value="high_quality">High Quality (10 Mbps)</option>
+              <option value="ultra_quality">Ultra Quality (14 Mbps)</option>
+              <option value="studio_master">Studio Master (16 Mbps)</option>
+              <option value="cinematic_master">Cinematic Master (20 Mbps)</option>
             </select>
           </label>
         </div>
-        <label class="field">
-          <span>Resolution</span>
-          <select id="ctrl-resolution">
-            <option value="720x1280" selected>720x1280 (Fast HD 9:16)</option>
-            <option value="1080x1920">1080x1920 (Full HD 9:16)</option>
-            <option value="1440x2560">1440x2560 (2K Pro 9:16)</option>
-            <option value="2160x3840">2160x3840 (4K Ultra HD)</option>
-            <option value="4320x7680">4320x7680 (8K Ultra HD)</option>
-            <option value="8640x15360">8640x15360 (16K Ultra HD)</option>
-          </select>
-        </label>
+        <div class="export-grid">
+          <label class="field">
+            <span>Frame Rate</span>
+            <select id="ctrl-fps">
+              <option value="30" selected>30 FPS (Best Mobile)</option>
+              <option value="60">60 FPS (Smooth)</option>
+              <option value="90">90 FPS (Ultra / FFmpeg)</option>
+              <option value="120">120 FPS (Pro / FFmpeg)</option>
+              <option value="144">144 FPS (Esports / FFmpeg)</option>
+              <option value="240">240 FPS (Max / FFmpeg)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Resolution</span>
+            <select id="ctrl-resolution">
+              <option value="720x1280" selected>720x1280 (HD 9:16)</option>
+              <option value="1080x1920">1080x1920 (Full HD 9:16)</option>
+              <option value="1440x2560">1440x2560 (2K 9:16)</option>
+              <option value="2160x3840">2160x3840 (4K UHD)</option>
+              <option value="4320x7680">4320x7680 (8K / FFmpeg)</option>
+              <option value="8640x15360">8640x15360 (16K / FFmpeg)</option>
+            </select>
+          </label>
+        </div>
+        <p class="progress-text" id="export-capability-note">Checking browser video encoders...</p>
         <label class="slider-row">
           <span>Video Duration <strong id="val-duration">45s</strong> (Min 15s • Max 300s)</span>
           <input type="range" id="ctrl-duration" min="15" max="300" step="1" value="45">
@@ -337,18 +350,29 @@
         </div>
         <p class="progress-text" id="export-estimate">Safe Estimate: 1350 frames</p>
         <label class="field">
-          <span>Output Filename (.mp4)</span>
+          <span>Output Filename (auto extension)</span>
           <input type="text" id="ctrl-filename" placeholder="auto-generated if blank">
         </label>
-        <label class="toggle-item"><input type="checkbox" id="ctrl-auto_download"><span>Auto-download when ready</span></label>
+        <label class="toggle-item"><input type="checkbox" id="ctrl-auto_download" checked><span>Auto-download when ready</span></label>
         <div class="mini-actions">
-          <button type="button" class="btn btn-primary btn-full" id="btn-generate-mp4">FAST EXPORT REAL MP4</button>
+          <button type="button" class="btn btn-primary btn-full" id="btn-generate-mp4">EXPORT REAL VIDEO</button>
           <button type="button" class="btn btn-danger hidden" id="btn-cancel-mp4">Cancel</button>
         </div>
 
         <div class="progress-wrap hidden" id="render-progress-wrap">
           <progress id="render-progress-bar" class="render-progress" max="100" value="0" aria-label="Export progress"></progress>
           <p class="progress-text" id="render-progress-text" role="status" aria-live="polite">Starting...</p>
+        </div>
+
+        <div class="export-ready hidden" id="export-ready-panel" role="region" aria-label="Exported video actions">
+          <p class="export-ready-meta" id="export-ready-meta">Ready to download</p>
+          <div class="export-ready-actions">
+            <button type="button" class="btn btn-primary" id="btn-ready-download">Download Video</button>
+            <button type="button" class="btn btn-secondary hidden" id="btn-ready-share">Save / Share</button>
+            <button type="button" class="btn btn-secondary" id="btn-ready-play">Play Preview</button>
+            <a class="btn btn-secondary" id="btn-ready-open" href="#" target="_blank" rel="noopener">Open File</a>
+          </div>
+          <p class="progress-text">On iPhone/Android: tap <strong>Save / Share</strong> to save straight to Photos/Gallery, or tap <strong>Download Video</strong>.</p>
         </div>
       </section>
 

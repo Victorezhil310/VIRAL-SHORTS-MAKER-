@@ -391,12 +391,14 @@ function stepLongFormSim(dt) {
   }
 }
 
-function drawLongFormCanvas() {
+function drawLongFormCanvas(targetCanvas = $("lf-canvas")) {
   const sim = app.sim;
-  const cvs = $("lf-canvas");
+  const cvs = targetCanvas || $("lf-canvas");
   if (!sim || !cvs) return;
   const ctx = cvs.getContext("2d");
+  if (!ctx) return;
   const th = THEMES[sim.cfg.theme] || THEMES.neon_arena;
+  ctx.setTransform(cvs.width / LF_W, 0, 0, cvs.height / LF_H, 0, 0);
 
   const grad = ctx.createLinearGradient(0, 0, LF_W, LF_H);
   grad.addColorStop(0, th.bg1);
@@ -561,100 +563,351 @@ function updateStandingsUI() {
   });
 }
 
+function lfIsMobile() {
+  const ua = navigator.userAgent || "";
+  return /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function lfIsSafariOrWebKit() {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|Edg|OPR|Android/i.test(ua);
+  return isIOS || isSafari;
+}
+
+function lfTriggerDownload(url, filename) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { try { a.remove(); } catch (_) {} }, 2000);
+}
+
+function lfDownloadDataOrBlob(canvasOrBlob, filename, mimeType) {
+  if (canvasOrBlob instanceof Blob) {
+    const url = URL.createObjectURL(canvasOrBlob);
+    lfTriggerDownload(url, filename);
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 15000);
+    return;
+  }
+  if (canvasOrBlob && canvasOrBlob.toBlob) {
+    canvasOrBlob.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      lfTriggerDownload(url, filename);
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 15000);
+    }, mimeType || "image/png");
+  } else if (canvasOrBlob && canvasOrBlob.toDataURL) {
+    lfTriggerDownload(canvasOrBlob.toDataURL(mimeType || "image/png"), filename);
+  }
+}
+
+const LF_FORMAT_MIMES = {
+  mp4: [
+    "video/mp4;codecs=avc1.640028,mp4a.40.2",
+    "video/mp4;codecs=avc1.4D4028,mp4a.40.2",
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+    "video/mp4;codecs=avc1.42E01E,opus",
+    "video/mp4;codecs=avc1.42E01E",
+    "video/mp4;codecs=avc1",
+    "video/mp4",
+  ],
+  webm: [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=h264,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=h264",
+    "video/webm;codecs=vp8",
+    "video/webm",
+  ],
+  mov: ["video/quicktime;codecs=avc1", "video/quicktime"],
+  mkv: ["video/x-matroska;codecs=avc1,opus", "video/x-matroska;codecs=vp9,opus", "video/x-matroska"],
+};
+
+function lfSupportedMimes(fmt) {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") return [];
+  const check = (list) => list.filter((m) => {
+    try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; }
+  });
+  if (fmt && fmt !== "auto" && LF_FORMAT_MIMES[fmt]) return check(LF_FORMAT_MIMES[fmt]);
+  return [
+    ...check(LF_FORMAT_MIMES.mp4),
+    ...check(LF_FORMAT_MIMES.webm),
+    ...check(LF_FORMAT_MIMES.mkv),
+    ...check(LF_FORMAT_MIMES.mov),
+  ].filter((v, i, a) => a.indexOf(v) === i);
+}
+
+function lfContainerFromMime(mime) {
+  const m = String(mime || "").toLowerCase();
+  if (m.includes("mp4")) return { ext: "mp4", mimeType: "video/mp4", label: "MP4" };
+  if (m.includes("quicktime") || m.includes("mov")) return { ext: "mov", mimeType: "video/quicktime", label: "MOV" };
+  if (m.includes("matroska") || m.includes("mkv")) return { ext: "mkv", mimeType: "video/x-matroska", label: "MKV" };
+  return { ext: "webm", mimeType: "video/webm", label: "WebM" };
+}
+
+function lfSafeResolution(reqW, reqH) {
+  const mobile = lfIsMobile();
+  const maxW = mobile ? 1920 : 3840;
+  const maxH = mobile ? 1080 : 2160;
+  let w = Math.max(640, Number(reqW) || LF_W);
+  let h = Math.max(360, Number(reqH) || LF_H);
+  let scale = 1;
+  if (w > maxW || h > maxH) scale = Math.min(maxW / w, maxH / h);
+  w = Math.floor((w * scale) / 2) * 2;
+  h = Math.floor((h * scale) / 2) * 2;
+  return { width: w, height: h, capped: w !== reqW || h !== reqH };
+}
+
+function lfProbeMeta(url) {
+  return new Promise((resolve) => {
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.muted = true;
+    v.playsInline = true;
+    let done = false;
+    const finish = (val) => {
+      if (done) return;
+      done = true;
+      clearTimeout(to);
+      v.onloadedmetadata = null;
+      v.onerror = null;
+      try { v.removeAttribute("src"); v.load(); } catch (_) {}
+      resolve(val);
+    };
+    const to = setTimeout(() => finish({ duration: null, width: 0, height: 0 }), 3500);
+    v.onloadedmetadata = () => finish({
+      duration: (Number.isFinite(v.duration) && v.duration > 0) ? v.duration : null,
+      width: v.videoWidth || 0,
+      height: v.videoHeight || 0,
+    });
+    v.onerror = () => finish({ duration: null, width: 0, height: 0 });
+    v.src = url;
+  });
+}
+
+function lfUpdateFormatOptions() {
+  const sel = $("lf-export-format");
+  if (!sel) return;
+  const mp4Ok = lfSupportedMimes("mp4").length > 0;
+  const webmOk = lfSupportedMimes("webm").length > 0;
+  const movOk = lfSupportedMimes("mov").length > 0;
+  const mkvOk = lfSupportedMimes("mkv").length > 0;
+  for (const opt of sel.options) {
+    if (opt.value === "auto") opt.textContent = `Auto Best (${mp4Ok ? "MP4 ✓" : webmOk ? "WebM ✓" : "Unsupported"})`;
+    if (opt.value === "mp4") opt.textContent = `MP4 (H.264) — ${mp4Ok ? "✓" : "Fallback WebM"}`;
+    if (opt.value === "webm") opt.textContent = `WebM (VP9/VP8) — ${webmOk ? "✓" : "Fallback MP4"}`;
+    if (opt.value === "mov") opt.textContent = `MOV — ${movOk ? "✓" : "Fallback"}`;
+    if (opt.value === "mkv") opt.textContent = `MKV — ${mkvOk ? "✓" : "Fallback"}`;
+  }
+}
+
+function lfShowReadyExport(item, summary) {
+  app.lastExport = item;
+  const box = $("lf-export-ready");
+  const meta = $("lf-export-ready-meta");
+  const vid = $("lf-export-preview");
+  const shareBtn = $("lf-btn-ready-share");
+  const openLink = $("lf-btn-ready-open");
+  if (!box) return;
+  box.classList.remove("hidden");
+  if (meta) meta.textContent = summary;
+  if (vid) {
+    vid.src = item.url;
+    vid.load();
+  }
+  if (openLink) {
+    openLink.href = item.url;
+    openLink.download = item.filename;
+  }
+  let canShare = false;
+  if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && typeof File !== "undefined") {
+    try {
+      const f = new File([item.blob], item.filename, { type: item.mimeType });
+      canShare = navigator.canShare({ files: [f] });
+    } catch (_) {}
+  }
+  if (shareBtn) shareBtn.classList.toggle("hidden", !canShare);
+}
+
 function exportBlueprintJson() {
   const cfg = getBuilderConfig();
   const payload = {
     schema: "country-flags-longform-blueprint/v1",
     generated_at: new Date().toISOString(),
-    resolution: "1280x720 (16:9)",
+    resolution: $("lf-export-res")?.value || "1280x720",
     target_duration_seconds: cfg.duration,
     target_duration_label: fmtMMSS(cfg.duration),
     ...cfg,
     schedule: app.scheduleRows,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `longform_blueprint_${cfg.duration}s.json`;
-  a.click();
+  lfDownloadDataOrBlob(blob, `longform_blueprint_${cfg.duration}s.json`, "application/json");
 }
 
-function startLongFormVideoExport() {
+function lfCreateRecorder(stream, candidates, targetBps) {
+  const bitrates = [targetBps, Math.min(targetBps, 8_000_000), 0];
+  const list = candidates.length ? candidates : [""];
+  for (const mime of list) {
+    for (const br of bitrates) {
+      try {
+        const opts = {};
+        if (mime) opts.mimeType = mime;
+        if (br > 0) opts.videoBitsPerSecond = br;
+        const rec = Object.keys(opts).length ? new MediaRecorder(stream, opts) : new MediaRecorder(stream);
+        return { rec, requestedMime: mime };
+      } catch (_) {}
+    }
+  }
+  throw new Error("No supported MediaRecorder codec on this browser.");
+}
+
+async function startLongFormVideoExport() {
   if (app.exporting) return;
-  const cvs = $("lf-canvas");
-  if (typeof MediaRecorder === "undefined" || !cvs.captureStream) {
+  const previewCvs = $("lf-canvas");
+  if (typeof MediaRecorder === "undefined" || !previewCvs.captureStream) {
     $("lf-export-status").textContent = "MediaRecorder is not supported in this browser. Export the Blueprint JSON instead.";
     return;
   }
+  if ($("lf-export-ready")) $("lf-export-ready").classList.add("hidden");
   const targetSec = Math.max(15, Number($("lf-export-seconds").value) || 30);
   const bps = Number($("lf-export-mbps").value) || 8_000_000;
-  const fps = 30;
+  const fps = Math.min(60, Math.max(24, Number($("lf-export-fps")?.value) || 30));
+  const reqFmt = ($("lf-export-format")?.value || "auto").toLowerCase();
+  const [reqW, reqH] = ($("lf-export-res")?.value || "1280x720").split("x").map(Number);
+  const res = lfSafeResolution(reqW, reqH);
   const totalFrames = targetSec * fps;
+
+  let exportCvs = previewCvs;
+  const useOffscreen = (res.width !== LF_W || res.height !== LF_H);
+  if (useOffscreen) {
+    if (!app.exportCanvas) app.exportCanvas = document.createElement("canvas");
+    app.exportCanvas.width = res.width;
+    app.exportCanvas.height = res.height;
+    exportCvs = app.exportCanvas;
+  }
+  const previewCtx = useOffscreen ? previewCvs.getContext("2d") : null;
+
+  const mobileOrSafari = lfIsMobile() || lfIsSafariOrWebKit();
   let stream;
   let manual = false;
   try {
-    stream = cvs.captureStream(0);
-    const vt = stream.getVideoTracks()[0];
-    if (vt && typeof vt.requestFrame === "function") manual = true;
-    else { stream.getTracks().forEach((t) => t.stop()); stream = cvs.captureStream(fps); }
+    if (!mobileOrSafari) {
+      stream = exportCvs.captureStream(0);
+      const vt = stream.getVideoTracks()[0];
+      if (vt && typeof vt.requestFrame === "function") manual = true;
+      else { stream.getTracks().forEach((t) => t.stop()); stream = exportCvs.captureStream(fps); }
+    } else {
+      stream = exportCvs.captureStream(fps);
+    }
   } catch (_) {
-    stream = cvs.captureStream(fps);
+    stream = exportCvs.captureStream(fps);
   }
   const vt = stream.getVideoTracks()[0];
-  const mimes = [
-    "video/mp4;codecs=avc1.42E01E",
-    "video/mp4",
-    "video/webm;codecs=h264",
-    "video/webm;codecs=vp8",
-    "video/webm",
-  ];
-  const mime = mimes.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } }) || "";
-  const rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bps }) : new MediaRecorder(stream);
+
+  const reqMimes = lfSupportedMimes(reqFmt);
+  const fallbackMimes = lfSupportedMimes("auto");
+  const candidates = [...reqMimes, ...fallbackMimes].filter((v, i, a) => a.indexOf(v) === i);
+  const exactSupported = reqFmt === "auto" || reqMimes.length > 0;
+
+  let created;
+  try {
+    created = lfCreateRecorder(stream, candidates, bps);
+  } catch (err) {
+    stream.getTracks().forEach((t) => t.stop());
+    $("lf-export-status").textContent = `Export failed: ${err.message}`;
+    return;
+  }
+  const { rec, requestedMime } = created;
+  const activeMime = rec.mimeType || requestedMime || "video/webm";
+
+  let wakeLock = null;
+  if (navigator.wakeLock && typeof navigator.wakeLock.request === "function") {
+    try { wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+  }
+
   const chunks = [];
   let bytes = 0;
   let frames = 0;
+  let finalized = false;
+  let timer = null;
   app.exporting = true;
   app.exportCancel = false;
   app.recorder = rec;
   $("lf-btn-export-video").disabled = true;
   $("lf-btn-cancel-export").classList.remove("hidden");
   $("lf-export-progress").classList.remove("hidden");
+  $("lf-export-progress").value = 0;
   initLongFormSim();
+  drawLongFormCanvas(exportCvs);
+  if (previewCtx) {
+    previewCtx.setTransform(1, 0, 0, 1, 0, 0);
+    previewCtx.drawImage(exportCvs, 0, 0, LF_W, LF_H);
+  }
+
+  const cleanup = () => {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (wakeLock) { try { wakeLock.release(); } catch (_) {} wakeLock = null; }
+    app.exporting = false;
+    app.recorder = null;
+    try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+    $("lf-btn-export-video").disabled = false;
+    $("lf-btn-cancel-export").classList.add("hidden");
+  };
 
   const startMs = performance.now();
   const frameMs = 1000 / fps;
-  rec.ondataavailable = (e) => { if (e.data?.size) { chunks.push(e.data); bytes += e.data.size; } };
-  rec.onstop = () => {
-    clearInterval(timer);
-    app.exporting = false;
-    app.recorder = null;
-    stream.getTracks().forEach((t) => t.stop());
-    $("lf-btn-export-video").disabled = false;
-    $("lf-btn-cancel-export").classList.add("hidden");
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) { chunks.push(e.data); bytes += e.data.size; } };
+  rec.onerror = (ev) => {
+    if (finalized) return;
+    finalized = true;
+    cleanup();
+    $("lf-export-status").textContent = `Export error: ${ev?.error?.message || "MediaRecorder failed on this device"}`;
+  };
+  rec.onstop = async () => {
+    if (finalized) return;
+    finalized = true;
+    const elapsedSec = Math.max(0.5, (performance.now() - startMs) / 1000);
+    cleanup();
     if (app.exportCancel || !chunks.length) {
-      $("lf-export-status").textContent = "Export cancelled.";
+      $("lf-export-status").textContent = app.exportCancel ? "Export cancelled." : "No video data captured. Try 1280×720 / 30 FPS / Auto Best.";
       return;
     }
-    const ext = mime.includes("mp4") ? "mp4" : "webm";
-    const blob = new Blob(chunks, { type: ext === "mp4" ? "video/mp4" : "video/webm" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `longform_flags_16x9_${targetSec}s.${ext}`;
-    a.click();
-    $("lf-export-progress").value = 100;
+    const info = lfContainerFromMime(rec.mimeType || activeMime || chunks[0].type || "video/webm");
+    const blob = new Blob(chunks, { type: info.mimeType });
+    const url = URL.createObjectURL(blob);
+    const meta = await lfProbeMeta(url);
+    const finalSec = meta.duration || elapsedSec;
+    const outW = meta.width || res.width;
+    const outH = meta.height || res.height;
     const mb = blob.size / 1_048_576;
-    const mbps = (blob.size * 8) / targetSec / 1_000_000;
-    $("lf-export-status").textContent = `DONE: ${targetSec}s • ${frames} frames • ${mb.toFixed(2)} MB • ${mbps.toFixed(2)} Mbps (${ext.toUpperCase()})`;
+    const mbps = (blob.size * 8) / Math.max(0.5, finalSec) / 1_000_000;
+    const fname = `longform_flags_${outW}x${outH}_${Math.round(finalSec)}s.${info.ext}`;
+    const fbNote = (!exactSupported && reqFmt !== "auto") ? ` • Exported real ${info.label}` : "";
+    const summary = `VERIFIED (${info.label}): ${fname} • ${outW}×${outH} • ${finalSec.toFixed(1)}s • ${frames}f • ${mb.toFixed(2)} MB • ${mbps.toFixed(2)} Mbps${fbNote}`;
+    $("lf-export-progress").value = 100;
+    $("lf-export-status").textContent = lfIsMobile() ? `${summary} — Tap Download or Save / Share below.` : summary;
+    lfShowReadyExport({ url, blob, filename: fname, mimeType: info.mimeType }, summary);
+    if (!lfIsMobile()) lfTriggerDownload(url, fname);
   };
-  rec.start(500);
-  const timer = setInterval(() => {
+  try { rec.start(1000); } catch (_) { rec.start(); }
+  timer = setInterval(() => {
     if (app.exportCancel || rec.state === "inactive") return;
     const elapsedMs = performance.now() - startMs;
     const want = Math.min(totalFrames, Math.floor(elapsedMs / frameMs) + 1);
     let stepped = 0;
     while (frames < want && stepped < 2) {
       stepLongFormSim(1 / fps);
-      drawLongFormCanvas();
+      drawLongFormCanvas(exportCvs);
+      if (previewCtx && (frames % 2 === 0)) {
+        previewCtx.setTransform(1, 0, 0, 1, 0, 0);
+        previewCtx.drawImage(exportCvs, 0, 0, LF_W, LF_H);
+      }
       if (manual && vt) try { vt.requestFrame(); } catch (_) {}
       frames += 1;
       stepped += 1;
@@ -662,12 +915,18 @@ function startLongFormVideoExport() {
     const pct = Math.min(99, Math.round(Math.min(frames / totalFrames, elapsedMs / (targetSec * 1000)) * 100));
     $("lf-export-progress").value = pct;
     const curMb = bytes / 1_048_576;
-    $("lf-export-status").textContent = `Recording ${fmtMMSS(elapsedMs / 1000)} / ${fmtMMSS(targetSec)} • ${frames}/${totalFrames}f (${pct}%) • ${curMb.toFixed(2)} MB`;
-    if (frames >= totalFrames && elapsedMs >= targetSec * 1000) {
+    $("lf-export-status").textContent = `Recording ${res.width}×${res.height} • ${fmtMMSS(elapsedMs / 1000)} / ${fmtMMSS(targetSec)} • ${frames}/${totalFrames}f (${pct}%) • ${curMb.toFixed(2)} MB`;
+    if (elapsedMs >= targetSec * 1000) {
       clearInterval(timer);
-      setTimeout(() => { if (rec.state !== "inactive") rec.stop(); }, 200);
+      timer = null;
+      setTimeout(() => {
+        if (rec.state === "recording") {
+          try { rec.requestData(); } catch (_) {}
+          try { rec.stop(); } catch (_) {}
+        }
+      }, 280);
     }
-  }, 16);
+  }, 18);
 }
 
 /* ==================== 2. LIVE CONTENT PLANNER ==================== */
@@ -1098,6 +1357,22 @@ async function boot() {
   $("lf-btn-export-blueprint").addEventListener("click", exportBlueprintJson);
   $("lf-btn-export-video").addEventListener("click", startLongFormVideoExport);
   $("lf-btn-cancel-export").addEventListener("click", () => { app.exportCancel = true; if (app.recorder && app.recorder.state !== "inactive") app.recorder.stop(); });
+  $("lf-btn-ready-download")?.addEventListener("click", () => {
+    if (app.lastExport) lfTriggerDownload(app.lastExport.url, app.lastExport.filename);
+  });
+  $("lf-btn-ready-share")?.addEventListener("click", async () => {
+    if (!app.lastExport) return;
+    try {
+      const f = new File([app.lastExport.blob], app.lastExport.filename, { type: app.lastExport.mimeType });
+      if (navigator.share && navigator.canShare?.({ files: [f] })) {
+        await navigator.share({ files: [f], title: app.lastExport.filename });
+      } else {
+        lfTriggerDownload(app.lastExport.url, app.lastExport.filename);
+      }
+    } catch (err) {
+      if (err?.name !== "AbortError") lfTriggerDownload(app.lastExport.url, app.lastExport.filename);
+    }
+  });
 
   // Live Planner events
   document.querySelectorAll(".scene-btn").forEach((b) => {
@@ -1113,19 +1388,13 @@ async function boot() {
   $("live-countdown-sec").addEventListener("change", () => { app.liveRemaining = Math.max(10, Number($("live-countdown-sec").value) || 300); drawLiveCanvas(); });
   $("live-snap-png").addEventListener("click", () => {
     drawLiveCanvas();
-    const a = document.createElement("a");
-    a.href = $("live-canvas").toDataURL("image/png");
-    a.download = `live_screen_${app.liveScene}.png`;
-    a.click();
+    lfDownloadDataOrBlob($("live-canvas"), `live_screen_${app.liveScene}.png`, "image/png");
   });
   $("live-gen-schedule").addEventListener("click", generateSchedule);
   $("live-copy-desc").addEventListener("click", (e) => copyText($("live-desc").value, e.currentTarget));
   $("live-export-schedule").addEventListener("click", () => {
     const csv = ["Match,Time,Countries,Stage", ...app.scheduleRows.map((r) => `${r.match},"${r.time}","${r.countries}","${r.stage}"`)].join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "live_tournament_schedule.csv";
-    a.click();
+    lfDownloadDataOrBlob(new Blob([csv], { type: "text/csv" }), "live_tournament_schedule.csv", "text/csv");
   });
 
   // SEO events
@@ -1142,10 +1411,7 @@ async function boot() {
   });
   $("th-download").addEventListener("click", () => {
     drawThumbnail();
-    const a = document.createElement("a");
-    a.href = $("th-canvas").toDataURL("image/png");
-    a.download = `youtube_thumbnail_16x9_${Date.now()}.png`;
-    a.click();
+    lfDownloadDataOrBlob($("th-canvas"), `youtube_thumbnail_16x9_${Date.now()}.png`, "image/png");
   });
   $("th-send-seo").addEventListener("click", () => { syncSeoPreviewThumb(); $("tab-seo").click(); });
 
@@ -1198,10 +1464,7 @@ async function boot() {
   });
   $("an-export-csv").addEventListener("click", () => {
     const csv = ["Title,Format,Country,Views,Impressions,CTR,AVD_Sec,Retention", ...app.analytics.map((r) => `"${r.title.replace(/"/g, '""')}","${r.format}","${r.country}",${r.views},${r.impressions},${r.ctr},${r.avd},${r.retention}`)].join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "youtube_analytics_records.csv";
-    a.click();
+    lfDownloadDataOrBlob(new Blob([csv], { type: "text/csv" }), "youtube_analytics_records.csv", "text/csv");
   });
   $("an-clear").addEventListener("click", () => {
     if (!confirm("Delete all locally saved analytics records?")) return;
@@ -1216,6 +1479,7 @@ async function boot() {
     $(id).addEventListener("change", updateMonetization);
   });
 
+  lfUpdateFormatOptions();
   initLongFormSim();
   generateSchedule();
   drawThumbnail();

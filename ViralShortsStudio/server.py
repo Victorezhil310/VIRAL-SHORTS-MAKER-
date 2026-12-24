@@ -355,6 +355,7 @@ class RenderRequest(BaseModel):
     fighters_per_round: int = Field(default=4, ge=2, le=8)
     winner_heal_mode: str = "full"
     export_quality: str = "ultra_fast"
+    export_format: str = "mp4"
     audio_style: str = "mega_bass"
     bpm: int = Field(default=150, ge=90, le=190)
     bass_boost: float = Field(default=1.5, ge=0.3, le=2.6)
@@ -365,13 +366,32 @@ class RenderRequest(BaseModel):
     filename: str = ""
 
 
-def _safe_filename(raw: str, mode: str) -> str:
-    cleaned = re.sub(r"[^A-Za-z0-9_\-]+", "_", raw.strip()).strip("_")
+SUPPORTED_VIDEO_FORMATS: dict[str, str] = {
+    "mp4": "video/mp4",
+    "webm": "video/webm",
+    "mov": "video/quicktime",
+    "mkv": "video/x-matroska",
+}
+
+
+def _normalize_format(raw: str) -> str:
+    fmt = (raw or "mp4").strip().lower().lstrip(".")
+    if fmt == "auto":
+        return "mp4"
+    return fmt if fmt in SUPPORTED_VIDEO_FORMATS else "mp4"
+
+
+def _safe_filename(raw: str, mode: str, export_format: str = "mp4") -> str:
+    fmt = _normalize_format(export_format)
+    base = raw.strip()
+    for ext in (".mp4", ".webm", ".mov", ".mkv"):
+        if base.lower().endswith(ext):
+            base = base[: -len(ext)]
+            break
+    cleaned = re.sub(r"[^A-Za-z0-9_\-]+", "_", base).strip("_")
     if not cleaned:
         cleaned = f"{mode}_{int(time.time())}"
-    if not cleaned.lower().endswith(".mp4"):
-        cleaned += ".mp4"
-    return cleaned
+    return f"{cleaned}.{fmt}"
 
 
 @app.get("/health")
@@ -430,6 +450,7 @@ def get_meta() -> dict[str, Any]:
         ],
         "countries": [{"code": k, **v} for k, v in COUNTRIES.items()],
         "presets": clean_presets,
+        "export_formats": list(SUPPORTED_VIDEO_FORMATS.keys()),
     }
 
 
@@ -467,7 +488,8 @@ def start_render(req: RenderRequest) -> dict[str, str]:
     if len(codes) < 2:
         raise HTTPException(status_code=400, detail="Select at least 2 valid countries")
 
-    fname = _safe_filename(req.filename, req.mode)
+    export_fmt = _normalize_format(req.export_format)
+    fname = _safe_filename(req.filename, req.mode, export_fmt)
     out_path = OUTPUTS_DIR / fname
     job_id = uuid.uuid4().hex[:12]
 
@@ -525,6 +547,7 @@ def start_render(req: RenderRequest) -> dict[str, str]:
         fighters_per_round=req.fighters_per_round,
         winner_heal_mode=req.winner_heal_mode,
         export_quality=req.export_quality,
+        export_format=export_fmt,
         audio_style=req.audio_style,
         bpm=req.bpm,
         bass_boost=req.bass_boost,
@@ -607,11 +630,16 @@ def get_render_status(job_id: str) -> JSONResponse:
 
 @app.get("/api/videos")
 def list_videos() -> dict[str, Any]:
+    allowed_exts = {f".{ext}" for ext in SUPPORTED_VIDEO_FORMATS}
     items = []
-    for p in sorted(OUTPUTS_DIR.glob("*.mp4"), key=lambda f: f.stat().st_mtime, reverse=True):
+    files = [p for p in OUTPUTS_DIR.iterdir() if p.is_file() and p.suffix.lower() in allowed_exts]
+    for p in sorted(files, key=lambda f: f.stat().st_mtime, reverse=True):
         st = p.stat()
+        ext = p.suffix.lower().lstrip(".")
         items.append({
             "filename": p.name,
+            "format": ext,
+            "mime_type": SUPPORTED_VIDEO_FORMATS.get(ext, "video/mp4"),
             "size_bytes": st.st_size,
             "modified": int(st.st_mtime),
             "url": f"/outputs/{p.name}",
@@ -623,24 +651,27 @@ def list_videos() -> dict[str, Any]:
 def serve_video(filename: str, download: int = Query(default=0)) -> FileResponse:
     clean = Path(filename).name
     target = OUTPUTS_DIR / clean
-    if not target.is_file() or target.suffix.lower() != ".mp4":
+    ext = target.suffix.lower().lstrip(".")
+    if not target.is_file() or ext not in SUPPORTED_VIDEO_FORMATS:
         raise HTTPException(status_code=404, detail="Video not found")
-    headers = {}
+    headers = {"X-Content-Type-Options": "nosniff"}
     if download:
         headers["Content-Disposition"] = f'attachment; filename="{clean}"'
-    return FileResponse(target, media_type="video/mp4", headers=headers)
+    return FileResponse(target, media_type=SUPPORTED_VIDEO_FORMATS[ext], headers=headers)
 
 
 @app.delete("/api/videos/{filename}")
 def delete_video(filename: str) -> dict[str, str]:
     clean = Path(filename).name
     target = OUTPUTS_DIR / clean
-    if not target.is_file() or target.suffix.lower() != ".mp4":
+    ext = target.suffix.lower().lstrip(".")
+    if not target.is_file() or ext not in SUPPORTED_VIDEO_FORMATS:
         raise HTTPException(status_code=404, detail="Video not found")
     target.unlink()
     return {"deleted": clean}
 
 
 if __name__ == "__main__":
+    host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "3043"))
-    uvicorn.run(app, host="127.0.0.1", port=port, log_level="info")
+    uvicorn.run(app, host=host, port=port, log_level="info")

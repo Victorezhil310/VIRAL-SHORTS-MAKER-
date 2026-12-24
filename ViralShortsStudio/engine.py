@@ -196,6 +196,7 @@ class RenderConfig:
     fighters_per_round: int = 4
     winner_heal_mode: str = "full"
     export_quality: str = "ultra_fast"
+    export_format: str = "mp4"
     audio_style: str = "mega_bass"
     bpm: int = 150
     bass_boost: float = 1.5
@@ -1836,6 +1837,15 @@ def render_short(
     ff_preset, ff_bitrate, ff_threads = preset_map.get(cfg.export_quality, ("ultrafast", "4500k", "0"))
     target_mbps = bitrate_mbps_map.get(cfg.export_quality, 4.5)
     ff_bufsize = f"{int(target_mbps * 2000)}k"
+    out_fmt = (cfg.export_format or "mp4").lower().lstrip(".")
+    if out_fmt not in ("mp4", "webm", "mov", "mkv"):
+        out_fmt = "mp4"
+    fmt_mime_map = {
+        "mp4": "video/mp4",
+        "webm": "video/webm",
+        "mov": "video/quicktime",
+        "mkv": "video/x-matroska",
+    }
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     cmd = [ffmpeg, "-y", "-i", str(temp_mp4), "-i", str(wav_path)]
     vf_parts = []
@@ -1848,14 +1858,43 @@ def render_short(
         "-r", str(OUT_FPS),
         "-t", f"{cfg.duration:.3f}",
         "-map", "0:v:0", "-map", "1:a:0",
-        "-c:v", "libx264", "-preset", ff_preset,
-        "-b:v", ff_bitrate, "-minrate", ff_bitrate, "-maxrate", ff_bitrate, "-bufsize", ff_bufsize,
-        "-x264-params", "nal-hrd=cbr:force-cfr=1",
-        "-threads", ff_threads, "-pix_fmt", "yuv420p",
-        "-af", "apad",
-        "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(output_path),
     ]
+    if out_fmt == "webm":
+        webm_cpu = "6" if cfg.export_quality == "ultra_fast" else "4" if cfg.export_quality == "balanced" else "2"
+        cmd += [
+            "-c:v", "libvpx-vp9", "-deadline", "realtime" if cfg.export_quality == "ultra_fast" else "good",
+            "-cpu-used", webm_cpu, "-row-mt", "1",
+            "-b:v", ff_bitrate, "-minrate", ff_bitrate, "-maxrate", ff_bitrate, "-bufsize", ff_bufsize,
+            "-threads", ff_threads, "-pix_fmt", "yuv420p",
+            "-af", "apad",
+            "-c:a", "libopus", "-b:a", "192k", str(output_path),
+        ]
+    else:
+        cmd += [
+            "-c:v", "libx264", "-preset", ff_preset,
+            "-b:v", ff_bitrate, "-minrate", ff_bitrate, "-maxrate", ff_bitrate, "-bufsize", ff_bufsize,
+            "-x264-params", "nal-hrd=cbr:force-cfr=1",
+            "-threads", ff_threads, "-pix_fmt", "yuv420p",
+            "-af", "apad",
+            "-c:a", "aac", "-b:a", "256k",
+        ]
+        if out_fmt in ("mp4", "mov"):
+            cmd += ["-movflags", "+faststart"]
+        cmd += [str(output_path)]
     res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0 and out_fmt == "webm":
+        # Fallback to libvpx (VP8) + libvorbis if libvpx-vp9 is unavailable in this ffmpeg build
+        fallback_cmd = [ffmpeg, "-y", "-i", str(temp_mp4), "-i", str(wav_path)]
+        if vf_parts:
+            fallback_cmd += ["-vf", ",".join(vf_parts)]
+        fallback_cmd += [
+            "-r", str(OUT_FPS), "-t", f"{cfg.duration:.3f}",
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-c:v", "libvpx", "-b:v", ff_bitrate, "-deadline", "realtime", "-cpu-used", "5",
+            "-pix_fmt", "yuv420p", "-af", "apad",
+            "-c:a", "libvorbis", "-b:a", "192k", str(output_path),
+        ]
+        res = subprocess.run(fallback_cmd, capture_output=True, text=True)
     temp_mp4.unlink(missing_ok=True)
     wav_path.unlink(missing_ok=True)
     if res.returncode != 0:
@@ -1873,6 +1912,8 @@ def render_short(
     return {
         "output": str(output_path),
         "filename": output_path.name,
+        "format": out_fmt,
+        "mime_type": fmt_mime_map[out_fmt],
         "size_bytes": size_bytes,
         "winner": champ["name"] if champ else "Draw",
         "rounds": round_num,

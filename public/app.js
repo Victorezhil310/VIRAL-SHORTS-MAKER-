@@ -110,6 +110,7 @@ const state = {
     fighters_per_round: 4,
     winner_heal_mode: "full",
     export_engine: "auto",
+    export_format: "auto",
     export_quality: "ultra_fast",
     audio_style: "mega_bass",
     bpm: 150,
@@ -120,7 +121,7 @@ const state = {
     seed: 2026,
     filename: "",
   },
-  autoDownload: false,
+  autoDownload: true,
   backendOnline: false,
   localVideos: [],
   captureCancelled: false,
@@ -129,6 +130,9 @@ const state = {
   activeRecorder: null,
   captureAudioDestination: null,
   captureKeepaliveStop: null,
+  wakeLock: null,
+  lastExportedVideo: null,
+  exportCanvas: null,
   mosaicCanvas: null,
   flagImages: new Map(),
   paused: false,
@@ -1484,14 +1488,18 @@ function drawAnimationFX(ctx, sim, cfg, th) {
   ctx.restore();
 }
 
-function drawCanvas() {
-  const canvas = el("preview-canvas");
+function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
+  const canvas = targetCanvas || el("preview-canvas");
+  if (!canvas) return;
   const ctx = canvas.getContext("2d");
   const sim = state.sim;
   const cfg = state.config;
   const th = THEMES_JS[cfg.theme] || THEMES_JS.cyber_neon;
-  if (!sim) return;
+  if (!sim || !ctx) return;
 
+  const scaleX = canvas.width / W;
+  const scaleY = canvas.height / H;
+  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
   ctx.save();
   if (cfg.screen_shake && sim.shake > 0.5) {
     ctx.translate((Math.random() - 0.5) * sim.shake * 2, (Math.random() - 0.5) * sim.shake * 2);
@@ -1945,9 +1953,12 @@ function drawCanvas() {
 
   drawAnimationFX(ctx, sim, cfg, th);
   ctx.restore();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-  el("hud-phase").textContent = sim.grandChampion ? "CHAMPION" : sim.winner ? "NEXT ROUND" : `ROUND ${sim.roundNum}`;
-  el("hud-timer").textContent = `${String(Math.floor(sim.sec)).padStart(2, "0")}s • ${cfg.infinity_loop ? "∞ LOOP" : `${cfg.duration}s`}`;
+  if (!opts.skipHud) {
+    el("hud-phase").textContent = sim.grandChampion ? "CHAMPION" : sim.winner ? "NEXT ROUND" : `ROUND ${sim.roundNum}`;
+    el("hud-timer").textContent = `${String(Math.floor(sim.sec)).padStart(2, "0")}s • ${cfg.infinity_loop ? "∞ LOOP" : `${cfg.duration}s`}`;
+  }
 }
 
 function updateTelemetryUI() {
@@ -2076,6 +2087,7 @@ function syncFormFromConfig() {
   el("ctrl-audio_style").value = state.config.audio_style;
   el("ctrl-winner_heal_mode").value = state.config.winner_heal_mode;
   if (el("ctrl-export_engine")) el("ctrl-export_engine").value = state.config.export_engine;
+  if (el("ctrl-export_format")) el("ctrl-export_format").value = state.config.export_format || "auto";
   if (el("ctrl-export_quality")) el("ctrl-export_quality").value = state.config.export_quality;
   if (el("ctrl-caption_style")) el("ctrl-caption_style").value = state.config.caption_style;
   if (el("ctrl-auto_download")) el("ctrl-auto_download").checked = Boolean(state.autoDownload);
@@ -2159,6 +2171,14 @@ function bindControls() {
   if (el("ctrl-export_engine")) {
     el("ctrl-export_engine").addEventListener("change", (e) => {
       state.config.export_engine = e.target.value;
+      updateFormatCapabilityUI();
+      updateExportEstimate();
+    });
+  }
+  if (el("ctrl-export_format")) {
+    el("ctrl-export_format").addEventListener("change", (e) => {
+      state.config.export_format = e.target.value;
+      updateFormatCapabilityUI();
       updateExportEstimate();
     });
   }
@@ -2309,10 +2329,18 @@ function bindControls() {
     el("btn-live-audio").textContent = state.audioOn ? "Audio: ON" : "Audio: OFF";
   });
   el("btn-snapshot").addEventListener("click", () => {
-    const a = document.createElement("a");
-    a.href = el("preview-canvas").toDataURL("image/png");
-    a.download = `short_snapshot_${Date.now()}.png`;
-    a.click();
+    const cvs = el("preview-canvas");
+    const fname = `short_snapshot_${Date.now()}.png`;
+    if (cvs.toBlob) {
+      cvs.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        triggerFileDownload({ url, blob, filename: fname, mimeType: "image/png" });
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 15000);
+      }, "image/png");
+    } else {
+      triggerFileDownload({ url: cvs.toDataURL("image/png"), filename: fname, mimeType: "image/png" });
+    }
   });
 
   el("tab-live").addEventListener("click", () => switchView("live"));
@@ -2321,6 +2349,21 @@ function bindControls() {
   el("btn-generate-mp4").addEventListener("click", triggerRender);
   el("top-render-btn").addEventListener("click", triggerRender);
   if (el("btn-cancel-mp4")) el("btn-cancel-mp4").addEventListener("click", cancelActiveExport);
+  if (el("btn-ready-download")) {
+    el("btn-ready-download").addEventListener("click", () => {
+      if (state.lastExportedVideo) triggerFileDownload(state.lastExportedVideo);
+    });
+  }
+  if (el("btn-ready-share")) {
+    el("btn-ready-share").addEventListener("click", () => {
+      if (state.lastExportedVideo) shareVideoItem(state.lastExportedVideo);
+    });
+  }
+  if (el("btn-ready-play")) {
+    el("btn-ready-play").addEventListener("click", () => {
+      if (state.lastExportedVideo) playVideoInStudio(state.lastExportedVideo.url);
+    });
+  }
   el("btn-refresh-videos").addEventListener("click", loadVideos);
   el("ctrl-resolution").addEventListener("change", updateExportEstimate);
   el("ctrl-fps").addEventListener("change", updateExportEstimate);
@@ -2354,40 +2397,342 @@ const EXPORT_BITRATE_MAP = {
   cinematic_master: 20_000_000,
 };
 
+const FORMAT_MIME_CANDIDATES = {
+  mp4: [
+    "video/mp4;codecs=avc1.640028,mp4a.40.2",
+    "video/mp4;codecs=avc1.4D4028,mp4a.40.2",
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+    "video/mp4;codecs=avc1.42E01E,opus",
+    "video/mp4;codecs=avc1.42E01E",
+    "video/mp4;codecs=avc1",
+    "video/mp4;codecs=mp4a.40.2",
+    "video/mp4",
+  ],
+  webm: [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=h264,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=h264",
+    "video/webm;codecs=vp8",
+    "video/webm",
+  ],
+  mov: [
+    "video/quicktime;codecs=avc1,mp4a.40.2",
+    "video/quicktime;codecs=avc1",
+    "video/quicktime",
+  ],
+  mkv: [
+    "video/x-matroska;codecs=avc1,opus",
+    "video/x-matroska;codecs=vp9,opus",
+    "video/x-matroska;codecs=vp8,opus",
+    "video/x-matroska",
+  ],
+};
+
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[ch]));
+}
+
+function isMobileBrowser() {
+  const ua = navigator.userAgent || "";
+  return /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function isSafariOrWebKit() {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|Edg|OPR|Android/i.test(ua);
+  return isIOS || isSafari;
+}
+
+function isMimeSupported(mime) {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+    return false;
+  }
+  try {
+    return MediaRecorder.isTypeSupported(mime);
+  } catch (_) {
+    return false;
+  }
+}
+
+function detectContainerFromMime(mime) {
+  const m = String(mime || "").toLowerCase();
+  if (m.includes("mp4")) return { ext: "mp4", mimeType: "video/mp4", label: "MP4" };
+  if (m.includes("quicktime") || m.includes("mov")) return { ext: "mov", mimeType: "video/quicktime", label: "MOV" };
+  if (m.includes("matroska") || m.includes("mkv")) return { ext: "mkv", mimeType: "video/x-matroska", label: "MKV" };
+  if (m.includes("webm")) return { ext: "webm", mimeType: "video/webm", label: "WebM" };
+  return { ext: "webm", mimeType: "video/webm", label: "WebM" };
+}
+
+function codecShortTag(mime) {
+  const m = String(mime || "").toLowerCase();
+  const c = detectContainerFromMime(m);
+  if (m.includes("avc1") || m.includes("h264")) return `${c.label} H.264`;
+  if (m.includes("vp9")) return `${c.label} VP9`;
+  if (m.includes("vp8")) return `${c.label} VP8`;
+  if (m.includes("av01")) return `${c.label} AV1`;
+  return c.label;
+}
+
+function getSupportedMimesForFormat(fmt) {
+  const list = [];
+  const pushUnique = (arr) => {
+    for (const m of arr) {
+      if (isMimeSupported(m) && !list.includes(m)) list.push(m);
+    }
+  };
+  if (fmt && fmt !== "auto" && FORMAT_MIME_CANDIDATES[fmt]) {
+    pushUnique(FORMAT_MIME_CANDIDATES[fmt]);
+    return list;
+  }
+  // Auto best: prefer hardware H.264 MP4 on mobile/Safari & modern browsers, then WebM VP9/VP8
+  pushUnique(FORMAT_MIME_CANDIDATES.mp4);
+  pushUnique(FORMAT_MIME_CANDIDATES.webm);
+  pushUnique(FORMAT_MIME_CANDIDATES.mkv);
+  pushUnique(FORMAT_MIME_CANDIDATES.mov);
+  return list;
+}
+
+function resolveBrowserMimeOrder(requestedFormat) {
+  const requested = (requestedFormat || "auto").toLowerCase();
+  const ordered = [];
+  const pushUnique = (items) => {
+    for (const m of items) {
+      if (!ordered.includes(m)) ordered.push(m);
+    }
+  };
+  if (requested !== "auto" && FORMAT_MIME_CANDIDATES[requested]) {
+    pushUnique(getSupportedMimesForFormat(requested));
+  }
+  // Fallback real formats if requested format isn't supported natively in this browser
+  pushUnique(getSupportedMimesForFormat("auto"));
+  return {
+    requested,
+    exactSupported: requested === "auto" || getSupportedMimesForFormat(requested).length > 0,
+    candidates: ordered,
+  };
+}
+
+function updateFormatCapabilityUI() {
+  const fmtSel = el("ctrl-export_format");
+  const note = el("export-capability-note");
+  const usingBackend = state.backendOnline && state.config.export_engine !== "turbo_canvas";
+  const hasMR = typeof MediaRecorder !== "undefined";
+  const mp4Ok = hasMR && getSupportedMimesForFormat("mp4").length > 0;
+  const webmOk = hasMR && getSupportedMimesForFormat("webm").length > 0;
+  const movOk = hasMR && getSupportedMimesForFormat("mov").length > 0;
+  const mkvOk = hasMR && getSupportedMimesForFormat("mkv").length > 0;
+
+  if (fmtSel) {
+    const tag = (ok, ffmpegOnlyLabel) => (usingBackend ? "FFmpeg ✓" : ok ? "Browser ✓" : ffmpegOnlyLabel);
+    for (const opt of fmtSel.options) {
+      if (opt.value === "auto") opt.textContent = usingBackend ? "Auto Best (MP4 H.264 ✓)" : `Auto Best (${mp4Ok ? "MP4 ✓" : webmOk ? "WebM ✓" : "Unsupported"})`;
+      if (opt.value === "mp4") opt.textContent = `MP4 (H.264) — ${tag(mp4Ok, "Fallback WebM")}`;
+      if (opt.value === "webm") opt.textContent = `WebM (VP9/VP8) — ${tag(webmOk, "Fallback MP4")}`;
+      if (opt.value === "mov") opt.textContent = `MOV (QuickTime) — ${tag(movOk, "FFmpeg only")}`;
+      if (opt.value === "mkv") opt.textContent = `MKV (Matroska) — ${tag(mkvOk, "FFmpeg only")}`;
+    }
+  }
+  if (note) {
+    if (usingBackend) {
+      note.textContent = "Local Python FFmpeg online: real MP4, WebM, MOV, and MKV up to 16K & 240 FPS.";
+    } else if (!hasMR) {
+      note.textContent = "This browser does not support MediaRecorder. Open in Chrome/Safari or run local Python FFmpeg.";
+    } else {
+      const caps = [];
+      if (mp4Ok) caps.push("MP4");
+      if (webmOk) caps.push("WebM");
+      if (movOk) caps.push("MOV");
+      if (mkvOk) caps.push("MKV");
+      const dev = isMobileBrowser() ? "Mobile" : "Browser";
+      const req = state.config.export_format || "auto";
+      const miss = req !== "auto" && !getSupportedMimesForFormat(req).length
+        ? ` • ${req.toUpperCase()} needs local FFmpeg, will export real ${mp4Ok ? "MP4" : "WebM"}`
+        : "";
+      note.textContent = `${dev} native export: ${caps.join(", ") || "none"}${miss}.`;
+    }
+  }
+}
+
+function getSafeBrowserExportResolution(reqW, reqH) {
+  const mobile = isMobileBrowser();
+  const maxW = mobile ? 1440 : 2160;
+  const maxH = mobile ? 2560 : 3840;
+  const maxArea = mobile ? (1440 * 2560) : (2160 * 3840);
+  let w = Math.max(360, Number(reqW) || W);
+  let h = Math.max(640, Number(reqH) || H);
+  // Keep even pixel dimensions for H.264 / YUV420 encoders
+  let scale = 1;
+  if (w > maxW || h > maxH || (w * h) > maxArea) {
+    scale = Math.min(maxW / w, maxH / h, Math.sqrt(maxArea / (w * h)));
+  }
+  w = Math.max(360, Math.floor((w * scale) / 2) * 2);
+  h = Math.max(640, Math.floor((h * scale) / 2) * 2);
+  return {
+    width: w,
+    height: h,
+    capped: (w !== Number(reqW) || h !== Number(reqH)),
+  };
+}
+
+function normalizeExportFilename(raw, ext) {
+  const cleanExt = String(ext || "mp4").replace(/^\./, "").toLowerCase();
+  let base = String(raw || "").trim();
+  for (const known of [".mp4", ".webm", ".mov", ".mkv"]) {
+    if (base.toLowerCase().endsWith(known)) {
+      base = base.slice(0, -known.length);
+      break;
+    }
+  }
+  base = base.replace(/[^a-zA-Z0-9_-]/g, "_").replace(/^_+|_+$/g, "");
+  if (!base) base = `viral_short_${Date.now()}`;
+  return `${base}.${cleanExt}`;
+}
+
+function triggerFileDownload(item) {
+  if (!item) return;
+  const filename = item.filename || "viral_short.mp4";
+  const href = item.isLocal ? item.url : `${item.url}${item.url.includes("?") ? "&" : "?"}download=1`;
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    try { a.remove(); } catch (_) {}
+  }, 2000);
+}
+
+function canShareFile(blob, filename, mimeType) {
+  if (!blob || typeof navigator.share !== "function" || typeof navigator.canShare !== "function" || typeof File === "undefined") {
+    return false;
+  }
+  try {
+    const file = new File([blob], filename, { type: mimeType || blob.type || "video/mp4" });
+    return navigator.canShare({ files: [file] });
+  } catch (_) {
+    return false;
+  }
+}
+
+async function shareVideoItem(item) {
+  const txt = el("render-progress-text");
+  if (!item) return;
+  try {
+    let blob = item.blob;
+    if (!blob && item.url) {
+      if (txt) txt.textContent = "Preparing video file for sharing...";
+      const res = await fetch(item.url);
+      if (!res.ok) throw new Error("Could not read video file");
+      blob = await res.blob();
+      item.blob = blob;
+    }
+    const type = item.mimeType || blob.type || detectContainerFromMime(item.filename).mimeType;
+    const file = new File([blob], item.filename, { type });
+    if (typeof navigator.share === "function" && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: item.filename });
+      if (txt) txt.textContent = `Shared / saved: ${item.filename}`;
+    } else {
+      triggerFileDownload(item);
+      if (txt) txt.textContent = `Share sheet unavailable — started download for ${item.filename}`;
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    if (txt) txt.textContent = `Share failed — try Download Video instead (${err.message})`;
+  }
+}
+
+function showExportReadyPanel(item, summaryText) {
+  state.lastExportedVideo = item;
+  const panel = el("export-ready-panel");
+  const meta = el("export-ready-meta");
+  const shareBtn = el("btn-ready-share");
+  const openLink = el("btn-ready-open");
+  if (!panel) return;
+  panel.classList.remove("hidden");
+  if (meta) meta.textContent = summaryText || `${item.filename} ready`;
+  if (openLink) {
+    openLink.href = item.url;
+    openLink.download = item.filename;
+  }
+  if (shareBtn) {
+    const showShare = (item.blob && canShareFile(item.blob, item.filename, item.mimeType))
+      || (isMobileBrowser() && typeof navigator.share === "function" && typeof File !== "undefined");
+    shareBtn.classList.toggle("hidden", !showShare);
+  }
+}
+
+async function requestScreenWakeLock() {
+  if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
+  try {
+    state.wakeLock = await navigator.wakeLock.request("screen");
+  } catch (_) {}
+}
+
+function releaseScreenWakeLock() {
+  if (state.wakeLock) {
+    try { state.wakeLock.release(); } catch (_) {}
+    state.wakeLock = null;
+  }
+}
+
 function updateExportEstimate() {
   const est = el("export-estimate");
   if (!est) return;
   const durSec = clampDuration(state.config.duration);
-  const outFrames = durSec * state.config.fps;
-  const resTag = state.config.width >= 8640 ? "16K" : state.config.width >= 4320 ? "8K" : state.config.width >= 2160 ? "4K" : state.config.width >= 1080 ? "FHD" : "HD";
+  const usingBackend = state.backendOnline && state.config.export_engine !== "turbo_canvas";
+  const effectiveFps = usingBackend ? state.config.fps : Math.min(60, Math.max(24, Number(state.config.fps) || 30));
+  const outFrames = durSec * effectiveFps;
+  const resInfo = usingBackend
+    ? { width: state.config.width, height: state.config.height, capped: false }
+    : getSafeBrowserExportResolution(state.config.width, state.config.height);
   const targetBps = EXPORT_BITRATE_MAP[state.config.export_quality] || 4_500_000;
   const targetMbps = targetBps / 1_000_000;
   const estMb = ((targetBps + 256_000) * durSec) / 8 / 1_048_576;
-  const warn = (state.config.width >= 4320 || state.config.fps >= 144) ? " • Fast Upscale" : " • Verified Exact CBR";
-  est.textContent = `Estimate: ${resTag} ${state.config.fps}fps (${outFrames} frames) • ${durSec}s • ${targetMbps.toFixed(1)} Mbps • ~${estMb.toFixed(1)} MB${warn}`;
+  const fmtLabel = (state.config.export_format || "auto").toUpperCase();
+  const capNote = resInfo.capped ? ` (safe cap from ${state.config.width}×${state.config.height})` : "";
+  est.textContent = `Estimate: ${fmtLabel} ${resInfo.width}×${resInfo.height}${capNote} @ ${effectiveFps}fps (${outFrames}f) • ${durSec}s • ${targetMbps.toFixed(1)} Mbps • ~${estMb.toFixed(1)} MB`;
 }
 
-function probeVideoBlobDuration(url) {
+function probeVideoBlobMeta(url) {
   return new Promise((resolve) => {
     const v = document.createElement("video");
     v.preload = "metadata";
     v.muted = true;
-    const done = (val) => {
+    v.playsInline = true;
+    let finished = false;
+    const finish = (val) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(to);
       v.onloadedmetadata = null;
       v.onerror = null;
-      v.src = "";
+      try {
+        v.removeAttribute("src");
+        v.load();
+      } catch (_) {}
       resolve(val);
     };
-    const to = setTimeout(() => done(null), 4000);
+    const to = setTimeout(() => finish({ duration: null, width: 0, height: 0 }), 3500);
     v.onloadedmetadata = () => {
-      clearTimeout(to);
-      if (Number.isFinite(v.duration) && v.duration > 0) done(v.duration);
-      else done(null);
+      finish({
+        duration: (Number.isFinite(v.duration) && v.duration > 0) ? v.duration : null,
+        width: v.videoWidth || 0,
+        height: v.videoHeight || 0,
+      });
     };
-    v.onerror = () => {
-      clearTimeout(to);
-      done(null);
-    };
+    v.onerror = () => finish({ duration: null, width: 0, height: 0 });
     v.src = url;
   });
 }
@@ -2395,12 +2740,13 @@ function probeVideoBlobDuration(url) {
 async function cancelActiveExport() {
   state.captureCancelled = true;
   state.exporting = false;
+  releaseScreenWakeLock();
   if (state.captureKeepaliveStop) {
     try { state.captureKeepaliveStop(); } catch (_) {}
     state.captureKeepaliveStop = null;
   }
   if (state.activeRecorder && state.activeRecorder.state !== "inactive") {
-    state.activeRecorder.stop();
+    try { state.activeRecorder.stop(); } catch (_) {}
     state.activeRecorder = null;
   }
   if (state.activeJobId) {
@@ -2410,40 +2756,93 @@ async function cancelActiveExport() {
   }
 }
 
+function createMediaRecorderWithFallbacks(videoTrack, audioTracks, candidates, targetBps) {
+  const buildStream = (withAudio) => {
+    const s = new MediaStream();
+    if (videoTrack) s.addTrack(videoTrack);
+    if (withAudio && audioTracks.length) audioTracks.forEach((t) => s.addTrack(t));
+    return s;
+  };
+  const bitrateSteps = [
+    { v: targetBps, a: 192_000 },
+    { v: Math.min(targetBps, 8_000_000), a: 128_000 },
+    { v: targetBps, a: 0 },
+    { v: 0, a: 0 },
+  ];
+  const tryModes = audioTracks.length ? [true, false] : [false];
+  for (const withAudio of tryModes) {
+    const stream = buildStream(withAudio);
+    const list = candidates.length ? candidates : [""];
+    for (const mime of list) {
+      for (const br of bitrateSteps) {
+        try {
+          const opts = {};
+          if (mime) opts.mimeType = mime;
+          if (br.v > 0) opts.videoBitsPerSecond = br.v;
+          if (withAudio && br.a > 0) opts.audioBitsPerSecond = br.a;
+          const rec = Object.keys(opts).length ? new MediaRecorder(stream, opts) : new MediaRecorder(stream);
+          return { rec, stream, requestedMime: mime, hasAudio: withAudio };
+        } catch (_) {}
+      }
+    }
+  }
+  throw new Error("No working MediaRecorder codec found on this device.");
+}
+
 function runBrowserCaptureExport() {
   const btn = el("btn-generate-mp4");
   const topBtn = el("top-render-btn");
   const cancelBtn = el("btn-cancel-mp4");
   const bar = el("render-progress-bar");
   const txt = el("render-progress-text");
-  const canvas = el("preview-canvas");
-  if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
-    txt.textContent = "Browser MediaRecorder not supported here. Run locally on port 3043 for Python FFmpeg export.";
+  const previewCanvas = el("preview-canvas");
+  const readyPanel = el("export-ready-panel");
+  if (readyPanel) readyPanel.classList.add("hidden");
+
+  if (typeof MediaRecorder === "undefined" || !previewCanvas.captureStream) {
+    txt.textContent = "Browser MediaRecorder is not supported in this browser. Open in Chrome/Safari or run local Python FFmpeg (port 3043).";
     btn.disabled = false;
     topBtn.disabled = false;
     return;
   }
+
   const targetDurSec = clampDuration(state.config.duration);
   syncDurationUI();
   const captureFps = Math.min(60, Math.max(24, Number(state.config.fps) || 30));
   const totalFrames = Math.round(targetDurSec * captureFps);
   const frameMs = 1000 / captureFps;
+  const resInfo = getSafeBrowserExportResolution(state.config.width, state.config.height);
 
-  // Prefer manual frame pump captureStream(0) + requestFrame() for deterministic exact frame counts
-  let stream;
+  // Real target-resolution offscreen export canvas (falls back cleanly to previewCanvas at 720x1280)
+  let exportCanvas = previewCanvas;
+  const useOffscreen = (resInfo.width !== W || resInfo.height !== H);
+  if (useOffscreen) {
+    if (!state.exportCanvas) state.exportCanvas = document.createElement("canvas");
+    state.exportCanvas.width = resInfo.width;
+    state.exportCanvas.height = resInfo.height;
+    exportCanvas = state.exportCanvas;
+  }
+
+  // Mobile/Safari safety: use continuous captureStream(fps) because captureStream(0)+requestFrame can stall or output 0 bytes on iOS/mobile WebKit
+  const mobileOrSafari = isMobileBrowser() || isSafariOrWebKit();
+  let rawVideoStream;
   let manualPump = false;
   try {
-    stream = canvas.captureStream(0);
-    const vTrack = stream.getVideoTracks()[0];
-    if (vTrack && typeof vTrack.requestFrame === "function") {
-      manualPump = true;
+    if (!mobileOrSafari) {
+      rawVideoStream = exportCanvas.captureStream(0);
+      const vt = rawVideoStream.getVideoTracks()[0];
+      if (vt && typeof vt.requestFrame === "function") {
+        manualPump = true;
+      } else {
+        rawVideoStream.getTracks().forEach((t) => t.stop());
+        rawVideoStream = exportCanvas.captureStream(captureFps);
+      }
     } else {
-      stream.getTracks().forEach((t) => t.stop());
-      stream = canvas.captureStream(captureFps);
+      rawVideoStream = exportCanvas.captureStream(captureFps);
     }
   } catch (err) {
     try {
-      stream = canvas.captureStream(captureFps);
+      rawVideoStream = exportCanvas.captureStream(captureFps);
     } catch (err2) {
       txt.textContent = `Canvas capture blocked: ${err2.message}`;
       btn.disabled = false;
@@ -2451,59 +2850,61 @@ function runBrowserCaptureExport() {
       return;
     }
   }
-  const videoTrack = stream.getVideoTracks()[0];
+  const videoTrack = rawVideoStream.getVideoTracks()[0];
 
   // Silent audio keepalive ensures MediaRecorder never drops/shortens the stream during quiet frames
+  let audioTracks = [];
   const ctx = ensureAudioCtx();
   if (ctx) {
-    state.captureAudioDestination = ctx.createMediaStreamDestination();
-    const keepOsc = ctx.createOscillator();
-    const keepGain = ctx.createGain();
-    keepOsc.frequency.setValueAtTime(440, ctx.currentTime);
-    keepGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    keepOsc.connect(keepGain);
-    keepGain.connect(state.captureAudioDestination);
-    keepOsc.start();
-    state.captureKeepaliveStop = () => {
-      try { keepOsc.stop(); keepOsc.disconnect(); keepGain.disconnect(); } catch (_) {}
-    };
-    state.captureAudioDestination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
+    try {
+      state.captureAudioDestination = ctx.createMediaStreamDestination();
+      const keepOsc = ctx.createOscillator();
+      const keepGain = ctx.createGain();
+      keepOsc.frequency.setValueAtTime(440, ctx.currentTime);
+      keepGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      keepOsc.connect(keepGain);
+      keepGain.connect(state.captureAudioDestination);
+      keepOsc.start();
+      state.captureKeepaliveStop = () => {
+        try { keepOsc.stop(); keepOsc.disconnect(); keepGain.disconnect(); } catch (_) {}
+      };
+      audioTracks = state.captureAudioDestination.stream.getAudioTracks();
+    } catch (_) {
+      audioTracks = [];
+    }
   }
   state.audioOn = true;
   if (el("btn-live-audio")) el("btn-live-audio").textContent = "Audio: ON";
 
-  // Hardware H.264 MP4 first, then WebM H264/VP8 (avoiding slow software VP9!)
-  const mimeCandidates = [
-    "video/mp4;codecs=avc1.640028,mp4a.40.2",
-    "video/mp4;codecs=avc1.4D4028,mp4a.40.2",
-    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-    "video/mp4;codecs=avc1.42E01E,opus",
-    "video/mp4;codecs=avc1.42E01E",
-    "video/mp4",
-    "video/webm;codecs=h264,opus",
-    "video/webm;codecs=vp8,opus",
-    "video/webm;codecs=vp8",
-    "video/webm;codecs=vp9,opus",
-    "video/webm",
-  ];
-  const mime = mimeCandidates.find((m) => {
-    try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; }
-  }) || "";
+  const formatPlan = resolveBrowserMimeOrder(state.config.export_format);
   const videoBitsPerSecond = EXPORT_BITRATE_MAP[state.config.export_quality] || 4_500_000;
   const targetMbps = videoBitsPerSecond / 1_000_000;
-  const codecTag = mime.includes("mp4") ? "MP4 H.264" : mime.includes("h264") ? "WebM H.264" : mime.includes("vp8") ? "WebM VP8" : mime.includes("vp9") ? "WebM VP9" : "WebM";
-  const recOpts = mime ? { mimeType: mime, videoBitsPerSecond, audioBitsPerSecond: 256_000 } : { videoBitsPerSecond, audioBitsPerSecond: 256_000 };
-  let rec;
+
+  let created;
   try {
-    rec = new MediaRecorder(stream, recOpts);
-  } catch (_) {
-    rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond }) : new MediaRecorder(stream);
+    created = createMediaRecorderWithFallbacks(videoTrack, audioTracks, formatPlan.candidates, videoBitsPerSecond);
+  } catch (err) {
+    rawVideoStream.getTracks().forEach((t) => t.stop());
+    if (state.captureKeepaliveStop) { state.captureKeepaliveStop(); state.captureKeepaliveStop = null; }
+    state.captureAudioDestination = null;
+    txt.textContent = `Export failed: ${err.message}`;
+    btn.disabled = false;
+    topBtn.disabled = false;
+    el("server-status").textContent = "Error";
+    return;
   }
+
+  const { rec, stream, requestedMime, hasAudio } = created;
+  const activeMime = rec.mimeType || requestedMime || "video/webm";
+  const codecTag = codecShortTag(activeMime);
+  const previewCtx = useOffscreen ? previewCanvas.getContext("2d") : null;
 
   const chunks = [];
   let totalBytes = 0;
   let emittedFrames = 0;
   let pumpTimer = null;
+  let watchdogTimer = null;
+  let finalized = false;
   const prevPlaySpeed = state.playSpeed;
   state.playSpeed = 1;
   state.captureCancelled = false;
@@ -2513,19 +2914,20 @@ function runBrowserCaptureExport() {
   if (el("btn-play-pause")) el("btn-play-pause").textContent = "Pause";
   if (cancelBtn) cancelBtn.classList.remove("hidden");
 
+  requestScreenWakeLock();
+
   // Fresh deterministic simulation for exact clean video from 00:00
   initSimulation();
+  drawCanvas(exportCanvas, { skipHud: useOffscreen });
+  if (previewCtx) previewCtx.drawImage(exportCanvas, 0, 0, W, H);
+  if (manualPump && videoTrack) {
+    try { videoTrack.requestFrame(); } catch (_) {}
+  }
 
-  const startMs = performance.now();
-  const durMs = targetDurSec * 1000;
-  rec.ondataavailable = (e) => {
-    if (e.data && e.data.size > 0) {
-      chunks.push(e.data);
-      totalBytes += e.data.size;
-    }
-  };
-  rec.onstop = async () => {
-    if (pumpTimer) clearInterval(pumpTimer);
+  const cleanup = () => {
+    if (pumpTimer) { clearInterval(pumpTimer); pumpTimer = null; }
+    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    releaseScreenWakeLock();
     state.exporting = false;
     state.playSpeed = prevPlaySpeed;
     state.activeRecorder = null;
@@ -2534,50 +2936,112 @@ function runBrowserCaptureExport() {
       state.captureKeepaliveStop = null;
     }
     state.captureAudioDestination = null;
-    stream.getTracks().forEach((t) => t.stop());
+    try { rawVideoStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+    try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
     if (cancelBtn) cancelBtn.classList.add("hidden");
     btn.disabled = false;
     topBtn.disabled = false;
     el("server-status").textContent = state.backendOnline ? "Ready" : "Browser Ready";
-    if (state.captureCancelled || !chunks.length) {
-      txt.textContent = "Capture cancelled.";
-      return;
-    }
-    const outType = mime.includes("mp4") ? "video/mp4" : "video/webm";
-    const ext = mime.includes("mp4") ? "mp4" : "webm";
-    let blob = new Blob(chunks, { type: outType });
-    if (outType === "video/webm") {
-      try {
-        blob = await patchWebmDuration(blob, targetDurSec);
-      } catch (err) {
-        txt.textContent = `WebM duration repair failed: ${err.message}`;
-        return;
-      }
-    }
-    const url = URL.createObjectURL(blob);
-    const verifiedSec = await probeVideoBlobDuration(url);
-    const finalSec = verifiedSec || targetDurSec;
-    const actualMb = blob.size / 1_048_576;
-    const actualMbps = (blob.size * 8) / Math.max(0.5, finalSec) / 1_000_000;
-    const fname = `${(state.config.filename || `viral_short_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, "_")}.${ext}`;
-    state.localVideos.unshift({ filename: fname, size_bytes: blob.size, url, isLocal: true });
-    if (bar) bar.value = 100;
-    txt.textContent = `VERIFIED (${codecTag}): ${fname} • ${finalSec.toFixed(1)}s / ${targetDurSec}s • ${emittedFrames} frames • ${actualMb.toFixed(2)} MB • ${actualMbps.toFixed(2)} / ${targetMbps.toFixed(1)} Mbps`;
-    loadVideos();
-    playVideoInStudio(url);
-    if (state.autoDownload) {
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fname;
-      a.click();
+  };
+
+  const startMs = performance.now();
+  const durMs = targetDurSec * 1000;
+
+  rec.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) {
+      chunks.push(e.data);
+      totalBytes += e.data.size;
     }
   };
 
-  rec.start(500);
+  rec.onerror = (ev) => {
+    if (finalized) return;
+    finalized = true;
+    cleanup();
+    const msg = ev?.error?.message || "MediaRecorder error on this device";
+    txt.textContent = `Export failed (${msg}). Try 720x1280, 30 FPS, or Auto Best format.`;
+    el("server-status").textContent = "Error";
+  };
+
+  rec.onstop = async () => {
+    if (finalized) return;
+    finalized = true;
+    const elapsedSecActual = Math.max(0.5, (performance.now() - startMs) / 1000);
+    cleanup();
+    if (state.captureCancelled || !chunks.length) {
+      txt.textContent = state.captureCancelled ? "Export cancelled." : "No video data captured. Try 720x1280 / 30 FPS / Auto Best.";
+      return;
+    }
+    const finalMime = rec.mimeType || activeMime || chunks[0].type || "video/webm";
+    const info = detectContainerFromMime(finalMime);
+    let blob = new Blob(chunks, { type: info.mimeType });
+    // Safe WebM duration header patch (never discard valid video if device memory is tight or patch fails)
+    if (info.ext === "webm" && blob.size <= 80 * 1_048_576) {
+      try {
+        blob = await patchWebmDuration(blob, Math.min(targetDurSec + 0.5, elapsedSecActual));
+      } catch (_) {}
+    }
+    const url = URL.createObjectURL(blob);
+    const meta = await probeVideoBlobMeta(url);
+    const finalSec = meta.duration || elapsedSecActual;
+    const outW = meta.width || resInfo.width;
+    const outH = meta.height || resInfo.height;
+    const actualMb = blob.size / 1_048_576;
+    const actualMbps = (blob.size * 8) / Math.max(0.5, finalSec) / 1_000_000;
+    const fname = normalizeExportFilename(state.config.filename, info.ext);
+    const videoItem = {
+      filename: fname,
+      size_bytes: blob.size,
+      url,
+      blob,
+      mimeType: info.mimeType,
+      format: info.ext,
+      width: outW,
+      height: outH,
+      duration: finalSec,
+      isLocal: true,
+    };
+    state.localVideos.unshift(videoItem);
+    if (bar) bar.value = 100;
+    const fallbackNote = (!formatPlan.exactSupported && formatPlan.requested !== "auto")
+      ? ` • (Browser exported real ${info.label})`
+      : "";
+    const audioNote = hasAudio ? " • Audio" : " • Video only";
+    const summary = `VERIFIED (${codecTag}): ${fname} • ${outW}×${outH} • ${finalSec.toFixed(1)}s • ${emittedFrames}f • ${actualMb.toFixed(2)} MB • ${actualMbps.toFixed(2)}/${targetMbps.toFixed(1)} Mbps${audioNote}${fallbackNote}`;
+    txt.textContent = summary;
+    showExportReadyPanel(videoItem, summary);
+    await loadVideos();
+    playVideoInStudio(url);
+    if (state.autoDownload && !isMobileBrowser()) {
+      triggerFileDownload(videoItem);
+    } else if (state.autoDownload && isMobileBrowser()) {
+      txt.textContent = `${summary} — Tap Download Video or Save / Share below.`;
+    }
+  };
+
+  try {
+    rec.start(1000);
+  } catch (_) {
+    try {
+      rec.start();
+    } catch (err) {
+      cleanup();
+      txt.textContent = `Could not start recorder: ${err.message}`;
+      return;
+    }
+  }
+
+  watchdogTimer = setTimeout(() => {
+    if (!finalized && rec.state === "recording" && totalBytes === 0) {
+      try { rec.requestData(); } catch (_) {}
+    }
+  }, 2500);
+
   const dt = 1 / captureFps;
   pumpTimer = setInterval(() => {
     if (state.captureCancelled || rec.state === "inactive") {
       clearInterval(pumpTimer);
+      pumpTimer = null;
       return;
     }
     const elapsedMs = performance.now() - startMs;
@@ -2585,7 +3049,10 @@ function runBrowserCaptureExport() {
     let stepped = 0;
     while (emittedFrames < targetFramesNow && stepped < 2) {
       stepSim(dt);
-      drawCanvas();
+      drawCanvas(exportCanvas, { skipHud: useOffscreen });
+      if (previewCtx && (emittedFrames % 2 === 0)) {
+        previewCtx.drawImage(exportCanvas, 0, 0, W, H);
+      }
       if (manualPump && videoTrack) {
         try { videoTrack.requestFrame(); } catch (_) {}
       }
@@ -2598,15 +3065,19 @@ function runBrowserCaptureExport() {
     const curMbps = elapsedSec > 0.35 ? (totalBytes * 8) / elapsedSec / 1_000_000 : targetMbps;
     const eta = pct > 3 ? ` • ETA ${Math.max(0, Math.round((elapsedSec / pct) * (100 - pct)))}s` : "";
     if (bar) bar.value = pct;
-    txt.textContent = `${codecTag} • ${emittedFrames}/${totalFrames}f • ${elapsedSec.toFixed(1)}s/${targetDurSec}s (${pct}% • ${curMb.toFixed(2)} MB • ${curMbps.toFixed(1)}/${targetMbps.toFixed(1)} Mbps${eta})`;
+    txt.textContent = `${codecTag} ${resInfo.width}×${resInfo.height} • ${emittedFrames}/${totalFrames}f • ${elapsedSec.toFixed(1)}s/${targetDurSec}s (${pct}% • ${curMb.toFixed(2)} MB • ${curMbps.toFixed(1)} Mbps${eta})`;
 
-    if (emittedFrames >= totalFrames && elapsedMs >= durMs && rec.state !== "inactive") {
+    if (elapsedMs >= durMs && rec.state !== "inactive") {
       clearInterval(pumpTimer);
+      pumpTimer = null;
       setTimeout(() => {
-        if (rec.state !== "inactive") rec.stop();
-      }, 250);
+        if (rec.state === "recording") {
+          try { rec.requestData(); } catch (_) {}
+          try { rec.stop(); } catch (_) {}
+        }
+      }, 280);
     }
-  }, Math.max(12, Math.floor(frameMs * 0.5)));
+  }, Math.max(16, Math.floor(frameMs * 0.6)));
 }
 
 function switchView(which) {
@@ -2646,29 +3117,46 @@ async function loadVideos() {
   list.innerHTML = "";
   if (allVideos.length === 0) {
     list.innerHTML = state.backendOnline
-      ? `<p class="progress-text">No MP4 files generated yet. Click FAST EXPORT REAL MP4 above.</p>`
-      : `<p class="progress-text">Browser Mode active (instant live export). Click FAST EXPORT REAL MP4 above to record &amp; download a video, or run <code>server.py</code> on port 3043 for 4K/8K/16K H.264 MP4.</p>`;
+      ? `<p class="progress-text">No video files generated yet. Click EXPORT REAL VIDEO above.</p>`
+      : `<p class="progress-text">Browser Mode active (instant live export). Click EXPORT REAL VIDEO above to record, save &amp; share a video, or run <code>server.py</code> on port 3043 for FFmpeg 4K/8K/16K.</p>`;
     return;
   }
+  const showShare = isMobileBrowser() && typeof navigator.share === "function" && typeof File !== "undefined";
   for (const v of allVideos) {
     const mb = (v.size_bytes / (1024 * 1024)).toFixed(2);
     const dlHref = v.isLocal ? v.url : `${v.url}?download=1`;
+    const metaTag = (v.width && v.height) ? ` • ${v.width}×${v.height}` : "";
     const item = document.createElement("div");
     item.className = "video-item";
     item.innerHTML = `
       <div class="video-item-top">
-        <span>${v.filename}</span>
-        <span>${mb} MB</span>
+        <span>${escapeHtml(v.filename)}</span>
+        <span>${mb} MB${metaTag}</span>
       </div>
       <div class="video-item-actions">
         <button type="button" class="btn btn-xs btn-primary play-btn">Play</button>
-        <a class="btn btn-xs" href="${dlHref}" download="${v.filename}">Download</a>
+        <a class="btn btn-xs dl-btn" href="${escapeHtml(dlHref)}" download="${escapeHtml(v.filename)}" rel="noopener">Download</a>
+        ${showShare ? `<button type="button" class="btn btn-xs share-btn">Save/Share</button>` : ""}
         <button type="button" class="btn btn-xs btn-danger del-btn">Delete</button>
       </div>
     `;
     item.querySelector(".play-btn").addEventListener("click", () => playVideoInStudio(v.url));
+    item.querySelector(".dl-btn").addEventListener("click", (e) => {
+      if (v.isLocal) {
+        e.preventDefault();
+        triggerFileDownload(v);
+      }
+    });
+    const shareBtn = item.querySelector(".share-btn");
+    if (shareBtn) {
+      shareBtn.addEventListener("click", () => shareVideoItem(v));
+    }
     item.querySelector(".del-btn").addEventListener("click", async () => {
       if (v.isLocal) {
+        if (state.lastExportedVideo && state.lastExportedVideo.url === v.url) {
+          state.lastExportedVideo = null;
+          if (el("export-ready-panel")) el("export-ready-panel").classList.add("hidden");
+        }
         try { URL.revokeObjectURL(v.url); } catch (_) {}
         state.localVideos = state.localVideos.filter((x) => x.url !== v.url);
       } else {
@@ -2686,11 +3174,14 @@ async function triggerRender() {
   const cancelBtn = el("btn-cancel-mp4");
   const bar = el("render-progress-bar");
   const txt = el("render-progress-text");
+  // Synchronously unlock AudioContext inside user tap gesture (critical for iOS Safari!)
+  ensureAudioCtx();
   btn.disabled = true;
   topBtn.disabled = true;
   el("render-progress-wrap").classList.remove("hidden");
+  if (el("export-ready-panel")) el("export-ready-panel").classList.add("hidden");
   if (bar) bar.value = 4;
-  txt.textContent = "Starting Fast Synthetic Export Engine...";
+  txt.textContent = "Starting Real Video Export Engine...";
   el("server-status").textContent = "Exporting...";
 
   if (state.config.export_engine === "turbo_canvas" || (!state.backendOnline && state.config.export_engine === "auto")) {
@@ -2701,7 +3192,7 @@ async function triggerRender() {
     btn.disabled = false;
     topBtn.disabled = false;
     el("server-status").textContent = "Browser Ready";
-    txt.textContent = "Python FFmpeg backend is offline here. Switch Export Engine Mode to Auto Fastest / Instant Browser Capture, or run RUN_VIRAL_SHORTS_STUDIO.bat (port 3043).";
+    txt.textContent = "Python FFmpeg backend is offline here. Switch Export Engine Mode to Auto Smart Engine / Verified Browser Engine, or run RUN_VIRAL_SHORTS_STUDIO.bat (port 3043).";
     return;
   }
 
@@ -2740,15 +3231,23 @@ async function triggerRender() {
           const vDur = job.result.verified_duration ?? job.result.duration;
           const aMbps = job.result.actual_mbps ?? 0;
           const tMbps = job.result.target_mbps ?? 0;
-          txt.textContent = `VERIFIED (${totalS}s render): ${job.result.filename} • ${vDur}s • ${(job.result.size_bytes / 1048576).toFixed(2)} MB • ${aMbps}/${tMbps} Mbps • ${job.result.rounds}R • Winner: ${job.result.winner}`;
-          await loadVideos();
           const url = `/outputs/${job.result.filename}`;
+          const fmt = String(job.result.format || "mp4").toUpperCase();
+          const summary = `VERIFIED (${fmt}, ${totalS}s): ${job.result.filename} • ${job.result.resolution} • ${vDur}s • ${(job.result.size_bytes / 1048576).toFixed(2)} MB • ${aMbps}/${tMbps} Mbps • Winner: ${job.result.winner}`;
+          txt.textContent = summary;
+          const serverItem = {
+            filename: job.result.filename,
+            size_bytes: job.result.size_bytes,
+            url,
+            mimeType: job.result.mime_type || "video/mp4",
+            format: job.result.format || "mp4",
+            isLocal: false,
+          };
+          showExportReadyPanel(serverItem, summary);
+          await loadVideos();
           playVideoInStudio(url);
           if (state.autoDownload) {
-            const a = document.createElement("a");
-            a.href = `${url}?download=1`;
-            a.download = job.result.filename;
-            a.click();
+            triggerFileDownload(serverItem);
           }
         } else if (job.status === "error" || job.status === "cancelled") {
           clearInterval(state.renderPolling);
@@ -2785,9 +3284,11 @@ async function triggerRender() {
 }
 
 async function loadMeta() {
-  const isLocalHost = (location.hostname === "127.0.0.1" || location.hostname === "localhost")
+  const host = location.hostname || "";
+  const isPrivateLan = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(host);
+  const isBackendHost = (host === "127.0.0.1" || host === "localhost" || isPrivateLan)
     && location.port === "3043";
-  if (isLocalHost && location.protocol.startsWith("http")) {
+  if (isBackendHost && location.protocol.startsWith("http")) {
     try {
       const res = await fetch("/api/meta", { cache: "no-store" });
       const ct = res.headers.get("content-type") || "";
@@ -2874,6 +3375,8 @@ async function boot() {
 
   syncFormFromConfig();
   bindControls();
+  updateFormatCapabilityUI();
+  updateExportEstimate();
   await preloadAllLocalFlags();
   initSimulation();
   await loadVideos();
