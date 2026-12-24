@@ -42,12 +42,14 @@ function $(id) {
   return document.getElementById(id);
 }
 
+const LF_FLAG_VER = "real248";
+
 function flagUrl(code) {
-  return `/assets/flags/${String(code).toLowerCase()}.png`;
+  return `/assets/flags/${String(code).toLowerCase()}.png?v=${LF_FLAG_VER}`;
 }
 
 function flagAltUrl(code) {
-  return `/CountryFlagsBattleShorts/assets/flags/${String(code).toLowerCase()}.png`;
+  return `/CountryFlagsBattleShorts/assets/flags/${String(code).toLowerCase()}.png?v=${LF_FLAG_VER}`;
 }
 
 function getCountry(code) {

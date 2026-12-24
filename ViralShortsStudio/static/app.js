@@ -76,7 +76,7 @@ const state = {
     damage_mult: 1.0,
     shrinking_zone: false,
     powerups: true,
-    cartoon_eyes: true,
+    cartoon_eyes: false,
     trails: true,
     particles: true,
     screen_shake: true,
@@ -485,12 +485,14 @@ async function patchWebmDuration(blob, durationSeconds) {
   return new Blob([patched], { type: blob.type });
 }
 
+const FLAG_ASSET_VER = "real248";
+
 function getFlagUrl(code) {
-  return `/assets/flags/${String(code).toLowerCase()}.png`;
+  return `/assets/flags/${String(code).toLowerCase()}.png?v=${FLAG_ASSET_VER}`;
 }
 
 function getLocalFlagAltUrl(code) {
-  return `/CountryFlagsBattleShorts/assets/flags/${String(code).toLowerCase()}.png`;
+  return `/CountryFlagsBattleShorts/assets/flags/${String(code).toLowerCase()}.png?v=${FLAG_ASSET_VER}`;
 }
 
 function loadFlagImage(code) {
@@ -2255,10 +2257,17 @@ function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
     }
     ctx.restore();
 
-    ctx.strokeStyle = f.isBoss ? "#ffd03c" : f.flash > 0.15 ? "#ffffff" : "#0e0e18";
-    ctx.lineWidth = f.isBoss ? 6 : 4;
+    // Crisp double-ring real-flag border (white inner rim + colored/neon outer rim)
+    ctx.strokeStyle = f.flash > 0.15 ? "#ffffff" : "rgba(255, 255, 255, 0.92)";
+    ctx.lineWidth = Math.max(2, f.radius * 0.065);
     ctx.beginPath();
-    ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+    ctx.arc(f.x, f.y, f.radius - 1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = f.isBoss ? "#ffd03c" : f.flash > 0.15 ? th.accent : f.color;
+    ctx.lineWidth = f.isBoss ? 5 : 3;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.radius + 1.5, 0, Math.PI * 2);
     ctx.stroke();
 
     if (cfg.cartoon_eyes) {
@@ -2332,15 +2341,27 @@ function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
       ctx.stroke();
     }
 
-    const compact = alive.length > 16;
-    ctx.font = compact ? "800 12px system-ui, sans-serif" : "800 19px system-ui, sans-serif";
-    ctx.lineWidth = compact ? 2.5 : 4;
-    ctx.strokeStyle = "#000000";
-    const ly = Math.min(ARENA_B - (compact ? 12 : 20), f.y + f.radius + (compact ? 10 : 18));
-    const lbl = compact ? f.code : (f.wins > 0 ? `${f.name.toUpperCase()} (${f.wins}W)` : f.name.toUpperCase());
-    ctx.strokeText(lbl, f.x, ly);
+    const compact = alive.length > 16 || cfg.mode === "gauntlet_race";
+    const maxLblW = Math.max(54, f.radius * (compact ? 2.0 : 2.35));
+    const lblFontSz = compact ? 13 : 16;
+    ctx.font = `900 ${lblFontSz}px system-ui, sans-serif`;
+    const ly = Math.min(ARENA_B - 14, f.y + f.radius + (compact ? 14 : 18));
+    const rawName = String(f.name || f.code).toUpperCase();
+    const shortName = rawName.length > 11 ? rawName.slice(0, 10) + "." : rawName;
+    const lbl = compact ? f.code : (f.wins > 0 ? `${shortName} ${f.wins}W` : shortName);
+    const pillPadX = compact ? 6 : 8;
+    const measuredW = Math.min(maxLblW, ctx.measureText(lbl).width);
+    const pillW = measuredW + pillPadX * 2;
+    const pillH = lblFontSz + 6;
+    ctx.fillStyle = "rgba(7, 10, 20, 0.86)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(f.x - pillW * 0.5, ly - pillH * 0.5, pillW, pillH);
+    ctx.strokeRect(f.x - pillW * 0.5, ly - pillH * 0.5, pillW, pillH);
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(lbl, f.x, ly);
+    ctx.textBaseline = "middle";
+    ctx.fillText(lbl, f.x, ly + 0.5, maxLblW);
+    ctx.textBaseline = "alphabetic";
 
     if (cfg.mode !== "gauntlet_race") {
       const bw = compact ? Math.max(26, Math.min(124, f.radius * 1.75)) : 124;
