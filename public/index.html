@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Viral Shorts Studio — 103 Flags, 40 Themes & Infinity Loop</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2338bdf8'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='32' fill='%23090b12'>VS</text></svg>">
-  <link rel="stylesheet" href="/styles.css?v=11">
+  <link rel="stylesheet" href="/styles.css?v=12">
 </head>
 <body>
   <header class="topbar">
@@ -13,7 +13,7 @@
       <span class="brand-badge" aria-hidden="true">VS</span>
       <div>
         <h1>Viral Shorts Studio</h1>
-        <p class="brand-sub">40 Arena Themes • 3D Spheres &amp; Lightning • Real H.264 MP4</p>
+        <p class="brand-sub">12 Real Modes • 11 Animated Backgrounds • 40 Themes • 103 Flags</p>
       </div>
     </div>
 
@@ -30,7 +30,7 @@
     <aside class="panel panel-left" aria-label="Creation and physics controls">
       <section class="card">
         <div class="card-head">
-          <h2>1. Viral Format Mode</h2>
+          <h2>1. Real Battle Mode (12 Real)</h2>
         </div>
         <div class="mode-grid" id="mode-grid"></div>
       </section>
@@ -142,6 +142,10 @@
           <h2>6. Arena &amp; Infinity FX</h2>
           <button type="button" class="btn btn-xs" id="btn-random-theme">Random Color</button>
         </div>
+        <label class="field">
+          <span>Mind-Bending Background</span>
+          <select id="ctrl-background_style"></select>
+        </label>
         <label class="field">
           <span>Arena Theme (40 Themes)</span>
           <select id="ctrl-theme"></select>
@@ -265,14 +269,14 @@
 
       <section class="card export-card">
         <div class="card-head">
-          <h2>8. Fast Synthetic Export Engine</h2>
+          <h2>8. All-in-One Smart Export Engine</h2>
         </div>
         <label class="field">
           <span>Export Engine Mode</span>
           <select id="ctrl-export_engine">
-            <option value="auto" selected>Auto Fastest (Python FFmpeg / Browser Fallback)</option>
-            <option value="backend_ffmpeg">Python Fast Engine (H.264 + AAC MP4)</option>
-            <option value="turbo_canvas">Instant Browser Capture (Live Canvas WebM)</option>
+            <option value="auto" selected>Auto Smart Engine (FFmpeg / Verified Browser)</option>
+            <option value="backend_ffmpeg">Python FFmpeg Power Engine (Exact H.264 MP4)</option>
+            <option value="turbo_canvas">Verified Browser Engine (Exact Frame-Locked)</option>
           </select>
         </label>
         <div class="export-grid">
@@ -311,9 +315,22 @@
           </select>
         </label>
         <label class="slider-row">
-          <span>Video Duration <strong id="val-duration">45s</strong></span>
-          <input type="range" id="ctrl-duration" min="15" max="180" step="5" value="45">
+          <span>Video Duration <strong id="val-duration">45s</strong> (Min 15s • Max 300s)</span>
+          <input type="range" id="ctrl-duration" min="15" max="300" step="1" value="45">
         </label>
+        <div class="duration-controls">
+          <input type="number" id="ctrl-duration-num" min="15" max="300" step="1" value="45" aria-label="Exact duration in seconds">
+          <div class="dur-pills" role="group" aria-label="Quick durations">
+            <button type="button" class="btn btn-xs dur-pill" data-dur="15">15s</button>
+            <button type="button" class="btn btn-xs dur-pill" data-dur="30">30s</button>
+            <button type="button" class="btn btn-xs dur-pill active" data-dur="45">45s</button>
+            <button type="button" class="btn btn-xs dur-pill" data-dur="60">60s</button>
+            <button type="button" class="btn btn-xs dur-pill" data-dur="90">90s</button>
+            <button type="button" class="btn btn-xs dur-pill" data-dur="120">120s</button>
+            <button type="button" class="btn btn-xs dur-pill" data-dur="180">180s</button>
+            <button type="button" class="btn btn-xs dur-pill" data-dur="300">300s</button>
+          </div>
+        </div>
         <p class="progress-text" id="export-estimate">Safe Estimate: 1350 frames</p>
         <label class="field">
           <span>Output Filename (.mp4)</span>
@@ -348,6 +365,6 @@
     </aside>
   </main>
 
-  <script src="/app.js?v=11"></script>
+  <script src="/app.js?v=12"></script>
 </body>
 </html>

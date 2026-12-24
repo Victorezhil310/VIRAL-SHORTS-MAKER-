@@ -14,10 +14,13 @@ PUBLIC = ROOT / "public"
 class StaticDeploymentTests(unittest.TestCase):
     def test_vercel_output_paths_are_served_from_public_root(self) -> None:
         html = (PUBLIC / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="/styles.css?v=11"', html)
-        self.assertIn('src="/app.js?v=11"', html)
+        self.assertIn('href="/styles.css?v=12"', html)
+        self.assertIn('src="/app.js?v=12"', html)
         self.assertNotIn("/static/styles.css", html)
         self.assertNotIn("/static/app.js", html)
+        self.assertIn('id="ctrl-background_style"', html)
+        self.assertIn('id="ctrl-duration-num"', html)
+        self.assertIn('min="15" max="300"', html)
 
         config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
         self.assertEqual(config["outputDirectory"], "public")
@@ -39,6 +42,18 @@ class StaticDeploymentTests(unittest.TestCase):
         self.assertEqual(len(meta["themes"]), 40)
         self.assertEqual(meta["themes"][0]["id"], "cyber_neon")
         self.assertEqual(meta["themes"][-1]["id"], "shadow_knight")
+
+    def test_only_real_modes_and_backgrounds_exist(self) -> None:
+        meta = json.loads((PUBLIC / "meta.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(meta["modes"]), 12)
+        mode_ids = [m["id"] for m in meta["modes"]]
+        self.assertTrue(all(not mid.startswith("viral_") for mid in mode_ids))
+        for required in ("meteor_storm", "gravity_flip", "lightning_arena", "laser_siege"):
+            self.assertIn(required, mode_ids)
+        bg_ids = [b["id"] for b in meta["backgrounds"]]
+        self.assertEqual(len(bg_ids), 11)
+        self.assertIn("auto_cycle", bg_ids)
+        self.assertIn("country_flags_wall", bg_ids)
 
     def test_frontend_javascript_syntax_is_valid(self) -> None:
         node = shutil.which("node")

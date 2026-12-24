@@ -73,87 +73,29 @@ MODES = {
     "grow_eat": "Grow & Eat Snowball",
     "pinball_chaos": "Pinball Bumper Chaos",
     "gravity_vortex": "Black Hole Vortex",
+    "meteor_storm": "Meteor Storm",
+    "gravity_flip": "Gravity Flip Chaos",
+    "lightning_arena": "Lightning Strike Arena",
+    "laser_siege": "Laser Turret Siege",
 }
 
-VIRAL_FORMATS = {
-    "viral_shock_5s": "01. 5-Second Shock",
-    "viral_shock_10s": "02. 10-Second Shock",
-    "viral_reveal": "03. Fast Reveal",
-    "viral_reveal_slow": "04. Slow-Burn Reveal",
-    "viral_faceoff": "05. Face-Off Duel",
-    "viral_round_robin": "06. Round-Robin Battle",
-    "viral_elimination": "07. Elimination Rush",
-    "viral_sudden_death": "08. Sudden Death",
-    "viral_final_boss": "09. Final Boss",
-    "viral_champion_run": "10. Champion Run",
-    "viral_hype_intro": "11. Hype Intro",
-    "viral_hype_drop": "12. Hype Drop",
-    "viral_combo": "13. Combo Attack",
-    "viral_counter": "14. Counter Attack",
-    "viral_comeback": "15. Comeback Story",
-    "viral_upset": "16. Giant Upset",
-    "viral_rivalry": "17. Rivalry Clash",
-    "viral_underdog": "18. Underdog Win",
-    "viral_tournament": "19. Tournament Bracket",
-    "viral_world_cup": "20. World Cup Battle",
-    "viral_continent": "21. Continent Clash",
-    "viral_country_vs_world": "22. Country vs World",
-    "viral_flag_royale": "23. Flag Royale",
-    "viral_flag_rush": "24. Flag Rush",
-    "viral_flag_fusion": "25. Flag Fusion",
-    "viral_flag_storm": "26. Flag Storm",
-    "viral_neon_arena": "27. Neon Arena",
-    "viral_cyber_arena": "28. Cyber Arena",
-    "viral_lava_arena": "29. Lava Arena",
-    "viral_ice_arena": "30. Ice Arena",
-    "viral_cosmic_arena": "31. Cosmic Arena",
-    "viral_shadow_arena": "32. Shadow Arena",
-    "viral_gold_arena": "33. Gold Arena",
-    "viral_matrix_arena": "34. Matrix Arena",
-    "viral_powerup": "35. Power-Up Frenzy",
-    "viral_shrink_zone": "36. Shrinking Zone",
-    "viral_black_hole": "37. Black Hole Vortex",
-    "viral_gravity_flip": "38. Gravity Flip",
-    "viral_meteor_rain": "39. Meteor Rain",
-    "viral_lightning": "40. Lightning Strike",
-    "viral_blade_clash": "41. Blade Clash",
-    "viral_blade_storm": "42. Blade Storm",
-    "viral_gauntlet": "43. Gauntlet Escape",
-    "viral_maze_race": "44. Maze Race",
-    "viral_boss_raid": "45. Titan Boss Raid",
-    "viral_snowball": "46. Grow & Eat",
-    "viral_pinball": "47. Pinball Chaos",
-    "viral_bumper_rush": "48. Bumper Rush",
-    "viral_speed_run": "49. Speed Run",
-    "viral_hyper_speed": "50. Hyper Speed",
-    "viral_slow_motion": "51. Slow-Motion Impact",
-    "viral_mega_hit": "52. Mega Hit",
-    "viral_ko": "53. KO Montage",
-    "viral_last_flag": "54. Last Flag Standing",
-    "viral_champion": "55. Champion Ceremony",
-    "viral_loop": "56. Infinity Loop",
-    "viral_loop_upgrade": "57. Infinity Upgrade",
-    "viral_level_rush": "58. Level Rush",
-    "viral_level_50": "59. Level 50 Challenge",
-    "viral_viral_mix": "60. Viral Mix",
+MODE_ALIASES: dict[str, str] = {}
+
+BACKGROUNDS = {
+    "auto_cycle": "Auto Morph (Every Round)",
+    "country_flags_wall": "All 103 Flags Mosaic Loop",
+    "hypno_spiral": "Hypnotic Vortex Spiral",
+    "warp_tunnel": "3D Starfield Warp Tunnel",
+    "plasma_waves": "Aurora Plasma Waves",
+    "hex_matrix": "Cyber Hex Honeycomb",
+    "prism_kaleido": "Prism Kaleidoscope Rays",
+    "radar_pulse": "Tactical Energy Radar",
+    "lava_fissures": "Molten Magma Rings",
+    "cyber_circuit": "Animated Cyber Circuit",
+    "classic_grid": "Neon Arena Grid",
 }
 
-MODE_ALIASES = {
-    **{key: "arena_battle" for key in VIRAL_FORMATS},
-    "viral_blade_clash": "blade_duel",
-    "viral_blade_storm": "blade_duel",
-    "viral_gauntlet": "gauntlet_race",
-    "viral_maze_race": "gauntlet_race",
-    "viral_boss_raid": "boss_raid",
-    "viral_snowball": "grow_eat",
-    "viral_pinball": "pinball_chaos",
-    "viral_bumper_rush": "pinball_chaos",
-    "viral_black_hole": "gravity_vortex",
-    "viral_gravity_flip": "gravity_vortex",
-    "viral_shrink_zone": "shrinking_ring",
-}
-
-MODES.update(VIRAL_FORMATS)
+CYCLE_BG_IDS = [k for k in BACKGROUNDS if k != "auto_cycle"]
 
 AUDIO_STYLES = {
     "phonk": "Phonk Drive",
@@ -206,6 +148,7 @@ class RenderConfig:
     title: str = "COUNTRY FLAGS BATTLE"
     subtitle: str = "WIN = NEXT ROUND!"
     theme: str = "cyber_neon"
+    background_style: str = "auto_cycle"
     duration: int = 45
     fps: int = 30
     width: int = 720
@@ -440,9 +383,22 @@ def _apply_animation_fx(
             cv2.line(frame, (0, y), (w, y), (0, 0, 0), max(1, int(1 * scale)))
 
     if cfg.film_grain:
-        rng = np.random.default_rng(cfg.seed + int(sec * 100))
-        noise = rng.normal(0, 4.5, frame.shape[:2]).astype(np.float32)
-        frame = np.clip(frame.astype(np.float32) + noise[:, :, None], 0, 255).astype(np.uint8)
+        if not hasattr(_apply_animation_fx, "_grain_pool"):
+            g_rng = np.random.default_rng(1337)
+            _apply_animation_fx._grain_pool = [
+                np.clip(g_rng.normal(0, 4.0, (180, 180, 1)), -12, 12).astype(np.int16)
+                for _ in range(4)
+            ]
+        tile = _apply_animation_fx._grain_pool[int(sec * 24) % 4]
+        gh, gw = tile.shape[:2]
+        oy = (int(sec * 60) * 17) % gh
+        ox = (int(sec * 45) * 13) % gw
+        # Lightweight tiled grain via rolled patch on arena center only for max speed
+        reps_y = (h + gh - 1) // gh
+        reps_x = (w + gw - 1) // gw
+        rolled = np.roll(tile, (oy, ox), axis=(0, 1))
+        noise_full = np.tile(rolled, (reps_y, reps_x, 1))[:h, :w, :]
+        frame = np.clip(frame.astype(np.int16) + noise_full, 0, 255).astype(np.uint8)
 
     if cfg.cinematic_letterbox:
         bar = max(8, int(48 * scale))
@@ -715,12 +671,187 @@ def _synthesize_audio(
         wf.writeframes(pcm.tobytes())
 
 
+def _probe_duration_seconds(ffmpeg_exe: str, path: Path) -> float | None:
+    import re as _re
+    res = subprocess.run([ffmpeg_exe, "-i", str(path)], capture_output=True, text=True)
+    m = _re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", res.stderr or "")
+    if not m:
+        return None
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+
+
+def _build_flags_mosaic_tile(w: int, h: int, codes: list[str]) -> np.ndarray:
+    tile = np.zeros((h, w, 3), dtype=np.uint8)
+    pool = codes if codes else list(COUNTRIES.keys())
+    cols = 6
+    rows = max(4, math.ceil(len(pool) / cols))
+    cw = max(16, w // cols)
+    ch = max(12, int(cw * 0.65))
+    total_h = rows * ch
+    tile = np.zeros((total_h, w, 3), dtype=np.uint8)
+    for idx, code in enumerate(pool):
+        r = idx // cols
+        c = idx % cols
+        try:
+            fimg = get_flag_image(code).convert("RGB").resize((cw - 4, ch - 4), Image.Resampling.BILINEAR)
+            arr = cv2.cvtColor(np.array(fimg, dtype=np.uint8), cv2.COLOR_RGB2BGR)
+            y0 = r * ch + 2
+            x0 = c * cw + 2
+            if y0 + arr.shape[0] <= total_h and x0 + arr.shape[1] <= w:
+                tile[y0:y0 + arr.shape[0], x0:x0 + arr.shape[1]] = arr
+        except Exception:
+            pass
+    # Soft darken so fighters stay razor-sharp in foreground
+    tile = (tile.astype(np.float32) * 0.28).astype(np.uint8)
+    return tile
+
+
+def _draw_dynamic_background(
+    frame: np.ndarray,
+    bg_style: str,
+    sec: float,
+    theme: dict,
+    al: int,
+    at: int,
+    ar: int,
+    ab: int,
+    scale: float,
+    mosaic_tile: np.ndarray | None,
+) -> None:
+    cx = (al + ar) * 0.5
+    cy = (at + ab) * 0.5
+    aw = ar - al
+    ah = ab - at
+    if bg_style == "classic_grid":
+        return
+    if bg_style == "country_flags_wall" and mosaic_tile is not None and mosaic_tile.shape[0] > 0:
+        mh, mw = mosaic_tile.shape[:2]
+        scroll_y = int(sec * 52 * scale) % mh
+        # Crop scrolling window cleanly
+        roi_y = 0
+        rem = ah
+        while rem > 0:
+            src_y = (scroll_y + roi_y) % mh
+            take = min(rem, mh - src_y)
+            cw_copy = min(aw, mw)
+            frame[at + roi_y:at + roi_y + take, al:al + cw_copy] = cv2.addWeighted(
+                frame[at + roi_y:at + roi_y + take, al:al + cw_copy],
+                0.35,
+                mosaic_tile[src_y:src_y + take, :cw_copy],
+                0.92,
+                0,
+            )
+            roi_y += take
+            rem -= take
+        return
+    overlay = frame[at:ab, al:ar]
+    ocx, ocy = aw * 0.5, ah * 0.5
+    if bg_style == "hypno_spiral":
+        temp = np.zeros_like(overlay)
+        for arm in range(8):
+            pts = []
+            base_a = sec * 2.1 + arm * (math.tau / 8.0)
+            for s_i in range(22):
+                rr = (s_i / 21.0) * max(aw, ah) * 0.72
+                ang = base_a + s_i * 0.24
+                pts.append((int(ocx + math.cos(ang) * rr), int(ocy + math.sin(ang) * rr)))
+            col = theme["accent"] if arm % 2 == 0 else theme["border"]
+            cv2.polylines(temp, [np.array(pts, dtype=np.int32)], False, col, max(2, int(6 * scale)))
+        cv2.addWeighted(overlay, 1.0, temp, 0.28, 0, dst=overlay)
+    elif bg_style == "warp_tunnel":
+        temp = np.zeros_like(overlay)
+        for k in range(36):
+            ang = k * (math.tau / 36.0) + math.sin(sec * 0.4) * 0.25
+            t = ((sec * 0.85 + k * 0.13) % 1.0) ** 1.7
+            r1 = 16 * scale + t * max(aw, ah) * 0.55
+            r2 = r1 + (18 + t * 58) * scale
+            p1 = (int(ocx + math.cos(ang) * r1), int(ocy + math.sin(ang) * r1))
+            p2 = (int(ocx + math.cos(ang) * r2), int(ocy + math.sin(ang) * r2))
+            col = theme["accent"] if k % 3 == 0 else theme["border"]
+            cv2.line(temp, p1, p2, col, max(1, int((1.5 + t * 3) * scale)))
+        cv2.addWeighted(overlay, 1.0, temp, 0.42, 0, dst=overlay)
+    elif bg_style == "plasma_waves":
+        temp = np.zeros_like(overlay)
+        for w_i in range(6):
+            pts = []
+            y_base = ah * (0.14 + w_i * 0.145)
+            for xi in range(0, aw + 16, max(12, int(24 * scale))):
+                yy = y_base + math.sin(xi * 0.015 + sec * (2.2 + w_i * 0.25) + w_i) * (36 * scale)
+                pts.append((xi, int(yy)))
+            col = theme["accent"] if w_i % 2 == 0 else theme["border"]
+            cv2.polylines(temp, [np.array(pts, dtype=np.int32)], False, col, max(2, int(8 * scale)))
+        cv2.addWeighted(overlay, 1.0, temp, 0.30, 0, dst=overlay)
+    elif bg_style == "hex_matrix":
+        temp = np.zeros_like(overlay)
+        rad = max(24, int(44 * scale))
+        dx = int(rad * 1.55)
+        dy = int(rad * 1.74)
+        for row_i, yy in enumerate(range(-rad, ah + dy, dy)):
+            ox = dx // 2 if row_i % 2 == 1 else 0
+            for col_i, xx in enumerate(range(-rad + ox, aw + dx, dx)):
+                phase = math.sin(sec * 2.5 + row_i * 0.7 + col_i * 0.5)
+                if phase < -0.15:
+                    continue
+                pts = [
+                    (int(xx + math.cos(a * math.pi / 3.0) * (rad * 0.88)),
+                     int(yy + math.sin(a * math.pi / 3.0) * (rad * 0.88)))
+                    for a in range(6)
+                ]
+                col = theme["accent"] if phase > 0.5 else theme["grid"]
+                cv2.polylines(temp, [np.array(pts, dtype=np.int32)], True, col, max(1, int(2 * scale)))
+        cv2.addWeighted(overlay, 1.0, temp, 0.36, 0, dst=overlay)
+    elif bg_style == "prism_kaleido":
+        temp = np.zeros_like(overlay)
+        max_r = max(aw, ah) * 0.85
+        for k in range(12):
+            a1 = sec * 0.65 + k * (math.tau / 12.0)
+            a2 = a1 + (math.tau / 24.0)
+            tri = np.array([
+                (int(ocx), int(ocy)),
+                (int(ocx + math.cos(a1) * max_r), int(ocy + math.sin(a1) * max_r)),
+                (int(ocx + math.cos(a2) * max_r), int(ocy + math.sin(a2) * max_r)),
+            ], dtype=np.int32)
+            col = theme["accent"] if k % 2 == 0 else theme["border"]
+            cv2.fillConvexPoly(temp, tri, col)
+        cv2.addWeighted(overlay, 1.0, temp, 0.16, 0, dst=overlay)
+    elif bg_style == "radar_pulse":
+        temp = np.zeros_like(overlay)
+        for ring_i in range(4):
+            rr = int((((sec * 110 + ring_i * 95) % 380) + 30) * scale)
+            cv2.circle(temp, (int(ocx), int(ocy)), rr, theme["accent"] if ring_i % 2 == 0 else theme["border"], max(1, int(2 * scale)))
+        sweep_a = sec * 2.4
+        ex = int(ocx + math.cos(sweep_a) * max(aw, ah) * 0.7)
+        ey = int(ocy + math.sin(sweep_a) * max(aw, ah) * 0.7)
+        cv2.line(temp, (int(ocx), int(ocy)), (ex, ey), theme["accent"], max(2, int(4 * scale)))
+        cv2.addWeighted(overlay, 1.0, temp, 0.34, 0, dst=overlay)
+    elif bg_style == "lava_fissures":
+        temp = np.zeros_like(overlay)
+        for k in range(5):
+            rr = int((60 + k * 75 + math.sin(sec * 3.0 + k) * 18) * scale)
+            col = theme["danger"] if k % 2 == 0 else theme["accent"]
+            cv2.circle(temp, (int(ocx), int(ocy)), max(12, rr), col, max(2, int(5 * scale)))
+        cv2.addWeighted(overlay, 1.0, temp, 0.25, 0, dst=overlay)
+    elif bg_style == "cyber_circuit":
+        temp = np.zeros_like(overlay)
+        step = max(36, int(72 * scale))
+        for k in range(6):
+            yy = int(((sec * 70 + k * 140) % ah))
+            cv2.line(temp, (0, yy), (aw, yy), theme["accent"], max(1, int(2 * scale)))
+            px = int((sec * 220 + k * 110) % aw)
+            cv2.circle(temp, (px, yy), max(4, int(7 * scale)), (255, 255, 255), -1)
+        for xx in range(step, aw, step):
+            cv2.line(temp, (xx, 0), (xx, ah), theme["grid"], 1)
+        cv2.addWeighted(overlay, 1.0, temp, 0.30, 0, dst=overlay)
+
+
 def render_short(
     cfg: RenderConfig,
     output_path: Path,
     progress_cb: Callable[[int, int, str], None] | None = None,
     cancel_event: Any = None,
 ) -> dict:
+    # Enforce safe real duration bounds (never < 15s, max 300s)
+    cfg.duration = max(15, min(300, int(cfg.duration)))
     output_path.parent.mkdir(parents=True, exist_ok=True)
     OUT_W, OUT_H = cfg.width, cfg.height
     OUT_FPS = cfg.fps
@@ -732,11 +863,14 @@ def render_short(
     FPS = min(OUT_FPS, 30 if cfg.export_quality == "ultra_fast" else 60)
     S = W / BASE_W
     dt = 1.0 / FPS
-    total_frames = int(cfg.duration * FPS)
+    total_frames = int(round(cfg.duration * FPS))
     rng = random.Random(cfg.seed)
     theme_keys = list(THEMES.keys())
     theme_idx = theme_keys.index(cfg.theme) if cfg.theme in theme_keys else 0
     theme = THEMES[theme_keys[theme_idx]]
+    bg_style = cfg.background_style if cfg.background_style in BACKGROUNDS else "auto_cycle"
+    bg_cycle_idx = 0
+    mosaic_tile: np.ndarray | None = None
 
     def build_backdrop(active_theme: dict) -> np.ndarray:
         b = np.zeros((H, W, 3), dtype=np.uint8)
@@ -770,6 +904,8 @@ def render_short(
     arena_cy = (arena_top + arena_bottom) * 0.5
 
     bg = build_backdrop(theme)
+    if bg_style in ("country_flags_wall", "auto_cycle"):
+        mosaic_tile = _build_flags_mosaic_tile(arena_right - arena_left, arena_bottom - arena_top, list(COUNTRIES.keys()))
 
     codes = [c.upper() for c in cfg.countries if c.upper() in COUNTRIES]
     if len(codes) < 2:
@@ -962,6 +1098,14 @@ def render_short(
     shake_mag = 0.0
     last_hit_sfx = -1.0
     orb_timer = 1.6
+    meteors: list[dict] = []
+    meteor_timer = 0.9
+    strikes: list[dict] = []
+    strike_timer = 1.1
+    grav_dir_idx = 0
+    grav_flip_timer = 3.2
+    laser_angle = 0.0
+    GRAV_DIRS = [(0.0, 1.0, "DOWN"), (0.0, -1.0, "UP"), (-1.0, 0.0, "LEFT"), (1.0, 0.0, "RIGHT")]
 
     temp_mp4 = output_path.with_name(output_path.stem + "_silent.mp4")
     writer = cv2.VideoWriter(str(temp_mp4), cv2.VideoWriter_fourcc(*"mp4v"), FPS, (W, H))
@@ -979,6 +1123,11 @@ def render_short(
             raise RuntimeError("Export cancelled by user.")
         sec = frame_no / FPS
         frame = bg.copy()
+        active_bg_style = CYCLE_BG_IDS[bg_cycle_idx % len(CYCLE_BG_IDS)] if bg_style == "auto_cycle" else bg_style
+        _draw_dynamic_background(
+            frame, active_bg_style, sec, theme,
+            arena_left, arena_top, arena_right, arena_bottom, S, mosaic_tile,
+        )
         alive_list = [f for f in fighters if f["alive"]]
 
         # Ambient animated embers/stars inside arena
@@ -1031,6 +1180,16 @@ def render_short(
         dmg_ramp = (1.85 if sudden_death else 1.0) * cfg.damage_mult * round_speed_scale * level_difficulty
 
         if sec >= round_pause_until and winner is None and grand_champion is None:
+            if cfg.mode == "gravity_flip":
+                grav_flip_timer -= dt
+                if grav_flip_timer <= 0:
+                    grav_flip_timer = 3.2
+                    grav_dir_idx = (grav_dir_idx + 1) % 4
+                    sfx_events.append((sec, "go"))
+                    set_caption("start", sec, 1.1, "", theme["accent"])
+            gdx, gdy, _gname = GRAV_DIRS[grav_dir_idx] if cfg.mode == "gravity_flip" else (0.0, 1.0, "DOWN")
+            laser_angle += 1.45 * cfg.speed_mult * dt
+
             for f in alive_list:
                 f["flash"] = max(0.0, f["flash"] - dt * 5.0)
                 f["cooldown"] = max(0.0, f["cooldown"] - dt)
@@ -1039,8 +1198,9 @@ def render_short(
                 f["blade_angle"] += 5.5 * dt
 
                 spd_boost = 1.38 if f["speed_timer"] > 0 else 1.0
-                g_val = cfg.gravity * S * (1.25 if cfg.mode == "gauntlet_race" else 1.0)
-                f["vy"] += g_val * dt
+                g_val = max(260.0, cfg.gravity) * S * 1.15 if cfg.mode == "gravity_flip" else cfg.gravity * S * (1.25 if cfg.mode == "gauntlet_race" else 1.0)
+                f["vx"] += gdx * g_val * dt
+                f["vy"] += gdy * g_val * dt
                 f["x"] += f["vx"] * spd_boost * dt
                 f["y"] += f["vy"] * spd_boost * dt
 
@@ -1268,6 +1428,91 @@ def render_short(
                             if cfg.damage_popups:
                                 popups.append({"x": target["x"], "y": target["y"] - target["radius"], "text": f"SAW -{int(bdmg)}", "color": (60, 80, 255), "life": 0.6})
 
+            if cfg.mode == "meteor_storm":
+                meteor_timer -= dt
+                if meteor_timer <= 0:
+                    meteor_timer = max(0.55, 1.35 - round_num * 0.04)
+                    meteors.append({
+                        "x": rng.uniform(arena_left + 55 * S, arena_right - 55 * S),
+                        "y": rng.uniform(arena_top + 65 * S, arena_bottom - 65 * S),
+                        "r": rng.uniform(44, 68) * S,
+                        "fuse": 0.9,
+                        "max_fuse": 0.9,
+                    })
+                next_m = []
+                for m in meteors:
+                    m["fuse"] -= dt
+                    if m["fuse"] <= 0:
+                        sfx_events.append((sec, "ko"))
+                        if cfg.screen_shake:
+                            shake_mag = max(shake_mag, 9.0 * S)
+                        if cfg.shockwaves:
+                            shockwaves.append({"x": m["x"], "y": m["y"], "r": 12 * S, "max_r": m["r"] * 1.45, "life": 0.35, "color": (40, 110, 255)})
+                        for f in alive_list:
+                            dd = math.hypot(f["x"] - m["x"], f["y"] - m["y"])
+                            if dd < m["r"] + f["radius"]:
+                                mdmg = (16 + rng.uniform(0, 10)) * dmg_ramp
+                                f["hp"] = max(0.0, f["hp"] - mdmg)
+                                f["flash"] = 1.0
+                                if dd > 1:
+                                    f["vx"] += ((f["x"] - m["x"]) / dd) * 260 * S
+                                    f["vy"] += ((f["y"] - m["y"]) / dd) * 260 * S
+                                if cfg.damage_popups:
+                                    popups.append({"x": f["x"], "y": f["y"] - f["radius"], "text": f"BOOM -{int(mdmg)}", "color": (40, 120, 255), "life": 0.65})
+                    else:
+                        next_m.append(m)
+                meteors = next_m
+
+            if cfg.mode == "lightning_arena":
+                strike_timer -= dt
+                if strike_timer <= 0:
+                    strike_timer = max(0.65, 1.45 - round_num * 0.04)
+                    strikes.append({
+                        "x": rng.uniform(arena_left + 50 * S, arena_right - 50 * S),
+                        "y": rng.uniform(arena_top + 65 * S, arena_bottom - 65 * S),
+                        "r": 58 * S,
+                        "fuse": 0.72,
+                        "max_fuse": 0.72,
+                    })
+                next_s = []
+                for st_obj in strikes:
+                    st_obj["fuse"] -= dt
+                    if st_obj["fuse"] <= 0:
+                        sfx_events.append((sec, "blade"))
+                        lightning.append((st_obj["x"], arena_top, st_obj["x"], st_obj["y"], 0.28))
+                        for f in alive_list:
+                            if math.hypot(f["x"] - st_obj["x"], f["y"] - st_obj["y"]) < st_obj["r"] + f["radius"]:
+                                ldmg = (14 + rng.uniform(0, 10)) * dmg_ramp
+                                f["hp"] = max(0.0, f["hp"] - ldmg)
+                                f["flash"] = 1.0
+                                if cfg.damage_popups:
+                                    popups.append({"x": f["x"], "y": f["y"] - f["radius"], "text": f"ZAP -{int(ldmg)}", "color": (255, 240, 70), "life": 0.6})
+                    else:
+                        next_s.append(st_obj)
+                strikes = next_s
+
+            if cfg.mode == "laser_siege":
+                beam_len = max(arena_right - arena_left, arena_bottom - arena_top) * 0.56
+                for bi in range(2):
+                    ba = laser_angle + bi * math.pi
+                    lx2 = arena_cx + math.cos(ba) * beam_len
+                    ly2 = arena_cy + math.sin(ba) * beam_len
+                    abx, aby = lx2 - arena_cx, ly2 - arena_cy
+                    ab_len2 = abx * abx + aby * aby + 1e-6
+                    for f in alive_list:
+                        if f["cooldown"] > 0:
+                            continue
+                        t_proj = max(0.0, min(1.0, ((f["x"] - arena_cx) * abx + (f["y"] - arena_cy) * aby) / ab_len2))
+                        px, py = arena_cx + t_proj * abx, arena_cy + t_proj * aby
+                        if math.hypot(f["x"] - px, f["y"] - py) < f["radius"] + 9 * S:
+                            ldmg = (10 + rng.uniform(0, 6)) * dmg_ramp
+                            f["hp"] = max(0.0, f["hp"] - ldmg)
+                            f["flash"] = 1.0
+                            f["cooldown"] = 0.25
+                            sfx_events.append((sec, "blade"))
+                            if cfg.damage_popups:
+                                popups.append({"x": f["x"], "y": f["y"] - f["radius"], "text": f"LASER -{int(ldmg)}", "color": (60, 80, 255), "life": 0.55})
+
             for f in alive_list:
                 if f["hp"] <= 0:
                     f["alive"] = False
@@ -1331,6 +1576,9 @@ def render_short(
                     round_start_sec = sec
                     round_pause_until = sec + 0.9
                     orbs.clear()
+                    meteors.clear()
+                    strikes.clear()
+                    bg_cycle_idx += 1
                     if has_more_challengers:
                         take_n = min(per_round - 1, len(challenger_queue))
                         next_challengers = challenger_queue[:take_n]
@@ -1382,6 +1630,31 @@ def render_short(
             cv2.circle(frame, (int(arena_cx), int(arena_cy)), vr, (6, 4, 12), -1)
             cv2.circle(frame, (int(arena_cx), int(arena_cy)), vr, (255, 255, 255), max(2, int(3 * S)))
             cv2.circle(frame, (int(arena_cx), int(arena_cy)), vr + int(6 * S), theme["danger"], max(2, int(4 * S)))
+        elif cfg.mode == "meteor_storm":
+            for m in meteors:
+                prog = 1.0 - max(0.0, min(1.0, m["fuse"] / m["max_fuse"]))
+                cv2.circle(frame, (int(m["x"]), int(m["y"])), int(m["r"]), (40, 80, 255), max(2, int(3 * S)))
+                cv2.circle(frame, (int(m["x"]), int(m["y"])), int(m["r"] * prog), (30, 150, 255), -1)
+                my_fall = int(arena_top + (m["y"] - arena_top) * prog)
+                cv2.circle(frame, (int(m["x"]), my_fall), max(8, int(20 * S)), (60, 210, 255), -1)
+        elif cfg.mode == "lightning_arena":
+            for st_obj in strikes:
+                prog = 1.0 - max(0.0, min(1.0, st_obj["fuse"] / st_obj["max_fuse"]))
+                cv2.circle(frame, (int(st_obj["x"]), int(st_obj["y"])), int(st_obj["r"]), (255, 240, 80), max(2, int(3 * S)))
+                cv2.circle(frame, (int(st_obj["x"]), int(st_obj["y"])), max(4, int(st_obj["r"] * (1.0 - prog))), (255, 255, 180), max(1, int(2 * S)))
+        elif cfg.mode == "laser_siege":
+            beam_len = max(arena_right - arena_left, arena_bottom - arena_top) * 0.56
+            for bi in range(2):
+                ba = laser_angle + bi * math.pi
+                lx2 = int(arena_cx + math.cos(ba) * beam_len)
+                ly2 = int(arena_cy + math.sin(ba) * beam_len)
+                cv2.line(frame, (int(arena_cx), int(arena_cy)), (lx2, ly2), (40, 60, 255), max(8, int(14 * S)))
+                cv2.line(frame, (int(arena_cx), int(arena_cy)), (lx2, ly2), (255, 255, 255), max(2, int(4 * S)))
+            cv2.circle(frame, (int(arena_cx), int(arena_cy)), max(12, int(22 * S)), theme["accent"], -1)
+            cv2.circle(frame, (int(arena_cx), int(arena_cy)), max(12, int(22 * S)), (255, 255, 255), 2)
+        elif cfg.mode == "gravity_flip":
+            _gdx, _gdy, gname = GRAV_DIRS[grav_dir_idx]
+            _draw_text(frame, f"GRAVITY: {gname}", int(arena_top + 42 * S), int(20 * S), theme["accent"], 2)
 
         for orb in orbs:
             ocol = (80, 255, 130) if orb["kind"] == "heal" else (60, 100, 255) if orb["kind"] == "rage" else (255, 230, 80) if orb["kind"] == "speed" else (140, 255, 220)
@@ -1546,11 +1819,11 @@ def render_short(
 
     preset_map = {
         "ultra_fast": ("ultrafast", "4500k", "0"),
-        "balanced": ("veryfast", "7000k", "2"),
-        "high_quality": ("fast", "10000k", "4"),
-        "ultra_quality": ("slow", "14000k", "8"),
-        "studio_master": ("slow", "16000k", "8"),
-        "cinematic_master": ("veryslow", "20000k", "8"),
+        "balanced": ("veryfast", "7000k", "0"),
+        "high_quality": ("fast", "10000k", "0"),
+        "ultra_quality": ("medium", "14000k", "0"),
+        "studio_master": ("medium", "16000k", "0"),
+        "cinematic_master": ("slow", "20000k", "0"),
     }
     bitrate_mbps_map = {
         "ultra_fast": 4.5,
@@ -1565,17 +1838,21 @@ def render_short(
     ff_bufsize = f"{int(target_mbps * 2000)}k"
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     cmd = [ffmpeg, "-y", "-i", str(temp_mp4), "-i", str(wav_path)]
+    vf_parts = []
     if (W, H) != (OUT_W, OUT_H):
         scale_flag = "fast_bilinear" if cfg.export_quality == "ultra_fast" else "lanczos"
-        cmd += ["-vf", f"scale={OUT_W}:{OUT_H}:flags={scale_flag}"]
-    if FPS != OUT_FPS:
-        cmd += ["-r", str(OUT_FPS)]
+        vf_parts.append(f"scale={OUT_W}:{OUT_H}:flags={scale_flag}")
+    if vf_parts:
+        cmd += ["-vf", ",".join(vf_parts)]
     cmd += [
-        "-t", str(cfg.duration), "-map", "0:v:0", "-map", "1:a:0",
+        "-r", str(OUT_FPS),
+        "-t", f"{cfg.duration:.3f}",
+        "-map", "0:v:0", "-map", "1:a:0",
         "-c:v", "libx264", "-preset", ff_preset,
         "-b:v", ff_bitrate, "-minrate", ff_bitrate, "-maxrate", ff_bitrate, "-bufsize", ff_bufsize,
         "-x264-params", "nal-hrd=cbr:force-cfr=1",
         "-threads", ff_threads, "-pix_fmt", "yuv420p",
+        "-af", "apad",
         "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(output_path),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -1584,8 +1861,14 @@ def render_short(
     if res.returncode != 0:
         raise RuntimeError(f"FFmpeg encode failed: {res.stderr[-600:]}")
 
+    verified_dur = _probe_duration_seconds(ffmpeg, output_path)
+    if verified_dur is None or verified_dur < cfg.duration - 0.5:
+        raise RuntimeError(
+            f"Export verification failed: expected {cfg.duration:.1f}s, got {verified_dur if verified_dur is not None else 'unreadable'}s"
+        )
+
     size_bytes = output_path.stat().st_size
-    actual_mbps = round((size_bytes * 8) / max(1, cfg.duration) / 1_000_000, 2)
+    actual_mbps = round((size_bytes * 8) / max(1.0, verified_dur) / 1_000_000, 2)
     champ = grand_champion or winner
     return {
         "output": str(output_path),
@@ -1594,8 +1877,12 @@ def render_short(
         "winner": champ["name"] if champ else "Draw",
         "rounds": round_num,
         "duration": cfg.duration,
+        "verified_duration": round(verified_dur, 2),
         "resolution": f"{OUT_W}x{OUT_H}",
         "fps": OUT_FPS,
+        "frames": total_frames,
+        "background_style": bg_style,
+        "mode": cfg.mode,
         "target_mbps": target_mbps,
         "actual_mbps": actual_mbps,
     }

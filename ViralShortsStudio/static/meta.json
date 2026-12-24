@@ -33,244 +33,66 @@
       "name": "Black Hole Vortex"
     },
     {
-      "id": "viral_shock_5s",
-      "name": "01. 5-Second Shock"
+      "id": "meteor_storm",
+      "name": "Meteor Storm"
     },
     {
-      "id": "viral_shock_10s",
-      "name": "02. 10-Second Shock"
+      "id": "gravity_flip",
+      "name": "Gravity Flip Chaos"
     },
     {
-      "id": "viral_reveal",
-      "name": "03. Fast Reveal"
+      "id": "lightning_arena",
+      "name": "Lightning Strike Arena"
     },
     {
-      "id": "viral_reveal_slow",
-      "name": "04. Slow-Burn Reveal"
+      "id": "laser_siege",
+      "name": "Laser Turret Siege"
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "auto_cycle",
+      "name": "Auto Morph (Every Round)"
     },
     {
-      "id": "viral_faceoff",
-      "name": "05. Face-Off Duel"
+      "id": "country_flags_wall",
+      "name": "All 103 Flags Mosaic Loop"
     },
     {
-      "id": "viral_round_robin",
-      "name": "06. Round-Robin Battle"
+      "id": "hypno_spiral",
+      "name": "Hypnotic Vortex Spiral"
     },
     {
-      "id": "viral_elimination",
-      "name": "07. Elimination Rush"
+      "id": "warp_tunnel",
+      "name": "3D Starfield Warp Tunnel"
     },
     {
-      "id": "viral_sudden_death",
-      "name": "08. Sudden Death"
+      "id": "plasma_waves",
+      "name": "Aurora Plasma Waves"
     },
     {
-      "id": "viral_final_boss",
-      "name": "09. Final Boss"
+      "id": "hex_matrix",
+      "name": "Cyber Hex Honeycomb"
     },
     {
-      "id": "viral_champion_run",
-      "name": "10. Champion Run"
+      "id": "prism_kaleido",
+      "name": "Prism Kaleidoscope Rays"
     },
     {
-      "id": "viral_hype_intro",
-      "name": "11. Hype Intro"
+      "id": "radar_pulse",
+      "name": "Tactical Energy Radar"
     },
     {
-      "id": "viral_hype_drop",
-      "name": "12. Hype Drop"
+      "id": "lava_fissures",
+      "name": "Molten Magma Rings"
     },
     {
-      "id": "viral_combo",
-      "name": "13. Combo Attack"
+      "id": "cyber_circuit",
+      "name": "Animated Cyber Circuit"
     },
     {
-      "id": "viral_counter",
-      "name": "14. Counter Attack"
-    },
-    {
-      "id": "viral_comeback",
-      "name": "15. Comeback Story"
-    },
-    {
-      "id": "viral_upset",
-      "name": "16. Giant Upset"
-    },
-    {
-      "id": "viral_rivalry",
-      "name": "17. Rivalry Clash"
-    },
-    {
-      "id": "viral_underdog",
-      "name": "18. Underdog Win"
-    },
-    {
-      "id": "viral_tournament",
-      "name": "19. Tournament Bracket"
-    },
-    {
-      "id": "viral_world_cup",
-      "name": "20. World Cup Battle"
-    },
-    {
-      "id": "viral_continent",
-      "name": "21. Continent Clash"
-    },
-    {
-      "id": "viral_country_vs_world",
-      "name": "22. Country vs World"
-    },
-    {
-      "id": "viral_flag_royale",
-      "name": "23. Flag Royale"
-    },
-    {
-      "id": "viral_flag_rush",
-      "name": "24. Flag Rush"
-    },
-    {
-      "id": "viral_flag_fusion",
-      "name": "25. Flag Fusion"
-    },
-    {
-      "id": "viral_flag_storm",
-      "name": "26. Flag Storm"
-    },
-    {
-      "id": "viral_neon_arena",
-      "name": "27. Neon Arena"
-    },
-    {
-      "id": "viral_cyber_arena",
-      "name": "28. Cyber Arena"
-    },
-    {
-      "id": "viral_lava_arena",
-      "name": "29. Lava Arena"
-    },
-    {
-      "id": "viral_ice_arena",
-      "name": "30. Ice Arena"
-    },
-    {
-      "id": "viral_cosmic_arena",
-      "name": "31. Cosmic Arena"
-    },
-    {
-      "id": "viral_shadow_arena",
-      "name": "32. Shadow Arena"
-    },
-    {
-      "id": "viral_gold_arena",
-      "name": "33. Gold Arena"
-    },
-    {
-      "id": "viral_matrix_arena",
-      "name": "34. Matrix Arena"
-    },
-    {
-      "id": "viral_powerup",
-      "name": "35. Power-Up Frenzy"
-    },
-    {
-      "id": "viral_shrink_zone",
-      "name": "36. Shrinking Zone"
-    },
-    {
-      "id": "viral_black_hole",
-      "name": "37. Black Hole Vortex"
-    },
-    {
-      "id": "viral_gravity_flip",
-      "name": "38. Gravity Flip"
-    },
-    {
-      "id": "viral_meteor_rain",
-      "name": "39. Meteor Rain"
-    },
-    {
-      "id": "viral_lightning",
-      "name": "40. Lightning Strike"
-    },
-    {
-      "id": "viral_blade_clash",
-      "name": "41. Blade Clash"
-    },
-    {
-      "id": "viral_blade_storm",
-      "name": "42. Blade Storm"
-    },
-    {
-      "id": "viral_gauntlet",
-      "name": "43. Gauntlet Escape"
-    },
-    {
-      "id": "viral_maze_race",
-      "name": "44. Maze Race"
-    },
-    {
-      "id": "viral_boss_raid",
-      "name": "45. Titan Boss Raid"
-    },
-    {
-      "id": "viral_snowball",
-      "name": "46. Grow & Eat"
-    },
-    {
-      "id": "viral_pinball",
-      "name": "47. Pinball Chaos"
-    },
-    {
-      "id": "viral_bumper_rush",
-      "name": "48. Bumper Rush"
-    },
-    {
-      "id": "viral_speed_run",
-      "name": "49. Speed Run"
-    },
-    {
-      "id": "viral_hyper_speed",
-      "name": "50. Hyper Speed"
-    },
-    {
-      "id": "viral_slow_motion",
-      "name": "51. Slow-Motion Impact"
-    },
-    {
-      "id": "viral_mega_hit",
-      "name": "52. Mega Hit"
-    },
-    {
-      "id": "viral_ko",
-      "name": "53. KO Montage"
-    },
-    {
-      "id": "viral_last_flag",
-      "name": "54. Last Flag Standing"
-    },
-    {
-      "id": "viral_champion",
-      "name": "55. Champion Ceremony"
-    },
-    {
-      "id": "viral_loop",
-      "name": "56. Infinity Loop"
-    },
-    {
-      "id": "viral_loop_upgrade",
-      "name": "57. Infinity Upgrade"
-    },
-    {
-      "id": "viral_level_rush",
-      "name": "58. Level Rush"
-    },
-    {
-      "id": "viral_level_50",
-      "name": "59. Level 50 Challenge"
-    },
-    {
-      "id": "viral_viral_mix",
-      "name": "60. Viral Mix"
+      "id": "classic_grid",
+      "name": "Neon Arena Grid"
     }
   ],
   "themes": [
@@ -1517,7 +1339,7 @@
   "presets": [
     {
       "id": "all_103_infinity",
-      "label": "All 103 Flags \u221e Loop",
+      "label": "All 103 Flags ∞ Loop",
       "mode": "arena_battle",
       "countries": [
         "IN",
@@ -2016,6 +1838,213 @@
       "infinity_loop": true,
       "fighters_per_round": 4,
       "bass_boost": 1.7
+    },
+    {
+      "id": "meteor_chaos",
+      "label": "Meteor Storm",
+      "mode": "meteor_storm",
+      "countries": [
+        "IN",
+        "US",
+        "GB",
+        "JP",
+        "BR",
+        "FR",
+        "DE",
+        "IT",
+        "ES",
+        "CA",
+        "KR",
+        "CN",
+        "RU",
+        "MX",
+        "AU",
+        "TR",
+        "AR",
+        "PT",
+        "NL",
+        "ID",
+        "PK",
+        "BD",
+        "LK",
+        "NP",
+        "SA",
+        "EG",
+        "NG",
+        "ZA",
+        "UA",
+        "SE",
+        "NO",
+        "CH",
+        "GR",
+        "PL",
+        "TH",
+        "VN",
+        "PH",
+        "AE",
+        "SG",
+        "NZ",
+        "AF",
+        "AL",
+        "DZ",
+        "AO",
+        "AM",
+        "AT",
+        "AZ",
+        "BH",
+        "BY",
+        "BE",
+        "BO",
+        "BA",
+        "BG",
+        "KH",
+        "CM",
+        "CL",
+        "CO",
+        "CR",
+        "HR",
+        "CU",
+        "CY",
+        "CZ",
+        "DK",
+        "DO",
+        "EC",
+        "SV",
+        "EE",
+        "ET",
+        "FI",
+        "GE",
+        "GH",
+        "GT",
+        "HN",
+        "HU",
+        "IS",
+        "IR",
+        "IQ",
+        "IE",
+        "IL",
+        "JM",
+        "JO",
+        "KZ",
+        "KE",
+        "KW",
+        "KG",
+        "LA",
+        "LV",
+        "LB",
+        "LY",
+        "LT",
+        "LU",
+        "MY",
+        "MV",
+        "MA",
+        "MM",
+        "OM",
+        "PA",
+        "PY",
+        "PE",
+        "QA",
+        "RO",
+        "SN",
+        "RS"
+      ],
+      "title": "METEOR STORM ROYALE",
+      "subtitle": "DODGE THE FIREBALLS!",
+      "theme": "volcano_core",
+      "background_style": "lava_fissures",
+      "audio_style": "mega_bass",
+      "bpm": 156,
+      "ball_size": 160,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.8
+    },
+    {
+      "id": "gravity_flip_chaos",
+      "label": "Gravity Flip",
+      "mode": "gravity_flip",
+      "countries": [
+        "IN",
+        "US",
+        "JP",
+        "KR",
+        "BR",
+        "FR",
+        "DE",
+        "GB"
+      ],
+      "title": "GRAVITY FLIP ARENA",
+      "subtitle": "WORLD KEEPS SPINNING!",
+      "theme": "neon_tokyo",
+      "background_style": "hypno_spiral",
+      "audio_style": "hyper_trap",
+      "bpm": 152,
+      "ball_size": 160,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.6
+    },
+    {
+      "id": "lightning_strike",
+      "label": "Lightning Arena",
+      "mode": "lightning_arena",
+      "countries": [
+        "IN",
+        "US",
+        "GB",
+        "JP",
+        "BR",
+        "FR",
+        "DE",
+        "IT",
+        "ES",
+        "CA",
+        "KR",
+        "CN",
+        "RU",
+        "MX",
+        "AU",
+        "TR"
+      ],
+      "title": "LIGHTNING STRIKE!",
+      "subtitle": "SURVIVE THE STORM!",
+      "theme": "electric_cobalt",
+      "background_style": "warp_tunnel",
+      "audio_style": "epic_bass",
+      "bpm": 148,
+      "ball_size": 155,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.7
+    },
+    {
+      "id": "laser_turret",
+      "label": "Laser Siege",
+      "mode": "laser_siege",
+      "countries": [
+        "US",
+        "CN",
+        "RU",
+        "IN",
+        "JP",
+        "DE",
+        "FR",
+        "BR"
+      ],
+      "title": "LASER TURRET SIEGE",
+      "subtitle": "DON'T TOUCH THE BEAM!",
+      "theme": "crimson_fury",
+      "background_style": "radar_pulse",
+      "audio_style": "phonk",
+      "bpm": 160,
+      "ball_size": 155,
+      "tournament_loop": true,
+      "infinity_loop": true,
+      "fighters_per_round": 4,
+      "bass_boost": 1.8
     }
   ]
 }

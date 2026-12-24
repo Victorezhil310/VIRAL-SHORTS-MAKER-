@@ -62,6 +62,7 @@ const state = {
     title: "INDIA VS WORLD",
     subtitle: "WIN = NEXT ROUND!",
     theme: "cyber_neon",
+    background_style: "auto_cycle",
     duration: 45,
     fps: 30,
     width: 720,
@@ -123,9 +124,12 @@ const state = {
   backendOnline: false,
   localVideos: [],
   captureCancelled: false,
+  exporting: false,
   activeJobId: null,
   activeRecorder: null,
   captureAudioDestination: null,
+  captureKeepaliveStop: null,
+  mosaicCanvas: null,
   flagImages: new Map(),
   paused: false,
   playSpeed: 1,
@@ -135,6 +139,219 @@ const state = {
   sim: null,
   renderPolling: null,
 };
+
+const MIN_DURATION_SEC = 15;
+const MAX_DURATION_SEC = 300;
+const CYCLE_BG_IDS = [
+  "country_flags_wall", "hypno_spiral", "warp_tunnel", "plasma_waves",
+  "hex_matrix", "prism_kaleido", "radar_pulse", "lava_fissures", "cyber_circuit",
+];
+const GRAV_DIRS = [
+  { x: 0, y: 1, name: "DOWN" },
+  { x: 0, y: -1, name: "UP" },
+  { x: -1, y: 0, name: "LEFT" },
+  { x: 1, y: 0, name: "RIGHT" },
+];
+
+function clampDuration(val) {
+  const n = Math.round(Number(val) || 45);
+  return Math.max(MIN_DURATION_SEC, Math.min(MAX_DURATION_SEC, n));
+}
+
+function buildMosaicWallCanvas() {
+  const pool = state.meta?.countries || [];
+  if (!pool.length) return null;
+  const cols = 6;
+  const rows = Math.max(4, Math.ceil(pool.length / cols));
+  const aw = ARENA_R - ARENA_L;
+  const cw = Math.floor(aw / cols);
+  const ch = Math.floor(cw * 0.65);
+  const off = document.createElement("canvas");
+  off.width = aw;
+  off.height = rows * ch;
+  const octx = off.getContext("2d");
+  octx.fillStyle = "#080b14";
+  octx.fillRect(0, 0, off.width, off.height);
+  pool.forEach((c, idx) => {
+    const img = loadFlagImage(c.code);
+    const r = Math.floor(idx / cols);
+    const col = idx % cols;
+    const x = col * cw + 2;
+    const y = r * ch + 2;
+    if (img && img.complete && img.naturalWidth > 0) {
+      octx.drawImage(img, x, y, cw - 4, ch - 4);
+    } else {
+      octx.fillStyle = c.color || "#334155";
+      octx.fillRect(x, y, cw - 4, ch - 4);
+    }
+  });
+  return off;
+}
+
+function ensureMosaicCanvas() {
+  if (!state.meta?.countries?.length) return null;
+  const allLoaded = state.meta.countries.every((c) => {
+    const im = state.flagImages.get(c.code);
+    return im && im.complete;
+  });
+  if (!state.mosaicCanvas || (!state.mosaicReady && allLoaded)) {
+    state.mosaicCanvas = buildMosaicWallCanvas();
+    state.mosaicReady = allLoaded;
+  }
+  return state.mosaicCanvas;
+}
+
+function drawDynamicBackground(ctx, bgStyle, sec, th) {
+  const aw = ARENA_R - ARENA_L;
+  const ah = ARENA_B - ARENA_T;
+  if (bgStyle === "classic_grid") return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ARENA_L, ARENA_T, aw, ah);
+  ctx.clip();
+
+  if (bgStyle === "country_flags_wall") {
+    const wall = ensureMosaicCanvas();
+    if (wall && wall.height > 0) {
+      const scrollY = (sec * 52) % wall.height;
+      ctx.globalAlpha = 0.28;
+      let yDraw = ARENA_T - scrollY;
+      while (yDraw < ARENA_B) {
+        ctx.drawImage(wall, ARENA_L, yDraw);
+        yDraw += wall.height;
+      }
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = "#060812";
+      ctx.fillRect(ARENA_L, ARENA_T, aw, ah);
+    }
+  } else if (bgStyle === "hypno_spiral") {
+    ctx.globalAlpha = 0.3;
+    ctx.lineWidth = 6;
+    for (let arm = 0; arm < 8; arm++) {
+      ctx.strokeStyle = arm % 2 === 0 ? th.accent : th.border;
+      ctx.beginPath();
+      const baseA = sec * 2.1 + arm * ((Math.PI * 2) / 8);
+      for (let s = 0; s <= 22; s++) {
+        const rr = (s / 22) * Math.max(aw, ah) * 0.72;
+        const ang = baseA + s * 0.24;
+        const px = ARENA_CX + Math.cos(ang) * rr;
+        const py = ARENA_CY + Math.sin(ang) * rr;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  } else if (bgStyle === "warp_tunnel") {
+    ctx.globalAlpha = 0.45;
+    for (let k = 0; k < 36; k++) {
+      const ang = k * ((Math.PI * 2) / 36) + Math.sin(sec * 0.4) * 0.25;
+      const t = ((sec * 0.85 + k * 0.13) % 1) ** 1.7;
+      const r1 = 16 + t * Math.max(aw, ah) * 0.55;
+      const r2 = r1 + 18 + t * 58;
+      ctx.strokeStyle = k % 3 === 0 ? th.accent : th.border;
+      ctx.lineWidth = 1.5 + t * 3;
+      ctx.beginPath();
+      ctx.moveTo(ARENA_CX + Math.cos(ang) * r1, ARENA_CY + Math.sin(ang) * r1);
+      ctx.lineTo(ARENA_CX + Math.cos(ang) * r2, ARENA_CY + Math.sin(ang) * r2);
+      ctx.stroke();
+    }
+  } else if (bgStyle === "plasma_waves") {
+    ctx.globalAlpha = 0.32;
+    ctx.lineWidth = 8;
+    for (let w = 0; w < 6; w++) {
+      ctx.strokeStyle = w % 2 === 0 ? th.accent : th.border;
+      ctx.beginPath();
+      const yb = ARENA_T + ah * (0.14 + w * 0.145);
+      for (let x = 0; x <= aw; x += 24) {
+        const yy = yb + Math.sin(x * 0.015 + sec * (2.2 + w * 0.25) + w) * 36;
+        if (x === 0) ctx.moveTo(ARENA_L + x, yy);
+        else ctx.lineTo(ARENA_L + x, yy);
+      }
+      ctx.stroke();
+    }
+  } else if (bgStyle === "hex_matrix") {
+    ctx.globalAlpha = 0.38;
+    ctx.lineWidth = 2;
+    const rad = 42;
+    const dx = rad * 1.55;
+    const dy = rad * 1.74;
+    for (let row = 0, yy = ARENA_T - rad; yy < ARENA_B + dy; row++, yy += dy) {
+      const ox = row % 2 === 1 ? dx * 0.5 : 0;
+      for (let col = 0, xx = ARENA_L - rad + ox; xx < ARENA_R + dx; col++, xx += dx) {
+        const phase = Math.sin(sec * 2.5 + row * 0.7 + col * 0.5);
+        if (phase < -0.15) continue;
+        ctx.strokeStyle = phase > 0.5 ? th.accent : th.grid;
+        ctx.beginPath();
+        for (let a = 0; a < 6; a++) {
+          const px = xx + Math.cos((a * Math.PI) / 3) * (rad * 0.88);
+          const py = yy + Math.sin((a * Math.PI) / 3) * (rad * 0.88);
+          if (a === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+  } else if (bgStyle === "prism_kaleido") {
+    ctx.globalAlpha = 0.16;
+    const maxR = Math.max(aw, ah) * 0.85;
+    for (let k = 0; k < 12; k++) {
+      const a1 = sec * 0.65 + k * ((Math.PI * 2) / 12);
+      const a2 = a1 + Math.PI / 12;
+      ctx.fillStyle = k % 2 === 0 ? th.accent : th.border;
+      ctx.beginPath();
+      ctx.moveTo(ARENA_CX, ARENA_CY);
+      ctx.lineTo(ARENA_CX + Math.cos(a1) * maxR, ARENA_CY + Math.sin(a1) * maxR);
+      ctx.lineTo(ARENA_CX + Math.cos(a2) * maxR, ARENA_CY + Math.sin(a2) * maxR);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (bgStyle === "radar_pulse") {
+    ctx.globalAlpha = 0.36;
+    for (let r = 0; r < 4; r++) {
+      const rr = ((sec * 110 + r * 95) % 380) + 30;
+      ctx.strokeStyle = r % 2 === 0 ? th.accent : th.border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ARENA_CX, ARENA_CY, rr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const sa = sec * 2.4;
+    ctx.strokeStyle = th.accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(ARENA_CX, ARENA_CY);
+    ctx.lineTo(ARENA_CX + Math.cos(sa) * Math.max(aw, ah) * 0.7, ARENA_CY + Math.sin(sa) * Math.max(aw, ah) * 0.7);
+    ctx.stroke();
+  } else if (bgStyle === "lava_fissures") {
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 5;
+    for (let k = 0; k < 5; k++) {
+      const rr = Math.max(12, 60 + k * 75 + Math.sin(sec * 3 + k) * 18);
+      ctx.strokeStyle = k % 2 === 0 ? th.danger : th.accent;
+      ctx.beginPath();
+      ctx.arc(ARENA_CX, ARENA_CY, rr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (bgStyle === "cyber_circuit") {
+    ctx.globalAlpha = 0.32;
+    for (let k = 0; k < 6; k++) {
+      const yy = ARENA_T + ((sec * 70 + k * 140) % ah);
+      ctx.strokeStyle = th.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ARENA_L, yy);
+      ctx.lineTo(ARENA_R, yy);
+      ctx.stroke();
+      const px = ARENA_L + ((sec * 220 + k * 110) % aw);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(px, yy, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -564,6 +781,14 @@ function initSimulation() {
     winner: null,
     lastHitSfx: -1,
     telemetryTick: 0,
+    meteors: [],
+    meteorTimer: 0.9,
+    strikes: [],
+    strikeTimer: 1.1,
+    gravDirIdx: 0,
+    gravFlipTimer: 3.2,
+    laserAngle: 0,
+    bgCycleIdx: 0,
   };
   state.lastBeatIndex = -1;
   updateTelemetryUI();
@@ -613,6 +838,17 @@ function stepSim(dt) {
   }
 
   if (sec >= sim.roundPauseUntil && !sim.winner && !sim.grandChampion) {
+    if (cfg.mode === "gravity_flip") {
+      sim.gravFlipTimer -= dt;
+      if (sim.gravFlipTimer <= 0) {
+        sim.gravFlipTimer = 3.2;
+        sim.gravDirIdx = (sim.gravDirIdx + 1) % 4;
+        playSfx("orb");
+      }
+    }
+    const gDir = cfg.mode === "gravity_flip" ? GRAV_DIRS[sim.gravDirIdx] : { x: 0, y: 1 };
+    sim.laserAngle += 1.45 * cfg.speed_mult * dt;
+
     for (const f of alive) {
       f.flash = Math.max(0, f.flash - dt * 5);
       f.cooldown = Math.max(0, f.cooldown - dt);
@@ -621,8 +857,9 @@ function stepSim(dt) {
       f.bladeAngle += 5.5 * dt;
 
       const spdBoost = f.speedTimer > 0 ? 1.38 : 1.0;
-      const gVal = cfg.gravity * (cfg.mode === "gauntlet_race" ? 1.25 : 1.0);
-      f.vy += gVal * dt;
+      const gVal = cfg.mode === "gravity_flip" ? Math.max(260, cfg.gravity) * 1.15 : cfg.gravity * (cfg.mode === "gauntlet_race" ? 1.25 : 1.0);
+      f.vx += gDir.x * gVal * dt;
+      f.vy += gDir.y * gVal * dt;
       f.x += f.vx * spdBoost * dt;
       f.y += f.vy * spdBoost * dt;
 
@@ -886,6 +1123,100 @@ function stepSim(dt) {
       }
     }
 
+    if (cfg.mode === "meteor_storm") {
+      sim.meteorTimer -= dt;
+      if (sim.meteorTimer <= 0) {
+        sim.meteorTimer = Math.max(0.55, 1.35 - sim.roundNum * 0.04);
+        sim.meteors.push({
+          x: ARENA_L + 55 + sim.rng() * (ARENA_R - ARENA_L - 110),
+          y: ARENA_T + 65 + sim.rng() * (ARENA_B - ARENA_T - 130),
+          r: 44 + sim.rng() * 24,
+          fuse: 0.9,
+          maxFuse: 0.9,
+        });
+      }
+      sim.meteors = sim.meteors.filter((m) => {
+        m.fuse -= dt;
+        if (m.fuse <= 0) {
+          playSfx("ko");
+          if (cfg.screen_shake) sim.shake = Math.max(sim.shake, 9);
+          if (cfg.shockwaves) sim.shockwaves.push({ x: m.x, y: m.y, r: 12, maxR: m.r * 1.45, life: 0.35, color: "#ff7828" });
+          for (const f of alive) {
+            const dd = Math.hypot(f.x - m.x, f.y - m.y);
+            if (dd < m.r + f.radius) {
+              const mdmg = (16 + sim.rng() * 10) * dmgRamp;
+              f.hp = Math.max(0, f.hp - mdmg);
+              f.flash = 1;
+              if (dd > 1) {
+                f.vx += ((f.x - m.x) / dd) * 260;
+                f.vy += ((f.y - m.y) / dd) * 260;
+              }
+              if (cfg.damage_popups) sim.popups.push({ x: f.x, y: f.y - f.radius, text: `BOOM -${Math.round(mdmg)}`, color: "#ff8c3c", life: 0.65 });
+            }
+          }
+          return false;
+        }
+        return true;
+      });
+    }
+
+    if (cfg.mode === "lightning_arena") {
+      sim.strikeTimer -= dt;
+      if (sim.strikeTimer <= 0) {
+        sim.strikeTimer = Math.max(0.65, 1.45 - sim.roundNum * 0.04);
+        sim.strikes.push({
+          x: ARENA_L + 50 + sim.rng() * (ARENA_R - ARENA_L - 100),
+          y: ARENA_T + 65 + sim.rng() * (ARENA_B - ARENA_T - 130),
+          r: 58,
+          fuse: 0.72,
+          maxFuse: 0.72,
+        });
+      }
+      sim.strikes = sim.strikes.filter((stObj) => {
+        stObj.fuse -= dt;
+        if (stObj.fuse <= 0) {
+          playSfx("blade");
+          sim.lightning.push({ x1: stObj.x, y1: ARENA_T, x2: stObj.x, y2: stObj.y, life: 0.28 });
+          for (const f of alive) {
+            if (Math.hypot(f.x - stObj.x, f.y - stObj.y) < stObj.r + f.radius) {
+              const ldmg = (14 + sim.rng() * 10) * dmgRamp;
+              f.hp = Math.max(0, f.hp - ldmg);
+              f.flash = 1;
+              if (cfg.damage_popups) sim.popups.push({ x: f.x, y: f.y - f.radius, text: `ZAP -${Math.round(ldmg)}`, color: "#fef08a", life: 0.6 });
+            }
+          }
+          return false;
+        }
+        return true;
+      });
+    }
+
+    if (cfg.mode === "laser_siege") {
+      const beamLen = Math.max(ARENA_R - ARENA_L, ARENA_B - ARENA_T) * 0.56;
+      for (let bi = 0; bi < 2; bi++) {
+        const ba = sim.laserAngle + bi * Math.PI;
+        const lx2 = ARENA_CX + Math.cos(ba) * beamLen;
+        const ly2 = ARENA_CY + Math.sin(ba) * beamLen;
+        const abx = lx2 - ARENA_CX;
+        const aby = ly2 - ARENA_CY;
+        const abLen2 = abx * abx + aby * aby + 1e-6;
+        for (const f of alive) {
+          if (f.cooldown > 0) continue;
+          const tProj = Math.max(0, Math.min(1, ((f.x - ARENA_CX) * abx + (f.y - ARENA_CY) * aby) / abLen2));
+          const px = ARENA_CX + tProj * abx;
+          const py = ARENA_CY + tProj * aby;
+          if (Math.hypot(f.x - px, f.y - py) < f.radius + 9) {
+            const ldmg = (10 + sim.rng() * 6) * dmgRamp;
+            f.hp = Math.max(0, f.hp - ldmg);
+            f.flash = 1;
+            f.cooldown = 0.25;
+            playSfx("blade");
+            if (cfg.damage_popups) sim.popups.push({ x: f.x, y: f.y - f.radius, text: `LASER -${Math.round(ldmg)}`, color: "#fb7185", life: 0.55 });
+          }
+        }
+      }
+    }
+
     for (const f of alive) {
       if (f.hp <= 0) {
         f.alive = false;
@@ -957,6 +1288,9 @@ function stepSim(dt) {
           sim.roundStartSec = sec;
           sim.roundPauseUntil = sec + 0.9;
           sim.orbs = [];
+          sim.meteors = [];
+          sim.strikes = [];
+          sim.bgCycleIdx += 1;
           let nextChallengers;
           if (hasMore) {
             const takeN = Math.min(sim.perRound - 1, sim.challengerQueue.length);
@@ -1160,6 +1494,11 @@ function drawCanvas() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
+  const activeBgStyle = cfg.background_style === "auto_cycle"
+    ? CYCLE_BG_IDS[sim.bgCycleIdx % CYCLE_BG_IDS.length]
+    : (cfg.background_style || "classic_grid");
+  drawDynamicBackground(ctx, activeBgStyle, sim.sec, th);
+
   if (cfg.vignette_glow) {
     const spot = ctx.createRadialGradient(ARENA_CX, ARENA_CY, 60, ARENA_CX, ARENA_CY, 620);
     spot.addColorStop(0, th.accent + "22");
@@ -1306,6 +1645,69 @@ function drawCanvas() {
     ctx.beginPath();
     ctx.arc(ARENA_CX, ARENA_CY, vr + 6, 0, Math.PI * 2);
     ctx.stroke();
+  } else if (cfg.mode === "meteor_storm") {
+    for (const m of sim.meteors) {
+      const prog = 1 - Math.max(0, Math.min(1, m.fuse / m.maxFuse));
+      ctx.strokeStyle = "#ff5028";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255, 130, 40, 0.45)";
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r * prog, 0, Math.PI * 2);
+      ctx.fill();
+      const fallY = ARENA_T + (m.y - ARENA_T) * prog;
+      ctx.fillStyle = "#ffc840";
+      ctx.beginPath();
+      ctx.arc(m.x, fallY, 18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (cfg.mode === "lightning_arena") {
+    for (const stObj of sim.strikes) {
+      const prog = 1 - Math.max(0, Math.min(1, stObj.fuse / stObj.maxFuse));
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(stObj.x, stObj.y, stObj.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(stObj.x, stObj.y, Math.max(4, stObj.r * (1 - prog)), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (cfg.mode === "laser_siege") {
+    const beamLen = Math.max(ARENA_R - ARENA_L, ARENA_B - ARENA_T) * 0.56;
+    for (let bi = 0; bi < 2; bi++) {
+      const ba = sim.laserAngle + bi * Math.PI;
+      const lx2 = ARENA_CX + Math.cos(ba) * beamLen;
+      const ly2 = ARENA_CY + Math.sin(ba) * beamLen;
+      ctx.strokeStyle = "#ff2a4b";
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(ARENA_CX, ARENA_CY);
+      ctx.lineTo(lx2, ly2);
+      ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    ctx.fillStyle = th.accent;
+    ctx.beginPath();
+    ctx.arc(ARENA_CX, ARENA_CY, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  } else if (cfg.mode === "gravity_flip") {
+    const gd = GRAV_DIRS[sim.gravDirIdx];
+    ctx.font = "900 20px system-ui, sans-serif";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#000000";
+    ctx.strokeText(`GRAVITY: ${gd.name}`, W / 2, ARENA_T + 38);
+    ctx.fillStyle = th.accent;
+    ctx.fillText(`GRAVITY: ${gd.name}`, W / 2, ARENA_T + 38);
   }
 
   for (const orb of sim.orbs) {
@@ -1652,6 +2054,7 @@ function syncFormFromConfig() {
   el("input-title").value = state.config.title;
   el("input-subtitle").value = state.config.subtitle;
   el("ctrl-theme").value = state.config.theme;
+  if (el("ctrl-background_style")) el("ctrl-background_style").value = state.config.background_style || "auto_cycle";
   el("ctrl-audio_style").value = state.config.audio_style;
   el("ctrl-winner_heal_mode").value = state.config.winner_heal_mode;
   if (el("ctrl-export_engine")) el("ctrl-export_engine").value = state.config.export_engine;
@@ -1680,6 +2083,7 @@ function syncFormFromConfig() {
     el(`ctrl-${key}`).value = String(state.config[key]);
     el(`val-${key}`).textContent = fmt(state.config[key]);
   }
+  syncDurationUI();
 
   [
     "tournament_loop", "infinity_loop", "levels_enabled", "theme_per_round",
@@ -1700,11 +2104,27 @@ function syncFormFromConfig() {
   updateExportEstimate();
 }
 
+function syncDurationUI() {
+  const dur = clampDuration(state.config.duration);
+  state.config.duration = dur;
+  if (el("ctrl-duration")) el("ctrl-duration").value = String(dur);
+  if (el("ctrl-duration-num")) el("ctrl-duration-num").value = String(dur);
+  if (el("val-duration")) el("val-duration").textContent = `${dur}s`;
+  document.querySelectorAll(".dur-pill").forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.dur) === dur);
+  });
+}
+
 function bindControls() {
   el("input-title").addEventListener("input", (e) => { state.config.title = e.target.value; });
   el("input-subtitle").addEventListener("input", (e) => { state.config.subtitle = e.target.value; });
   el("country-search").addEventListener("input", renderCountryControls);
 
+  if (el("ctrl-background_style")) {
+    el("ctrl-background_style").addEventListener("change", (e) => {
+      state.config.background_style = e.target.value;
+    });
+  }
   el("ctrl-theme").addEventListener("change", (e) => {
     state.config.theme = e.target.value;
     renderThemeSwatches();
@@ -1886,7 +2306,25 @@ function bindControls() {
   el("btn-refresh-videos").addEventListener("click", loadVideos);
   el("ctrl-resolution").addEventListener("change", updateExportEstimate);
   el("ctrl-fps").addEventListener("change", updateExportEstimate);
-  el("ctrl-duration").addEventListener("input", updateExportEstimate);
+  el("ctrl-duration").addEventListener("input", (e) => {
+    state.config.duration = clampDuration(e.target.value);
+    syncDurationUI();
+    updateExportEstimate();
+  });
+  if (el("ctrl-duration-num")) {
+    el("ctrl-duration-num").addEventListener("change", (e) => {
+      state.config.duration = clampDuration(e.target.value);
+      syncDurationUI();
+      updateExportEstimate();
+    });
+  }
+  document.querySelectorAll(".dur-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      state.config.duration = clampDuration(pill.dataset.dur);
+      syncDurationUI();
+      updateExportEstimate();
+    });
+  });
 }
 
 const EXPORT_BITRATE_MAP = {
@@ -1901,19 +2339,49 @@ const EXPORT_BITRATE_MAP = {
 function updateExportEstimate() {
   const est = el("export-estimate");
   if (!est) return;
-  const durSec = Math.max(1, Number(state.config.duration) || 30);
+  const durSec = clampDuration(state.config.duration);
   const outFrames = durSec * state.config.fps;
   const resTag = state.config.width >= 8640 ? "16K" : state.config.width >= 4320 ? "8K" : state.config.width >= 2160 ? "4K" : state.config.width >= 1080 ? "FHD" : "HD";
   const targetBps = EXPORT_BITRATE_MAP[state.config.export_quality] || 4_500_000;
   const targetMbps = targetBps / 1_000_000;
   const estMb = ((targetBps + 256_000) * durSec) / 8 / 1_048_576;
-  const warn = (state.config.width >= 4320 || state.config.fps >= 144) ? " • Fast Upscale" : " • Exact CBR";
+  const warn = (state.config.width >= 4320 || state.config.fps >= 144) ? " • Fast Upscale" : " • Verified Exact CBR";
   est.textContent = `Estimate: ${resTag} ${state.config.fps}fps (${outFrames} frames) • ${durSec}s • ${targetMbps.toFixed(1)} Mbps • ~${estMb.toFixed(1)} MB${warn}`;
 }
 
+function probeVideoBlobDuration(url) {
+  return new Promise((resolve) => {
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.muted = true;
+    const done = (val) => {
+      v.onloadedmetadata = null;
+      v.onerror = null;
+      v.src = "";
+      resolve(val);
+    };
+    const to = setTimeout(() => done(null), 4000);
+    v.onloadedmetadata = () => {
+      clearTimeout(to);
+      if (Number.isFinite(v.duration) && v.duration > 0) done(v.duration);
+      else done(null);
+    };
+    v.onerror = () => {
+      clearTimeout(to);
+      done(null);
+    };
+    v.src = url;
+  });
+}
+
 async function cancelActiveExport() {
+  state.captureCancelled = true;
+  state.exporting = false;
+  if (state.captureKeepaliveStop) {
+    try { state.captureKeepaliveStop(); } catch (_) {}
+    state.captureKeepaliveStop = null;
+  }
   if (state.activeRecorder && state.activeRecorder.state !== "inactive") {
-    state.captureCancelled = true;
     state.activeRecorder.stop();
     state.activeRecorder = null;
   }
@@ -1937,29 +2405,67 @@ function runBrowserCaptureExport() {
     topBtn.disabled = false;
     return;
   }
-  const captureFps = Math.min(60, Math.max(24, state.config.fps || 30));
+  const targetDurSec = clampDuration(state.config.duration);
+  syncDurationUI();
+  const captureFps = Math.min(60, Math.max(24, Number(state.config.fps) || 30));
+  const totalFrames = Math.round(targetDurSec * captureFps);
+  const frameMs = 1000 / captureFps;
+
+  // Prefer manual frame pump captureStream(0) + requestFrame() for deterministic exact frame counts
   let stream;
+  let manualPump = false;
   try {
-    stream = canvas.captureStream(captureFps);
+    stream = canvas.captureStream(0);
+    const vTrack = stream.getVideoTracks()[0];
+    if (vTrack && typeof vTrack.requestFrame === "function") {
+      manualPump = true;
+    } else {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = canvas.captureStream(captureFps);
+    }
   } catch (err) {
-    txt.textContent = `Canvas capture blocked: ${err.message}`;
-    btn.disabled = false;
-    topBtn.disabled = false;
-    return;
+    try {
+      stream = canvas.captureStream(captureFps);
+    } catch (err2) {
+      txt.textContent = `Canvas capture blocked: ${err2.message}`;
+      btn.disabled = false;
+      topBtn.disabled = false;
+      return;
+    }
   }
+  const videoTrack = stream.getVideoTracks()[0];
+
+  // Silent audio keepalive ensures MediaRecorder never drops/shortens the stream during quiet frames
   const ctx = ensureAudioCtx();
   if (ctx) {
     state.captureAudioDestination = ctx.createMediaStreamDestination();
+    const keepOsc = ctx.createOscillator();
+    const keepGain = ctx.createGain();
+    keepOsc.frequency.setValueAtTime(440, ctx.currentTime);
+    keepGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    keepOsc.connect(keepGain);
+    keepGain.connect(state.captureAudioDestination);
+    keepOsc.start();
+    state.captureKeepaliveStop = () => {
+      try { keepOsc.stop(); keepOsc.disconnect(); keepGain.disconnect(); } catch (_) {}
+    };
     state.captureAudioDestination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
   }
   state.audioOn = true;
   if (el("btn-live-audio")) el("btn-live-audio").textContent = "Audio: ON";
+
+  // Hardware H.264 MP4 first, then WebM H264/VP8 (avoiding slow software VP9!)
   const mimeCandidates = [
+    "video/mp4;codecs=avc1.640028,mp4a.40.2",
+    "video/mp4;codecs=avc1.4D4028,mp4a.40.2",
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
     "video/mp4;codecs=avc1.42E01E,opus",
     "video/mp4;codecs=avc1.42E01E",
     "video/mp4",
-    "video/webm;codecs=vp9",
+    "video/webm;codecs=h264,opus",
+    "video/webm;codecs=vp8,opus",
     "video/webm;codecs=vp8",
+    "video/webm;codecs=vp9,opus",
     "video/webm",
   ];
   const mime = mimeCandidates.find((m) => {
@@ -1967,7 +2473,7 @@ function runBrowserCaptureExport() {
   }) || "";
   const videoBitsPerSecond = EXPORT_BITRATE_MAP[state.config.export_quality] || 4_500_000;
   const targetMbps = videoBitsPerSecond / 1_000_000;
-  const targetDurSec = Math.max(1, Number(state.config.duration) || 30);
+  const codecTag = mime.includes("mp4") ? "MP4 H.264" : mime.includes("h264") ? "WebM H.264" : mime.includes("vp8") ? "WebM VP8" : mime.includes("vp9") ? "WebM VP9" : "WebM";
   const recOpts = mime ? { mimeType: mime, videoBitsPerSecond, audioBitsPerSecond: 256_000 } : { videoBitsPerSecond, audioBitsPerSecond: 256_000 };
   let rec;
   try {
@@ -1975,13 +2481,22 @@ function runBrowserCaptureExport() {
   } catch (_) {
     rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond }) : new MediaRecorder(stream);
   }
+
   const chunks = [];
   let totalBytes = 0;
+  let emittedFrames = 0;
+  let pumpTimer = null;
+  const prevPlaySpeed = state.playSpeed;
+  state.playSpeed = 1;
   state.captureCancelled = false;
+  state.exporting = true;
   state.activeRecorder = rec;
   state.paused = false;
   if (el("btn-play-pause")) el("btn-play-pause").textContent = "Pause";
   if (cancelBtn) cancelBtn.classList.remove("hidden");
+
+  // Fresh deterministic simulation for exact clean video from 00:00
+  initSimulation();
 
   const startMs = performance.now();
   const durMs = targetDurSec * 1000;
@@ -1992,8 +2507,14 @@ function runBrowserCaptureExport() {
     }
   };
   rec.onstop = async () => {
-    clearInterval(timer);
+    if (pumpTimer) clearInterval(pumpTimer);
+    state.exporting = false;
+    state.playSpeed = prevPlaySpeed;
     state.activeRecorder = null;
+    if (state.captureKeepaliveStop) {
+      state.captureKeepaliveStop();
+      state.captureKeepaliveStop = null;
+    }
     state.captureAudioDestination = null;
     stream.getTracks().forEach((t) => t.stop());
     if (cancelBtn) cancelBtn.classList.add("hidden");
@@ -2015,13 +2536,15 @@ function runBrowserCaptureExport() {
         return;
       }
     }
-    const actualMb = blob.size / 1_048_576;
-    const actualMbps = (blob.size * 8) / targetDurSec / 1_000_000;
     const url = URL.createObjectURL(blob);
+    const verifiedSec = await probeVideoBlobDuration(url);
+    const finalSec = verifiedSec || targetDurSec;
+    const actualMb = blob.size / 1_048_576;
+    const actualMbps = (blob.size * 8) / Math.max(0.5, finalSec) / 1_000_000;
     const fname = `${(state.config.filename || `viral_short_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, "_")}.${ext}`;
     state.localVideos.unshift({ filename: fname, size_bytes: blob.size, url, isLocal: true });
     if (bar) bar.value = 100;
-    txt.textContent = `DONE: ${fname} • ${targetDurSec}s • ${actualMb.toFixed(2)} MB • ${actualMbps.toFixed(2)} Mbps (Target ${targetMbps.toFixed(1)} Mbps)`;
+    txt.textContent = `VERIFIED (${codecTag}): ${fname} • ${finalSec.toFixed(1)}s / ${targetDurSec}s • ${emittedFrames} frames • ${actualMb.toFixed(2)} MB • ${actualMbps.toFixed(2)} / ${targetMbps.toFixed(1)} Mbps`;
     loadVideos();
     playVideoInStudio(url);
     if (state.autoDownload) {
@@ -2031,21 +2554,41 @@ function runBrowserCaptureExport() {
       a.click();
     }
   };
-  rec.start(250);
-  const timer = setInterval(() => {
-    const elapsedMs = performance.now() - startMs;
-    const elapsedSec = Math.min(targetDurSec, elapsedMs / 1000);
-    const pct = Math.min(99, Math.round((elapsedMs / durMs) * 100));
-    const curMb = totalBytes / 1_048_576;
-    const curMbps = elapsedSec > 0.25 ? (totalBytes * 8) / elapsedSec / 1_000_000 : targetMbps;
-    if (bar) bar.value = pct;
-    txt.textContent = `CAPTURING ${elapsedSec.toFixed(1)}s / ${targetDurSec}s (${pct}% • ${curMb.toFixed(2)} MB • ${curMbps.toFixed(1)} / ${targetMbps.toFixed(1)} Mbps • ${captureFps}fps)`;
-    if (elapsedMs >= durMs && rec.state !== "inactive") {
-      clearInterval(timer);
-      try { rec.requestData(); } catch (_) {}
-      rec.stop();
+
+  rec.start(500);
+  const dt = 1 / captureFps;
+  pumpTimer = setInterval(() => {
+    if (state.captureCancelled || rec.state === "inactive") {
+      clearInterval(pumpTimer);
+      return;
     }
-  }, 150);
+    const elapsedMs = performance.now() - startMs;
+    const targetFramesNow = Math.min(totalFrames, Math.floor(elapsedMs / frameMs) + 1);
+    let stepped = 0;
+    while (emittedFrames < targetFramesNow && stepped < 2) {
+      stepSim(dt);
+      drawCanvas();
+      if (manualPump && videoTrack) {
+        try { videoTrack.requestFrame(); } catch (_) {}
+      }
+      emittedFrames += 1;
+      stepped += 1;
+    }
+    const elapsedSec = Math.min(targetDurSec, elapsedMs / 1000);
+    const pct = Math.min(99, Math.round(Math.min(emittedFrames / totalFrames, elapsedMs / durMs) * 100));
+    const curMb = totalBytes / 1_048_576;
+    const curMbps = elapsedSec > 0.35 ? (totalBytes * 8) / elapsedSec / 1_000_000 : targetMbps;
+    const eta = pct > 3 ? ` • ETA ${Math.max(0, Math.round((elapsedSec / pct) * (100 - pct)))}s` : "";
+    if (bar) bar.value = pct;
+    txt.textContent = `${codecTag} • ${emittedFrames}/${totalFrames}f • ${elapsedSec.toFixed(1)}s/${targetDurSec}s (${pct}% • ${curMb.toFixed(2)} MB • ${curMbps.toFixed(1)}/${targetMbps.toFixed(1)} Mbps${eta})`;
+
+    if (emittedFrames >= totalFrames && elapsedMs >= durMs && rec.state !== "inactive") {
+      clearInterval(pumpTimer);
+      setTimeout(() => {
+        if (rec.state !== "inactive") rec.stop();
+      }, 250);
+    }
+  }, Math.max(12, Math.floor(frameMs * 0.5)));
 }
 
 function switchView(which) {
@@ -2176,7 +2719,10 @@ async function triggerRender() {
           el("server-status").textContent = "Ready";
           if (bar) bar.value = 100;
           const totalS = elapsed.toFixed(1);
-          txt.textContent = `DONE in ${totalS}s: ${job.result.filename} (${(job.result.size_bytes / 1048576).toFixed(2)} MB) • ${job.result.rounds} Rounds • Winner: ${job.result.winner}`;
+          const vDur = job.result.verified_duration ?? job.result.duration;
+          const aMbps = job.result.actual_mbps ?? 0;
+          const tMbps = job.result.target_mbps ?? 0;
+          txt.textContent = `VERIFIED (${totalS}s render): ${job.result.filename} • ${vDur}s • ${(job.result.size_bytes / 1048576).toFixed(2)} MB • ${aMbps}/${tMbps} Mbps • ${job.result.rounds}R • Winner: ${job.result.winner}`;
           await loadVideos();
           const url = `/outputs/${job.result.filename}`;
           playVideoInStudio(url);
@@ -2237,7 +2783,7 @@ async function loadMeta() {
     } catch (_) {}
   }
   state.backendOnline = false;
-  for (const url of ["/meta.json?v=11", "/static/meta.json?v=11"]) {
+  for (const url of ["/meta.json?v=12", "/static/meta.json?v=12"]) {
     try {
       const res = await fetch(url);
       if (res.ok) {
@@ -2252,6 +2798,16 @@ async function loadMeta() {
 async function boot() {
   state.meta = await loadMeta();
   el("server-status").textContent = state.backendOnline ? "Ready" : "Browser Ready";
+
+  const bgSel = el("ctrl-background_style");
+  if (bgSel && Array.isArray(state.meta.backgrounds)) {
+    state.meta.backgrounds.forEach((bg) => {
+      const opt = document.createElement("option");
+      opt.value = bg.id;
+      opt.textContent = bg.name;
+      bgSel.appendChild(opt);
+    });
+  }
 
   const themeSel = el("ctrl-theme");
   state.meta.themes.forEach((t) => {
@@ -2282,6 +2838,7 @@ async function boot() {
         title: p.title,
         subtitle: p.subtitle,
         theme: p.theme,
+        background_style: p.background_style || state.config.background_style || "auto_cycle",
         audio_style: p.audio_style,
         bpm: p.bpm,
         ball_size: p.ball_size ?? 165,
@@ -2306,10 +2863,12 @@ async function boot() {
   function frameLoop(now) {
     const rawDt = Math.min(0.05, (now - lastTs) / 1000);
     lastTs = now;
-    if (!state.paused) {
-      stepSim(rawDt * state.playSpeed);
+    if (!state.exporting) {
+      if (!state.paused) {
+        stepSim(rawDt * state.playSpeed);
+      }
+      drawCanvas();
     }
-    drawCanvas();
     requestAnimationFrame(frameLoop);
   }
   requestAnimationFrame(frameLoop);

@@ -20,7 +20,7 @@ if str(STUDIO_DIR) not in sys.path:
     sys.path.insert(0, str(STUDIO_DIR))
 
 from countries import COUNTRIES, ensure_flag_file
-from engine import AUDIO_STYLE_ALIASES, AUDIO_STYLES, MODE_ALIASES, MODES, THEMES, RenderConfig, render_short
+from engine import AUDIO_STYLE_ALIASES, AUDIO_STYLES, BACKGROUNDS, MODE_ALIASES, MODES, THEMES, RenderConfig, render_short
 
 WORKSPACE_ROOT = STUDIO_DIR.parent
 OUTPUTS_DIR = WORKSPACE_ROOT / "outputs"
@@ -41,8 +41,11 @@ async def no_cache_static(request, call_next):
     return response
 
 
+PUBLIC_FLAGS_DIR = WORKSPACE_ROOT / "public" / "assets" / "flags"
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.mount("/ViralShortsStudio/static", StaticFiles(directory=str(STATIC_DIR)), name="studio_static")
+if PUBLIC_FLAGS_DIR.is_dir():
+    app.mount("/assets/flags", StaticFiles(directory=str(PUBLIC_FLAGS_DIR)), name="public_flags_static")
 if FLAGS_DIR.is_dir():
     app.mount("/CountryFlagsBattleShorts/assets/flags", StaticFiles(directory=str(FLAGS_DIR)), name="flags_static")
 
@@ -227,6 +230,74 @@ PRESETS = [
         "fighters_per_round": 4,
         "bass_boost": 1.7,
     },
+    {
+        "id": "meteor_chaos",
+        "label": "Meteor Storm",
+        "mode": "meteor_storm",
+        "countries": list(COUNTRIES.keys()),
+        "title": "METEOR STORM ROYALE",
+        "subtitle": "DODGE THE FIREBALLS!",
+        "theme": "volcano_core",
+        "background_style": "lava_fissures",
+        "audio_style": "mega_bass",
+        "bpm": 156,
+        "ball_size": 160,
+        "tournament_loop": True,
+        "infinity_loop": True,
+        "fighters_per_round": 4,
+        "bass_boost": 1.8,
+    },
+    {
+        "id": "gravity_flip_chaos",
+        "label": "Gravity Flip",
+        "mode": "gravity_flip",
+        "countries": ["IN", "US", "JP", "KR", "BR", "FR", "DE", "GB"],
+        "title": "GRAVITY FLIP ARENA",
+        "subtitle": "WORLD KEEPS SPINNING!",
+        "theme": "neon_tokyo",
+        "background_style": "hypno_spiral",
+        "audio_style": "hyper_trap",
+        "bpm": 152,
+        "ball_size": 160,
+        "tournament_loop": True,
+        "infinity_loop": True,
+        "fighters_per_round": 4,
+        "bass_boost": 1.6,
+    },
+    {
+        "id": "lightning_strike",
+        "label": "Lightning Arena",
+        "mode": "lightning_arena",
+        "countries": list(COUNTRIES.keys())[:16],
+        "title": "LIGHTNING STRIKE!",
+        "subtitle": "SURVIVE THE STORM!",
+        "theme": "electric_cobalt",
+        "background_style": "warp_tunnel",
+        "audio_style": "epic_bass",
+        "bpm": 148,
+        "ball_size": 155,
+        "tournament_loop": True,
+        "infinity_loop": True,
+        "fighters_per_round": 4,
+        "bass_boost": 1.7,
+    },
+    {
+        "id": "laser_turret",
+        "label": "Laser Siege",
+        "mode": "laser_siege",
+        "countries": ["US", "CN", "RU", "IN", "JP", "DE", "FR", "BR"],
+        "title": "LASER TURRET SIEGE",
+        "subtitle": "DON'T TOUCH THE BEAM!",
+        "theme": "crimson_fury",
+        "background_style": "radar_pulse",
+        "audio_style": "phonk",
+        "bpm": 160,
+        "ball_size": 155,
+        "tournament_loop": True,
+        "infinity_loop": True,
+        "fighters_per_round": 4,
+        "bass_boost": 1.8,
+    },
 ]
 
 
@@ -236,7 +307,8 @@ class RenderRequest(BaseModel):
     title: str = "COUNTRY FLAGS BATTLE"
     subtitle: str = "WIN = NEXT ROUND!"
     theme: str = "cyber_neon"
-    duration: int = Field(default=45, ge=15, le=180)
+    background_style: str = "auto_cycle"
+    duration: int = Field(default=45, ge=15, le=300)
     fps: int = Field(default=30)
     width: int = Field(default=720)
     height: int = Field(default=1280)
@@ -325,6 +397,7 @@ def get_meta() -> dict[str, Any]:
             clean_presets.append({**p, "countries": valid_c})
     return {
         "modes": [{"id": k, "name": v} for k, v in MODES.items()],
+        "backgrounds": [{"id": k, "name": v} for k, v in BACKGROUNDS.items()],
         "themes": [{"id": k, "name": v["name"], "hex": v["hex"]} for k, v in THEMES.items()],
         "audio_styles": [
             {"id": k, "name": v, "family": AUDIO_STYLE_ALIASES.get(k, k)}
@@ -379,6 +452,7 @@ def start_render(req: RenderRequest) -> dict[str, str]:
         title=req.title or "VIRAL SHORTS BATTLE",
         subtitle=req.subtitle or "WIN = NEXT ROUND!",
         theme=req.theme,
+        background_style=req.background_style if req.background_style in BACKGROUNDS else "auto_cycle",
         duration=req.duration,
         fps=req.fps,
         width=req.width,
