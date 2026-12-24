@@ -388,6 +388,31 @@ def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/2index")
+@app.get("/2index.html")
+def longform_index() -> FileResponse:
+    pub_two = WORKSPACE_ROOT / "public" / "2index.html"
+    if pub_two.is_file():
+        return FileResponse(pub_two)
+    return FileResponse(STATIC_DIR / "2index.html")
+
+
+@app.get("/longform.css")
+def longform_css() -> FileResponse:
+    pub_css = WORKSPACE_ROOT / "public" / "longform.css"
+    if pub_css.is_file():
+        return FileResponse(pub_css, media_type="text/css")
+    return FileResponse(STATIC_DIR / "longform.css", media_type="text/css")
+
+
+@app.get("/longform.js")
+def longform_js() -> FileResponse:
+    pub_js = WORKSPACE_ROOT / "public" / "longform.js"
+    if pub_js.is_file():
+        return FileResponse(pub_js, media_type="application/javascript")
+    return FileResponse(STATIC_DIR / "longform.js", media_type="application/javascript")
+
+
 @app.get("/api/meta")
 def get_meta() -> dict[str, Any]:
     clean_presets = []

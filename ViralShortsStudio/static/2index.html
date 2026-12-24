@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2index — YouTube Country Flags Long-Form & Live CMS</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2300e5ff'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='28' fill='%23060812'>LF</text></svg>">
+  <link rel="stylesheet" href="/longform.css?v=1">
+</head>
+<body>
+  <header class="lf-header">
+    <div class="lf-brand">
+      <span class="lf-badge" aria-hidden="true">16:9</span>
+      <div>
+        <h1>Country Flags Long-Form &amp; Live CMS</h1>
+        <p class="lf-sub">Separate 16:9 YouTube Studio • 103 Offline Flags • Tournament Builder, Live Planner, SEO, Thumbnails, Analytics &amp; RPM</p>
+      </div>
+    </div>
+    <div class="lf-header-right">
+      <span class="status-chip status-offline" id="api-status-chip" title="YouTube Data / Live / Analytics APIs are not connected">Offline Local Mode</span>
+      <span class="status-chip" id="flags-status-chip">Flags: Loading...</span>
+    </div>
+  </header>
+
+  <nav class="lf-tabs-bar" aria-label="Content management modules">
+    <div class="lf-tablist" role="tablist" aria-label="Long-Form Studio modules">
+      <button type="button" role="tab" id="tab-builder" aria-selected="true" tabindex="0" data-panel="panel-builder">1. Long-Form Builder</button>
+      <button type="button" role="tab" id="tab-live" aria-selected="false" tabindex="-1" data-panel="panel-live">2. Live Planner</button>
+      <button type="button" role="tab" id="tab-seo" aria-selected="false" tabindex="-1" data-panel="panel-seo">3. Discovery &amp; SEO</button>
+      <button type="button" role="tab" id="tab-thumb" aria-selected="false" tabindex="-1" data-panel="panel-thumb">4. Thumbnail Studio</button>
+      <button type="button" role="tab" id="tab-analytics" aria-selected="false" tabindex="-1" data-panel="panel-analytics">5. Content Analytics</button>
+      <button type="button" role="tab" id="tab-money" aria-selected="false" tabindex="-1" data-panel="panel-money">6. Monetization</button>
+    </div>
+  </nav>
+
+  <main class="lf-main">
+    <!-- ==================== 1. LONG-FORM VIDEO BUILDER ==================== -->
+    <section role="tabpanel" id="panel-builder" aria-labelledby="tab-builder" class="lf-panel">
+      <div class="panel-inner builder-layout">
+        <aside class="card">
+          <div class="card-head">
+            <h2>Long-Form Video Setup (16:9)</h2>
+          </div>
+          <label class="field">
+            <span>Video Title</span>
+            <input type="text" id="lf-title" maxlength="90" value="103 Country Flags World Championship — 15 Min Battle">
+          </label>
+          <label class="field">
+            <span>Subtitle / Hook</span>
+            <input type="text" id="lf-subtitle" maxlength="60" value="ELIMINATION TOURNAMENT • REAL PHYSICS">
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Target Duration</span>
+              <select id="lf-duration">
+                <option value="300">5 Minutes (300s)</option>
+                <option value="600">10 Minutes (600s)</option>
+                <option value="900" selected>15 Minutes (900s)</option>
+                <option value="1800">30 Minutes (1800s)</option>
+                <option value="3600">1 Hour (3600s)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Tournament Format</span>
+              <select id="lf-format">
+                <option value="single_elim" selected>Single Elimination Bracket</option>
+                <option value="group_knockout">Group Stage + Knockout</option>
+                <option value="india_vs_world">India vs World Marathon</option>
+                <option value="endless_royale">Endless Country Royale</option>
+                <option value="battle_loop">Championship Loop</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Elimination Rule</span>
+              <select id="lf-elim-rule">
+                <option value="last_standing" selected>Last Flag Standing</option>
+                <option value="hp_threshold">Lowest HP Eliminated</option>
+                <option value="time_limit">Round Time Limit KO</option>
+                <option value="best_of_3">Best of 3 Wins</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Fighters / Round</span>
+              <select id="lf-fighters-per-round">
+                <option value="2">2 (1v1 Duel)</option>
+                <option value="4" selected>4 (Quad Arena)</option>
+                <option value="6">6 (Hex Brawl)</option>
+                <option value="8">8 (Octo Chaos)</option>
+                <option value="12">12 (Mega Heat)</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Total Rounds</span>
+              <input type="number" id="lf-rounds" min="2" max="64" value="12">
+            </label>
+            <label class="field">
+              <span>Theme Palette</span>
+              <select id="lf-theme">
+                <option value="neon_arena" selected>Neon Cyber Arena</option>
+                <option value="gold_champ">Championship Gold</option>
+                <option value="crimson_war">Crimson Showdown</option>
+                <option value="emerald_earth">Emerald Geography</option>
+                <option value="royal_violet">Ultraviolet Storm</option>
+              </select>
+            </label>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="lf-auto-announce" checked>
+            <span>Automatic Winner Announcements &amp; Championship Ending</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="lf-carry-hp" checked>
+            <span>Carry Winner Streak &amp; Partial HP Heal Between Rounds</span>
+          </label>
+
+          <div class="section-divider"></div>
+          <div class="card-head">
+            <h3>Countries (<span id="lf-country-count">16</span>/103)</h3>
+            <div class="btn-row">
+              <button type="button" class="btn btn-xs btn-accent" id="lf-pick-all">All 103</button>
+              <button type="button" class="btn btn-xs" id="lf-pick-32">32</button>
+              <button type="button" class="btn btn-xs" id="lf-pick-16">16</button>
+              <button type="button" class="btn btn-xs" id="lf-pick-india">IN vs World</button>
+            </div>
+          </div>
+          <input type="search" id="lf-country-search" placeholder="Search 103 countries...">
+          <div class="country-picker" id="lf-country-picker"></div>
+        </aside>
+
+        <div class="builder-stage">
+          <div class="card stage-card">
+            <div class="stage-head">
+              <div>
+                <h2 id="lf-stage-label">16:9 Landscape Broadcast Canvas (1280×720)</h2>
+                <p class="muted" id="lf-match-status">Ready — Press Play to start simulation</p>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-accent" id="lf-btn-play">Play / Pause</button>
+                <button type="button" class="btn" id="lf-btn-restart">New Tournament</button>
+                <button type="button" class="btn" id="lf-btn-next-round">Skip Round</button>
+              </div>
+            </div>
+            <div class="canvas-aspect-16x9">
+              <canvas id="lf-canvas" width="1280" height="720"></canvas>
+            </div>
+            <div class="export-strip">
+              <div class="export-meta">
+                <label class="field inline-field">
+                  <span>Export Segment (s)</span>
+                  <select id="lf-export-seconds">
+                    <option value="30">30s Verified Preview Clip</option>
+                    <option value="60">60s Clip</option>
+                    <option value="300">5 Min (300s Full)</option>
+                    <option value="600">10 Min (600s)</option>
+                    <option value="900">15 Min (900s)</option>
+                    <option value="1800">30 Min (1800s)</option>
+                    <option value="3600">1 Hour (3600s)</option>
+                  </select>
+                </label>
+                <label class="field inline-field">
+                  <span>Bitrate (Mbps)</span>
+                  <select id="lf-export-mbps">
+                    <option value="4500000">4.5 Mbps (Fast)</option>
+                    <option value="8000000" selected>8.0 Mbps (1080/720 YouTube)</option>
+                    <option value="12000000">12.0 Mbps (Crisp Gaming)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-accent" id="lf-btn-export-video">Export 16:9 Video</button>
+                <button type="button" class="btn btn-danger hidden" id="lf-btn-cancel-export">Cancel</button>
+                <button type="button" class="btn" id="lf-btn-export-blueprint">Export Blueprint JSON</button>
+              </div>
+              <progress id="lf-export-progress" max="100" value="0" class="hidden"></progress>
+              <p class="muted" id="lf-export-status">Note: Long 30m–60m browser recordings run in real time. For fastest multi-hour H.264 MP4, export the Blueprint JSON and use FFmpeg/OBS locally.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Championship Standings &amp; Live Bracket Feed</h2>
+              <span class="badge" id="lf-round-badge">Round 1 / 12</span>
+            </div>
+            <div class="standings-grid" id="lf-standings-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. LIVE CONTENT PLANNER ==================== -->
+    <section role="tabpanel" id="panel-live" aria-labelledby="tab-live" class="lf-panel" hidden="until-found">
+      <div class="panel-inner">
+        <div class="honest-notice">
+          <strong>Honest Live Status:</strong> Official YouTube Live Streaming API is <strong>not connected</strong> in this browser app. This studio does <strong>not</strong> start a YouTube live broadcast automatically. Use these real 16:9 Broadcast Screens, overlays &amp; schedules with <strong>OBS Studio</strong> (Browser/Window Capture + your YouTube Stream Key stored safely inside OBS) or for offline recording.
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <h2>Live Broadcast Screen Switcher (16:9)</h2>
+            </div>
+            <div class="screen-pills" role="group" aria-label="Broadcast scenes">
+              <button type="button" class="btn btn-xs scene-btn active" data-scene="starting_soon">Starting Soon</button>
+              <button type="button" class="btn btn-xs scene-btn" data-scene="countdown">Countdown</button>
+              <button type="button" class="btn btn-xs scene-btn" data-scene="live_scoreboard">Live Scoreboard</button>
+              <button type="button" class="btn btn-xs scene-btn" data-scene="ending">Ending Screen</button>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span>Stream Title</span>
+                <input type="text" id="live-title" value="LIVE: 103 Country Flags Elimination Tournament">
+              </label>
+              <label class="field">
+                <span>Countdown (Seconds)</span>
+                <input type="number" id="live-countdown-sec" min="10" max="3600" value="300">
+              </label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-accent" id="live-timer-toggle">Start / Pause Countdown</button>
+              <button type="button" class="btn" id="live-timer-reset">Reset Timer</button>
+              <button type="button" class="btn" id="live-snap-png">Download Screen PNG</button>
+            </div>
+            <div class="canvas-aspect-16x9 mt-1">
+              <canvas id="live-canvas" width="1280" height="720"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Stream Metadata &amp; Schedule Generator</h2>
+              <button type="button" class="btn btn-xs btn-accent" id="live-gen-schedule">Generate Schedule</button>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span>Stream Start (Local)</span>
+                <input type="datetime-local" id="live-start-time">
+              </label>
+              <label class="field">
+                <span>Minutes per Match</span>
+                <input type="number" id="live-match-mins" min="1" max="30" value="3">
+              </label>
+            </div>
+            <label class="field">
+              <span>Live Description Concept</span>
+              <textarea id="live-desc" rows="4" readonly></textarea>
+            </label>
+            <div class="btn-row mb-1">
+              <button type="button" class="btn btn-xs" id="live-copy-desc">Copy Description</button>
+              <button type="button" class="btn btn-xs" id="live-export-schedule">Export Schedule CSV</button>
+            </div>
+            <div tabindex="0" role="region" aria-labelledby="schedule-caption" class="table-wrapper">
+              <table class="data-table">
+                <caption id="schedule-caption">Generated Tournament Match Sequence</caption>
+                <thead>
+                  <tr>
+                    <th>Match</th>
+                    <th>Time</th>
+                    <th>Countries</th>
+                    <th>Stage</th>
+                  </tr>
+                </thead>
+                <tbody id="live-schedule-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. YOUTUBE GAMING DISCOVERY & SEO ==================== -->
+    <section role="tabpanel" id="panel-seo" aria-labelledby="tab-seo" class="lf-panel" hidden="until-found">
+      <div class="panel-inner two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Discovery &amp; Metadata Generator</h2>
+            <button type="button" class="btn btn-xs btn-accent" id="seo-generate">Generate From Builder</button>
+          </div>
+          <label class="field">
+            <span>Primary Content Pillar</span>
+            <select id="seo-pillar">
+              <option value="country_flags">Country Flags Battle</option>
+              <option value="geography_quiz">World Geography &amp; Map Quiz</option>
+              <option value="world_map_battle">World Map Elimination Battle</option>
+              <option value="country_tournament">Country Flags Tournament</option>
+              <option value="india_vs_world">India vs World Special</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Title Suggestions (click to select for preview)</span>
+            <div id="seo-title-list" class="choice-list"></div>
+          </label>
+          <label class="field">
+            <span>Optimized Description (with Real Timestamps)</span>
+            <textarea id="seo-description" rows="9"></textarea>
+          </label>
+          <div class="btn-row">
+            <button type="button" class="btn btn-xs btn-accent" id="seo-copy-desc">Copy Description</button>
+          </div>
+          <label class="field mt-1">
+            <span>Hashtags</span>
+            <input type="text" id="seo-hashtags">
+          </label>
+          <label class="field">
+            <span>Keywords / Tags (comma separated)</span>
+            <textarea id="seo-tags" rows="3"></textarea>
+          </label>
+          <div class="btn-row">
+            <button type="button" class="btn btn-xs" id="seo-copy-tags">Copy Tags</button>
+            <button type="button" class="btn btn-xs" id="seo-copy-all">Copy Full SEO Pack</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>YouTube Feed Preview &amp; Topic Categorization</h2>
+          </div>
+          <div class="yt-preview-card">
+            <div class="yt-preview-thumb">
+              <img id="seo-preview-thumb" alt="Thumbnail preview">
+              <span class="yt-duration-pill" id="seo-preview-duration">15:00</span>
+            </div>
+            <div class="yt-preview-info">
+              <div class="yt-preview-title" id="seo-preview-title">103 Country Flags World Championship</div>
+              <div class="yt-preview-meta">Country Flags Gaming • Preview before publishing</div>
+              <div class="yt-preview-desc" id="seo-preview-desc"></div>
+            </div>
+          </div>
+          <div class="section-divider"></div>
+          <h3>Recommended YouTube Gaming Categorization</h3>
+          <ul class="info-list" id="seo-categories">
+            <li><strong>Primary Category:</strong> Gaming (Video Category ID: 20)</li>
+            <li><strong>Topic Tags:</strong> Simulation / Physics Battle / World Geography / Tournament</li>
+            <li><strong>Language &amp; Audience:</strong> Global Visual Format (No language barrier; English title + country codes)</li>
+            <li><strong>Publish Checklist:</strong> Match title &amp; thumbnail accurately to real video duration &amp; contestants — no fake winners.</li>
+          </ul>
+          <p class="muted mt-1">Note: Publishing directly to YouTube requires official YouTube Data API v3 OAuth credentials stored securely on a backend server. Copy or export metadata safely here.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. THUMBNAIL STUDIO (16:9 PNG) ==================== -->
+    <section role="tabpanel" id="panel-thumb" aria-labelledby="tab-thumb" class="lf-panel" hidden="until-found">
+      <div class="panel-inner builder-layout">
+        <aside class="card">
+          <div class="card-head">
+            <h2>16:9 Thumbnail Designer</h2>
+          </div>
+          <label class="field">
+            <span>Template Layout</span>
+            <select id="th-template">
+              <option value="vs_duel" selected>VS Duel (Split Lightning)</option>
+              <option value="top_4">Top 4 Tournament Grid</option>
+              <option value="championship">Championship Finale</option>
+              <option value="all_103">All 103 Flags Royale</option>
+            </select>
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Left / Hero Country</span>
+              <select id="th-country-a"></select>
+            </label>
+            <label class="field">
+              <span>Right / Rival Country</span>
+              <select id="th-country-b"></select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Main Headline</span>
+            <input type="text" id="th-headline" maxlength="32" value="INDIA VS WORLD">
+          </label>
+          <label class="field">
+            <span>Sub-Badge Text (Honest Label)</span>
+            <input type="text" id="th-badge" maxlength="24" value="WHO WINS?">
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Corner Tag</span>
+              <select id="th-corner">
+                <option value="15 MIN">15 MIN</option>
+                <option value="30 MIN">30 MIN</option>
+                <option value="1 HOUR">1 HOUR</option>
+                <option value="103 FLAGS">103 FLAGS</option>
+                <option value="TOURNAMENT">TOURNAMENT</option>
+                <option value="LIVE PLAN">LIVE PLAN</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Accent Style</span>
+              <select id="th-palette">
+                <option value="cyan_magenta" selected>Cyan vs Magenta</option>
+                <option value="gold_dark">Championship Gold</option>
+                <option value="red_blue">Fire vs Ice</option>
+                <option value="emerald_cyan">World Geography</option>
+              </select>
+            </label>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="th-use-real-winner">
+            <span>Show Verified Winner from Last Completed Simulation (never fake)</span>
+          </label>
+          <div class="btn-row">
+            <button type="button" class="btn btn-accent" id="th-download">Download 1280×720 PNG</button>
+            <button type="button" class="btn" id="th-send-seo">Use in SEO Preview</button>
+          </div>
+          <p class="muted mt-1" id="th-honesty-note">Thumbnails use only your real local 103 flag PNGs and never fabricate fake winners or clickbait scores.</p>
+        </aside>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Live 1280×720 Thumbnail Canvas</h2>
+            <span class="badge">YouTube 16:9 Ready</span>
+          </div>
+          <div class="canvas-aspect-16x9">
+            <canvas id="th-canvas" width="1280" height="720"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. CONTENT ANALYTICS ==================== -->
+    <section role="tabpanel" id="panel-analytics" aria-labelledby="tab-analytics" class="lf-panel" hidden="until-found">
+      <div class="panel-inner">
+        <div class="honest-notice">
+          <strong>Manual Input Mode (Local Storage):</strong> Official YouTube Analytics API is <strong>not connected</strong>. Zero fake/mock numbers are preloaded. Enter your real video stats from YouTube Studio below (or import CSV) to analyze your best countries, formats, and retention.
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-card"><span>Total Views</span><strong id="kpi-views">0</strong></div>
+          <div class="kpi-card"><span>Impressions</span><strong id="kpi-impressions">0</strong></div>
+          <div class="kpi-card"><span>Avg CTR</span><strong id="kpi-ctr">0.0%</strong></div>
+          <div class="kpi-card"><span>Avg View Duration</span><strong id="kpi-avd">0:00</strong></div>
+          <div class="kpi-card"><span>Avg Retention</span><strong id="kpi-retention">0.0%</strong></div>
+        </div>
+
+        <div class="two-col mt-1">
+          <div class="card">
+            <div class="card-head">
+              <h2>Add Real Video Metrics</h2>
+            </div>
+            <form id="an-form" class="form-stack">
+              <label class="field">
+                <span>Video Title</span>
+                <input type="text" id="an-title" required placeholder="e.g. 103 Country Flags 15 Min Championship">
+              </label>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Format / Topic</span>
+                  <select id="an-format">
+                    <option value="Single Elimination">Single Elimination</option>
+                    <option value="India vs World">India vs World</option>
+                    <option value="Endless Royale">Endless Royale</option>
+                    <option value="Geography Quiz">Geography Quiz</option>
+                    <option value="Live Tournament">Live Tournament</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Featured Country (Top)</span>
+                  <select id="an-country"></select>
+                </label>
+              </div>
+              <div class="grid-3">
+                <label class="field">
+                  <span>Views</span>
+                  <input type="number" id="an-views" min="0" required value="0">
+                </label>
+                <label class="field">
+                  <span>Impressions</span>
+                  <input type="number" id="an-impressions" min="0" required value="0">
+                </label>
+                <label class="field">
+                  <span>CTR (%)</span>
+                  <input type="number" id="an-ctr" min="0" max="100" step="0.1" required value="0">
+                </label>
+              </div>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Avg View Duration (sec)</span>
+                  <input type="number" id="an-avd" min="0" required value="0">
+                </label>
+                <label class="field">
+                  <span>Audience Retention (%)</span>
+                  <input type="number" id="an-retention" min="0" max="100" step="0.1" required value="0">
+                </label>
+              </div>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-accent">Add Record</button>
+                <button type="button" class="btn" id="an-export-csv">Export CSV</button>
+                <button type="button" class="btn btn-danger" id="an-clear">Clear All</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Top Performing Countries &amp; Formats</h2>
+            </div>
+            <h3>By Country (Total Views)</h3>
+            <div id="an-chart-countries" class="bar-chart"></div>
+            <h3 class="mt-1">By Tournament Format (Total Views)</h3>
+            <div id="an-chart-formats" class="bar-chart"></div>
+          </div>
+        </div>
+
+        <div class="card mt-1">
+          <div class="card-head">
+            <h2>Saved Video Performance Records</h2>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="an-table-caption" class="table-wrapper">
+            <table class="data-table">
+              <caption id="an-table-caption">Manual YouTube Video Analytics Records</caption>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Format</th>
+                  <th>Country</th>
+                  <th>Views</th>
+                  <th>Impr.</th>
+                  <th>CTR</th>
+                  <th>AVD</th>
+                  <th>Retention</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="an-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. MONETIZATION & RPM ESTIMATOR ==================== -->
+    <section role="tabpanel" id="panel-money" aria-labelledby="tab-money" class="lf-panel" hidden="until-found">
+      <div class="panel-inner two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Revenue Estimation Inputs</h2>
+          </div>
+          <div class="honest-notice">
+            <strong>Disclaimer:</strong> Estimates use <strong>your entered RPM and real view counts</strong> strictly for planning. Actual YouTube earnings vary by geography, ad blockers, Shorts vs Long-Form, retention, and YouTube Partner Program eligibility. Nothing here is guaranteed or fetched from AdSense.
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Views Source</span>
+              <select id="mon-source">
+                <option value="analytics" selected>Actual Saved Analytics Total Views</option>
+                <option value="custom">Custom Planning Scenario</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Custom Monthly Views</span>
+              <input type="number" id="mon-custom-views" min="0" step="1000" value="0">
+            </label>
+          </div>
+          <div class="grid-3">
+            <label class="field">
+              <span>Estimated RPM (USD $)</span>
+              <input type="number" id="mon-rpm" min="0" max="100" step="0.05" value="1.50">
+            </label>
+            <label class="field">
+              <span>USD → INR Rate</span>
+              <input type="number" id="mon-fx" min="1" step="0.1" value="84">
+            </label>
+            <label class="field">
+              <span>Videos / Month</span>
+              <input type="number" id="mon-videos-mo" min="1" max="100" value="8">
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Estimated Revenue Dashboard</h2>
+          </div>
+          <div class="kpi-row">
+            <div class="kpi-card"><span>Views Used</span><strong id="mon-views-used">0</strong></div>
+            <div class="kpi-card"><span>Estimated Revenue (USD)</span><strong id="mon-rev-usd">$0.00</strong></div>
+            <div class="kpi-card"><span>Estimated Revenue (INR)</span><strong id="mon-rev-inr">₹0</strong></div>
+            <div class="kpi-card"><span>Per-Video Avg (USD)</span><strong id="mon-per-vid">$0.00</strong></div>
+          </div>
+          <div class="section-divider"></div>
+          <p class="muted" id="mon-note">Formula: (Views ÷ 1,000) × User RPM. Add real videos in tab 5 (Content Analytics) to compute from your actual performance data.</p>
+          <ul class="info-list mt-1">
+            <li><strong>Long-Form Advantage:</strong> Videos over 8 minutes are eligible for mid-roll ad placements once monetized in YPP.</li>
+            <li><strong>No Guaranteed Income:</strong> Gaming RPMs vary significantly by viewer country, seasonality, and watch time.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/longform.js?v=1"></script>
+</body>
+</html>

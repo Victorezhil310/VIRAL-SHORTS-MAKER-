@@ -77,12 +77,25 @@ class StaticDeploymentTests(unittest.TestCase):
         node = shutil.which("node")
         if node is None:
             self.skipTest("Node.js is unavailable")
-        subprocess.run(
-            [node, "--check", str(PUBLIC / "app.js")],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        for js_file in (PUBLIC / "app.js", PUBLIC / "longform.js"):
+            subprocess.run(
+                [node, "--check", str(js_file)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+    def test_longform_2index_is_separate_and_offline_clean(self) -> None:
+        html = (PUBLIC / "2index.html").read_text(encoding="utf-8")
+        js = (PUBLIC / "longform.js").read_text(encoding="utf-8")
+        self.assertIn("Long-Form", html)
+        self.assertIn('id="lf-canvas"', html)
+        self.assertIn('id="th-canvas"', html)
+        self.assertIn('id="live-canvas"', html)
+        self.assertIn('href="/longform.css?v=1"', html)
+        self.assertIn('src="/longform.js?v=1"', html)
+        self.assertNotIn("flagcdn", js)
+        self.assertNotIn("app.js", html)
 
 
 if __name__ == "__main__":
