@@ -13,7 +13,7 @@
       <span class="lf-badge" aria-hidden="true">16:9</span>
       <div>
         <h1>Country Flags Long-Form &amp; Live CMS</h1>
-        <p class="lf-sub">Separate 16:9 YouTube Studio • 103 Offline Flags • Tournament Builder, Live Planner, SEO, Thumbnails, Analytics &amp; RPM</p>
+        <p class="lf-sub">Separate 16:9 YouTube Studio • 248 Real Offline Flags • Universal Faststart MP4 Engine</p>
       </div>
     </div>
     <div class="lf-header-right">
@@ -47,7 +47,7 @@
           </div>
           <label class="field">
             <span>Video Title</span>
-            <input type="text" id="lf-title" maxlength="90" value="103 Country Flags World Championship — 15 Min Battle">
+            <input type="text" id="lf-title" maxlength="90" value="248 Country Flags World Championship — 15 Min Battle">
           </label>
           <label class="field">
             <span>Subtitle / Hook</span>
@@ -123,15 +123,15 @@
 
           <div class="section-divider"></div>
           <div class="card-head">
-            <h3>Countries (<span id="lf-country-count">16</span>/103)</h3>
+            <h3>Countries (<span id="lf-country-count">16</span>/248)</h3>
             <div class="btn-row">
-              <button type="button" class="btn btn-xs btn-accent" id="lf-pick-all">All 103</button>
+              <button type="button" class="btn btn-xs btn-accent" id="lf-pick-all">All 248</button>
               <button type="button" class="btn btn-xs" id="lf-pick-32">32</button>
               <button type="button" class="btn btn-xs" id="lf-pick-16">16</button>
               <button type="button" class="btn btn-xs" id="lf-pick-india">IN vs World</button>
             </div>
           </div>
-          <input type="search" id="lf-country-search" placeholder="Search 103 countries...">
+          <input type="search" id="lf-country-search" placeholder="Search 248 countries...">
           <div class="country-picker" id="lf-country-picker"></div>
         </aside>
 
@@ -159,21 +159,8 @@
                     <option value="15">15s Quick Test Clip</option>
                     <option value="30" selected>30s Verified Preview Clip</option>
                     <option value="60">60s Clip</option>
+                    <option value="120">2 Min (120s)</option>
                     <option value="300">5 Min (300s Full)</option>
-                    <option value="600">10 Min (600s)</option>
-                    <option value="900">15 Min (900s)</option>
-                    <option value="1800">30 Min (1800s)</option>
-                    <option value="3600">1 Hour (3600s)</option>
-                  </select>
-                </label>
-                <label class="field inline-field">
-                  <span>Format</span>
-                  <select id="lf-export-format">
-                    <option value="auto" selected>Auto Best (MP4 / WebM)</option>
-                    <option value="mp4">MP4 (H.264)</option>
-                    <option value="webm">WebM (VP9 / VP8)</option>
-                    <option value="mov">MOV (QuickTime)</option>
-                    <option value="mkv">MKV (Matroska)</option>
                   </select>
                 </label>
                 <label class="field inline-field">
@@ -181,25 +168,21 @@
                   <select id="lf-export-res">
                     <option value="1280x720" selected>1280×720 (HD)</option>
                     <option value="1920x1080">1920×1080 (Full HD)</option>
-                    <option value="2560x1440">2560×1440 (2K QHD)</option>
-                    <option value="3840x2160">3840×2160 (4K UHD)</option>
                   </select>
                 </label>
                 <label class="field inline-field">
                   <span>FPS</span>
                   <select id="lf-export-fps">
-                    <option value="30" selected>30 FPS (Best Mobile)</option>
+                    <option value="30" selected>30 FPS (Universal)</option>
                     <option value="60">60 FPS (Smooth)</option>
                   </select>
                 </label>
                 <label class="field inline-field">
-                  <span>Bitrate / Quality</span>
+                  <span>Quality</span>
                   <select id="lf-export-mbps">
                     <option value="4500000">4.5 Mbps (Fast)</option>
                     <option value="8000000" selected>8.0 Mbps (HD YouTube)</option>
-                    <option value="12000000">12.0 Mbps (Crisp Gaming)</option>
-                    <option value="18000000">18.0 Mbps (Ultra Sharp)</option>
-                    <option value="24000000">24.0 Mbps (4K Pro)</option>
+                    <option value="12000000">12.0 Mbps (Crisp)</option>
                   </select>
                 </label>
               </div>
@@ -638,6 +621,7 @@
     </section>
   </main>
 
+  <script src="/mp4-engine.js?v=1"></script>
   <script src="/longform.js?v=2"></script>
 </body>
 </html>

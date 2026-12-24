@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Viral Shorts Studio — 103 Flags, 40 Themes & Infinity Loop</title>
+  <title>Viral Shorts Studio — 248 Real Flags, Auto-Loop 12 Modes &amp; Universal MP4</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2338bdf8'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='32' fill='%23090b12'>VS</text></svg>">
   <link rel="stylesheet" href="/static/styles.css?v=14">
 </head>
@@ -13,7 +13,7 @@
       <span class="brand-badge" aria-hidden="true">VS</span>
       <div>
         <h1>Viral Shorts Studio</h1>
-        <p class="brand-sub">12 Real Modes • 11 Animated Backgrounds • 40 Themes • 103 Flags</p>
+        <p class="brand-sub">Auto-Loop 12 Modes • 248 Real Flags • 40 Themes • Universal MP4</p>
       </div>
     </div>
 
@@ -34,8 +34,9 @@
     <aside class="panel panel-left" aria-label="Creation and physics controls">
       <section class="card">
         <div class="card-head">
-          <h2>1. Real Battle Mode (12 Real)</h2>
+          <h2>1. Auto-Loop Battle Modes (12 Real)</h2>
         </div>
+        <label class="toggle-item"><input type="checkbox" id="ctrl-auto_cycle_modes" checked><span>Auto-Change Mode Every Round (&infin; Loop)</span></label>
         <div class="mode-grid" id="mode-grid"></div>
       </section>
 
@@ -46,20 +47,20 @@
         <div class="field-stack">
           <label class="field">
             <span>Top Headline</span>
-            <input type="text" id="input-title" maxlength="32" value="INDIA VS WORLD">
+            <input type="text" id="input-title" maxlength="32" value="248 COUNTRIES BATTLE">
           </label>
           <label class="field">
             <span>Sub-Hook</span>
-            <input type="text" id="input-subtitle" maxlength="38" value="WIN = NEXT ROUND!">
+            <input type="text" id="input-subtitle" maxlength="38" value="WIN = NEXT ROUND • NEW MODE!">
           </label>
         </div>
       </section>
 
       <section class="card">
         <div class="card-head">
-          <h2>3. Fighters (<span id="selected-count">8</span>/103)</h2>
+          <h2>3. Fighters (<span id="selected-count">248</span>/248)</h2>
           <div class="mini-actions">
-            <button type="button" class="btn btn-xs btn-primary" id="btn-all-103">All 103</button>
+            <button type="button" class="btn btn-xs btn-primary" id="btn-all-103">All 248</button>
             <button type="button" class="btn btn-xs" id="btn-top-24">24</button>
             <button type="button" class="btn btn-xs" id="btn-top-16">16</button>
             <button type="button" class="btn btn-xs" id="btn-random-4">Rand 4</button>
@@ -69,7 +70,7 @@
         <div class="selected-roster" id="selected-roster"></div>
         <label class="field">
           <span class="sr-only">Search countries</span>
-          <input type="search" id="country-search" placeholder="Search 103 countries (e.g. India, Japan, USA)...">
+          <input type="search" id="country-search" placeholder="Search 248 countries (e.g. India, Japan, USA)...">
         </label>
         <div class="country-grid" id="country-grid"></div>
       </section>
@@ -273,64 +274,36 @@
 
       <section class="card export-card">
         <div class="card-head">
-          <h2>8. All-in-One Smart Export Engine</h2>
+          <h2>8. Universal MP4 Engine (YouTube Ready)</h2>
         </div>
-        <label class="field">
-          <span>Export Engine Mode</span>
-          <select id="ctrl-export_engine">
-            <option value="auto" selected>Auto Smart Engine (FFmpeg / Verified Browser)</option>
-            <option value="backend_ffmpeg">Python FFmpeg Power Engine (Exact H.264 / Multi-Format)</option>
-            <option value="turbo_canvas">Verified Browser Engine (Mobile &amp; Web Ready)</option>
-          </select>
-        </label>
+        <p class="progress-text" id="export-capability-note">Single verified engine: Faststart H.264 MP4 with exact duration (never 00:00).</p>
         <div class="export-grid">
           <label class="field">
-            <span>Output Format</span>
-            <select id="ctrl-export_format">
-              <option value="auto" selected>Auto Best (MP4 / WebM)</option>
-              <option value="mp4">MP4 (H.264 Video)</option>
-              <option value="webm">WebM (VP9 / VP8 / H.264)</option>
-              <option value="mov">MOV (QuickTime H.264)</option>
-              <option value="mkv">MKV (Matroska)</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Speed / Quality</span>
+            <span>Video Quality</span>
             <select id="ctrl-export_quality">
-              <option value="ultra_fast" selected>Ultra Fast (4.5 Mbps)</option>
-              <option value="balanced">Balanced (7 Mbps HD)</option>
+              <option value="ultra_fast">Fast (4.5 Mbps)</option>
+              <option value="balanced" selected>Balanced HD (7 Mbps)</option>
               <option value="high_quality">High Quality (10 Mbps)</option>
-              <option value="ultra_quality">Ultra Quality (14 Mbps)</option>
-              <option value="studio_master">Studio Master (16 Mbps)</option>
-              <option value="cinematic_master">Cinematic Master (20 Mbps)</option>
+              <option value="ultra_quality">Ultra Sharp (14 Mbps)</option>
             </select>
           </label>
-        </div>
-        <div class="export-grid">
           <label class="field">
             <span>Frame Rate</span>
             <select id="ctrl-fps">
-              <option value="30" selected>30 FPS (Best Mobile)</option>
+              <option value="30" selected>30 FPS (Universal)</option>
               <option value="60">60 FPS (Smooth)</option>
-              <option value="90">90 FPS (Ultra / FFmpeg)</option>
-              <option value="120">120 FPS (Pro / FFmpeg)</option>
-              <option value="144">144 FPS (Esports / FFmpeg)</option>
-              <option value="240">240 FPS (Max / FFmpeg)</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Resolution</span>
-            <select id="ctrl-resolution">
-              <option value="720x1280" selected>720x1280 (HD 9:16)</option>
-              <option value="1080x1920">1080x1920 (Full HD 9:16)</option>
-              <option value="1440x2560">1440x2560 (2K 9:16)</option>
-              <option value="2160x3840">2160x3840 (4K UHD)</option>
-              <option value="4320x7680">4320x7680 (8K / FFmpeg)</option>
-              <option value="8640x15360">8640x15360 (16K / FFmpeg)</option>
             </select>
           </label>
         </div>
-        <p class="progress-text" id="export-capability-note">Checking browser video encoders...</p>
+        <label class="field">
+          <span>Resolution (9:16 Vertical)</span>
+          <select id="ctrl-resolution">
+            <option value="720x1280" selected>720×1280 (Fast HD Mobile)</option>
+            <option value="1080x1920">1080×1920 (Full HD YouTube Shorts)</option>
+            <option value="1440x2560">1440×2560 (2K Crisp)</option>
+            <option value="2160x3840">2160×3840 (4K Ultra HD)</option>
+          </select>
+        </label>
         <label class="slider-row">
           <span>Video Duration <strong id="val-duration">45s</strong> (Min 15s • Max 300s)</span>
           <input type="range" id="ctrl-duration" min="15" max="300" step="1" value="45">
@@ -348,14 +321,14 @@
             <button type="button" class="btn btn-xs dur-pill" data-dur="300">300s</button>
           </div>
         </div>
-        <p class="progress-text" id="export-estimate">Safe Estimate: 1350 frames</p>
+        <p class="progress-text" id="export-estimate">Estimate: MP4 720×1280 @ 30fps</p>
         <label class="field">
-          <span>Output Filename (auto extension)</span>
+          <span>Output Filename (.mp4)</span>
           <input type="text" id="ctrl-filename" placeholder="auto-generated if blank">
         </label>
         <label class="toggle-item"><input type="checkbox" id="ctrl-auto_download" checked><span>Auto-download when ready</span></label>
         <div class="mini-actions">
-          <button type="button" class="btn btn-primary btn-full" id="btn-generate-mp4">EXPORT REAL VIDEO</button>
+          <button type="button" class="btn btn-primary btn-full" id="btn-generate-mp4">EXPORT PLAYABLE MP4</button>
           <button type="button" class="btn btn-danger hidden" id="btn-cancel-mp4">Cancel</button>
         </div>
 
@@ -367,12 +340,12 @@
         <div class="export-ready hidden" id="export-ready-panel" role="region" aria-label="Exported video actions">
           <p class="export-ready-meta" id="export-ready-meta">Ready to download</p>
           <div class="export-ready-actions">
-            <button type="button" class="btn btn-primary" id="btn-ready-download">Download Video</button>
+            <button type="button" class="btn btn-primary" id="btn-ready-download">Download MP4</button>
             <button type="button" class="btn btn-secondary hidden" id="btn-ready-share">Save / Share</button>
             <button type="button" class="btn btn-secondary" id="btn-ready-play">Play Preview</button>
             <a class="btn btn-secondary" id="btn-ready-open" href="#" target="_blank" rel="noopener">Open File</a>
           </div>
-          <p class="progress-text">On iPhone/Android: tap <strong>Save / Share</strong> to save straight to Photos/Gallery, or tap <strong>Download Video</strong>.</p>
+          <p class="progress-text">On iPhone/Android: tap <strong>Save / Share</strong> to save straight to Photos/Gallery, or tap <strong>Download MP4</strong>.</p>
         </div>
       </section>
 
@@ -393,6 +366,7 @@
     </aside>
   </main>
 
+  <script src="/static/mp4-engine.js?v=1"></script>
   <script src="/static/app.js?v=14"></script>
 </body>
 </html>

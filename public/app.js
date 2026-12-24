@@ -58,9 +58,10 @@ const state = {
   meta: null,
   config: {
     mode: "arena_battle",
+    auto_cycle_modes: true,
     countries: ["IN", "US", "JP", "BR", "GB", "FR", "DE", "PK"],
-    title: "INDIA VS WORLD",
-    subtitle: "WIN = NEXT ROUND!",
+    title: "248 COUNTRIES BATTLE",
+    subtitle: "WIN = NEXT ROUND • NEW MODE!",
     theme: "cyber_neon",
     background_style: "auto_cycle",
     duration: 45,
@@ -110,8 +111,8 @@ const state = {
     fighters_per_round: 4,
     winner_heal_mode: "full",
     export_engine: "auto",
-    export_format: "auto",
-    export_quality: "ultra_fast",
+    export_format: "mp4",
+    export_quality: "balanced",
     audio_style: "mega_bass",
     bpm: 150,
     bass_boost: 1.5,
@@ -133,6 +134,7 @@ const state = {
   wakeLock: null,
   lastExportedVideo: null,
   exportCanvas: null,
+  exportSfxLog: null,
   mosaicCanvas: null,
   flagImages: new Map(),
   paused: false,
@@ -552,6 +554,9 @@ function connectAudioOutput(node) {
 }
 
 function playSfx(kind) {
+  if (state.exportSfxLog && state.sim) {
+    state.exportSfxLog.push({ t: state.sim.sec || 0, kind });
+  }
   if (!state.audioOn || !state.config.sfx_enabled || state.config.sfx_vol <= 0.01) return;
   const ctx = ensureAudioCtx();
   if (!ctx) return;
@@ -665,12 +670,13 @@ function spawnFighter(code, idx, totalN, rng, wins = 0, carryHp = null) {
   const cfg = state.config;
   const cinfo = getCountryObj(code);
   loadFlagImage(code);
-  const isBoss = cfg.mode === "boss_raid" && idx === 0;
+  // Uniform exact ball size across all countries (no mismatched fake-looking sizes)
   const autoScale = totalN <= 6 ? 1.0 : Math.max(0.24, Math.min(1.0, (5.8 / totalN) ** 0.48));
-  let diam = cfg.ball_size * autoScale * (isBoss ? 1.42 : cfg.mode === "boss_raid" ? 0.92 : 1.0);
-  if (cfg.mode === "gauntlet_race") diam *= 0.72;
+  let diam = cfg.ball_size * autoScale;
+  if (cfg.mode === "gauntlet_race") diam *= 0.78;
   const rad = Math.max(14, diam * 0.5);
-  const maxHp = cfg.start_hp * (isBoss ? 3 : 1);
+  const isBoss = cfg.mode === "boss_raid" && idx === 0;
+  const maxHp = cfg.start_hp * (isBoss ? 2 : 1);
 
   let hpVal = maxHp;
   if (carryHp !== null) {
@@ -1336,6 +1342,41 @@ function stepSim(dt) {
           }
 
           const batch = [sim.winner.code, ...nextChallengers];
+          // Auto-cycle real battle mode every round so user never has to select manually!
+          if (cfg.auto_cycle_modes && state.meta?.modes?.length) {
+            const mIdx = state.meta.modes.findIndex((m) => m.id === cfg.mode);
+            const nextModeObj = state.meta.modes[(mIdx + 1) % state.meta.modes.length];
+            cfg.mode = nextModeObj.id;
+            renderModeButtons();
+            sim.captionText = `MODE: ${nextModeObj.name.toUpperCase()}!`;
+            sim.captionColor = "#38bdf8";
+            sim.captionUntil = sec + 1.8;
+          }
+          // Rebuild mode-specific bumpers/bars cleanly when mode auto-changes
+          sim.bumpers = [];
+          sim.bars = [];
+          if (cfg.mode === "gauntlet_race") {
+            for (let row = 0; row < 3; row++) {
+              const by = ARENA_T + (row + 1) * (ARENA_B - ARENA_T) * 0.22;
+              const cols = row % 2 === 0 ? 4 : 3;
+              for (let col = 0; col < cols; col++) {
+                const bx = ARENA_L + (col + 0.8 + (row % 2 === 1 ? 0.4 : 0)) * (ARENA_R - ARENA_L) / (cols + 0.6);
+                sim.bumpers.push({ x: bx, y: by, r: 24 });
+              }
+            }
+            sim.bars.push(
+              { cx: ARENA_CX - 120, cy: ARENA_T + 280, len: 115, ang: 0, spd: 2.1 },
+              { cx: ARENA_CX + 120, cy: ARENA_T + 520, len: 125, ang: 1.2, spd: -2.4 },
+              { cx: ARENA_CX, cy: ARENA_T + 740, len: 140, ang: 0.5, spd: 2.8 }
+            );
+          } else if (cfg.mode === "pinball_chaos") {
+            [
+              [0.28, 0.25], [0.72, 0.25], [0.50, 0.48],
+              [0.25, 0.72], [0.75, 0.72], [0.18, 0.48], [0.82, 0.48],
+            ].forEach(([pxf, pyf]) => {
+              sim.bumpers.push({ x: ARENA_L + (ARENA_R - ARENA_L) * pxf, y: ARENA_T + (ARENA_B - ARENA_T) * pyf, r: 28 });
+            });
+          }
           sim.fighters = batch.map((code, idx) =>
             spawnFighter(code, idx, batch.length, sim.rng, sim.winStreaks[code] || 0, idx === 0 ? sim.winner.hp : null)
           );
@@ -1910,22 +1951,125 @@ function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
     ctx.fillText(pop.text, pop.x, pop.y);
   }
 
-  let bannerText = `ROUND ${sim.roundNum} | ${cfg.infinity_loop ? "∞ LOOP" : `Q:${sim.challengerQueue.length}`} | ${String(Math.floor(sim.sec)).padStart(2, "0")}s`;
+  // Winner spotlight halo & golden crown badge on champion ball
+  if (sim.winner && sim.winner.alive) {
+    const wf = sim.winner;
+    const pulseR = wf.radius + 14 + Math.sin(sim.sec * 12) * 5;
+    ctx.save();
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 4;
+    ctx.shadowColor = "#facc15";
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(wf.x, wf.y, pulseR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    // Draw golden crown icon above winning flag
+    const cy = wf.y - wf.radius - 26;
+    ctx.fillStyle = "#facc15";
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(wf.x - 18, cy + 12);
+    ctx.lineTo(wf.x - 22, cy - 8);
+    ctx.lineTo(wf.x - 9, cy + 2);
+    ctx.lineTo(wf.x, cy - 14);
+    ctx.lineTo(wf.x + 9, cy + 2);
+    ctx.lineTo(wf.x + 22, cy - 8);
+    ctx.lineTo(wf.x + 18, cy + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Live Top-3 Win Leaders strip (high YouTube retention!)
+  const topLeaders = Object.entries(sim.winStreaks || {})
+    .filter(([, w]) => w > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+  if (topLeaders.length > 0) {
+    ctx.save();
+    const stripY = ARENA_B + 14;
+    const pillW = 198;
+    const gap = 14;
+    const totalW = topLeaders.length * pillW + (topLeaders.length - 1) * gap;
+    let sx = (W - totalW) * 0.5;
+    topLeaders.forEach(([code, wins], idx) => {
+      const cInfo = getCountryObj(code);
+      ctx.fillStyle = "rgba(10, 14, 28, 0.9)";
+      ctx.strokeStyle = idx === 0 ? "#facc15" : idx === 1 ? "#cbd5e1" : "#fb923c";
+      ctx.lineWidth = 2;
+      ctx.fillRect(sx, stripY, pillW, 38);
+      ctx.strokeRect(sx, stripY, pillW, 38);
+      const fl = loadFlagImage(code);
+      if (fl && fl.complete && fl.naturalWidth > 0) {
+        ctx.drawImage(fl, sx + 8, stripY + 7, 34, 24);
+      }
+      ctx.font = "800 15px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(`#${idx + 1} ${cInfo.name.slice(0, 8).toUpperCase()}`, sx + 48, stripY + 24);
+      ctx.textAlign = "right";
+      ctx.fillStyle = idx === 0 ? "#facc15" : th.accent;
+      ctx.fillText(`${wins}W`, sx + pillW - 10, stripY + 24);
+      sx += pillW + gap;
+    });
+    ctx.textAlign = "center";
+    ctx.restore();
+  }
+
+  // Beat-reactive glowing equalizer bars at the bottom footer
+  const bpmBeat = ((sim.sec * (Number(cfg.bpm) || 150)) / 60);
+  const barCount = 24;
+  const barGap = 6;
+  const barW = (ARENA_R - ARENA_L - barGap * (barCount - 1)) / barCount;
+  ctx.save();
+  for (let b = 0; b < barCount; b++) {
+    const wave = Math.abs(Math.sin(bpmBeat * Math.PI + b * 0.48)) * 0.72 + Math.abs(Math.cos(sim.sec * 5.2 + b * 0.9)) * 0.28;
+    const bh = 6 + wave * 24;
+    ctx.fillStyle = b % 2 === 0 ? th.accent : th.border;
+    ctx.globalAlpha = 0.78;
+    ctx.fillRect(ARENA_L + b * (barW + barGap), H - 10 - bh, barW, bh);
+  }
+  ctx.restore();
+
+  // Pulsing neon corner brackets on arena
+  const cLen = 32;
+  ctx.save();
+  ctx.strokeStyle = th.accent;
+  ctx.lineWidth = 4;
+  [
+    [[ARENA_L, ARENA_T + cLen], [ARENA_L, ARENA_T], [ARENA_L + cLen, ARENA_T]],
+    [[ARENA_R - cLen, ARENA_T], [ARENA_R, ARENA_T], [ARENA_R, ARENA_T + cLen]],
+    [[ARENA_L, ARENA_B - cLen], [ARENA_L, ARENA_B], [ARENA_L + cLen, ARENA_B]],
+    [[ARENA_R - cLen, ARENA_B], [ARENA_R, ARENA_B], [ARENA_R, ARENA_B - cLen]],
+  ].forEach(([p1, p2, p3]) => {
+    ctx.beginPath();
+    ctx.moveTo(p1[0], p1[1]);
+    ctx.lineTo(p2[0], p2[1]);
+    ctx.lineTo(p3[0], p3[1]);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  const curModeName = (state.meta?.modes?.find((m) => m.id === cfg.mode)?.name || cfg.mode).toUpperCase();
+  let bannerText = `R${sim.roundNum} • ${curModeName} • ${String(Math.floor(sim.sec)).padStart(2, "0")}s`;
   let bannerColor = "#ffffff";
   if (sim.sec < 1.5) {
-    bannerText = sim.sec < 1.1 ? "3... 2... 1..." : "ROUND 1 FIGHT!";
+    bannerText = sim.sec < 1.1 ? "3... 2... 1... GO!" : `R1 • ${curModeName}`;
     bannerColor = "#38bdf8";
   } else if (sim.grandChampion) {
     bannerText = `CHAMPION: ${sim.grandChampion.name.toUpperCase()}!`;
     bannerColor = "#4ade80";
   } else if (sim.winner) {
-    bannerText = cfg.tournament_loop ? `${sim.winner.name.toUpperCase()} -> NEXT ROUND!` : `${sim.winner.name.toUpperCase()} WINS!`;
+    bannerText = cfg.tournament_loop ? `${sim.winner.name.toUpperCase()} -> NEXT MODE!` : `${sim.winner.name.toUpperCase()} WINS!`;
     bannerColor = "#4ade80";
   } else if (sim.sec < sim.roundPauseUntil) {
-    bannerText = `ROUND ${sim.roundNum} | FIGHT!`;
+    bannerText = `R${sim.roundNum} • ${curModeName}!`;
     bannerColor = "#38bdf8";
   } else if (sim.sec - sim.roundStartSec > 11 && cfg.mode !== "gauntlet_race") {
-    bannerText = `R${sim.roundNum} SUDDEN DEATH! | ${String(Math.floor(sim.sec)).padStart(2, "0")}s`;
+    bannerText = `R${sim.roundNum} SUDDEN DEATH! • ${String(Math.floor(sim.sec)).padStart(2, "0")}s`;
     bannerColor = "#fb7185";
   }
 
@@ -2086,6 +2230,7 @@ function syncFormFromConfig() {
   if (el("ctrl-background_style")) el("ctrl-background_style").value = state.config.background_style || "auto_cycle";
   el("ctrl-audio_style").value = state.config.audio_style;
   el("ctrl-winner_heal_mode").value = state.config.winner_heal_mode;
+  if (el("ctrl-auto_cycle_modes")) el("ctrl-auto_cycle_modes").checked = Boolean(state.config.auto_cycle_modes);
   if (el("ctrl-export_engine")) el("ctrl-export_engine").value = state.config.export_engine;
   if (el("ctrl-export_format")) el("ctrl-export_format").value = state.config.export_format || "auto";
   if (el("ctrl-export_quality")) el("ctrl-export_quality").value = state.config.export_quality;
@@ -2168,6 +2313,11 @@ function bindControls() {
   });
   el("ctrl-audio_style").addEventListener("change", (e) => { state.config.audio_style = e.target.value; });
   el("ctrl-winner_heal_mode").addEventListener("change", (e) => { state.config.winner_heal_mode = e.target.value; });
+  if (el("ctrl-auto_cycle_modes")) {
+    el("ctrl-auto_cycle_modes").addEventListener("change", (e) => {
+      state.config.auto_cycle_modes = e.target.checked;
+    });
+  }
   if (el("ctrl-export_engine")) {
     el("ctrl-export_engine").addEventListener("change", (e) => {
       state.config.export_engine = e.target.value;
@@ -2217,21 +2367,51 @@ function bindControls() {
     state.config.countries = state.meta.countries.map((c) => c.code);
     state.config.tournament_loop = true;
     state.config.infinity_loop = true;
-    syncFormFromConfig();
+    // Start with ALL 248 real countries & auto-looping modes ready out of the box!
+  if (Array.isArray(state.meta.countries) && state.meta.countries.length >= 2) {
+    state.config.countries = state.meta.countries.map((c) => c.code);
+  }
+  state.config.auto_cycle_modes = true;
+  state.config.tournament_loop = true;
+  state.config.infinity_loop = true;
+  state.config.theme_per_round = true;
+  state.config.background_style = "auto_cycle";
+
+  syncFormFromConfig();
     initSimulation();
   });
 
   el("btn-top-24").addEventListener("click", () => {
     state.config.countries = state.meta.countries.slice(0, 24).map((c) => c.code);
     state.config.tournament_loop = false;
-    syncFormFromConfig();
+    // Start with ALL 248 real countries & auto-looping modes ready out of the box!
+  if (Array.isArray(state.meta.countries) && state.meta.countries.length >= 2) {
+    state.config.countries = state.meta.countries.map((c) => c.code);
+  }
+  state.config.auto_cycle_modes = true;
+  state.config.tournament_loop = true;
+  state.config.infinity_loop = true;
+  state.config.theme_per_round = true;
+  state.config.background_style = "auto_cycle";
+
+  syncFormFromConfig();
     initSimulation();
   });
 
   el("btn-top-16").addEventListener("click", () => {
     state.config.countries = state.meta.countries.slice(0, 16).map((c) => c.code);
     state.config.tournament_loop = true;
-    syncFormFromConfig();
+    // Start with ALL 248 real countries & auto-looping modes ready out of the box!
+  if (Array.isArray(state.meta.countries) && state.meta.countries.length >= 2) {
+    state.config.countries = state.meta.countries.map((c) => c.code);
+  }
+  state.config.auto_cycle_modes = true;
+  state.config.tournament_loop = true;
+  state.config.infinity_loop = true;
+  state.config.theme_per_round = true;
+  state.config.background_style = "auto_cycle";
+
+  syncFormFromConfig();
     initSimulation();
   });
 
@@ -2251,7 +2431,17 @@ function bindControls() {
     Object.assign(state.config, {
       ball_size: 165, gravity: 420, speed_mult: 1.0, bounciness: 0.96, start_hp: 100, damage_mult: 1.0,
     });
-    syncFormFromConfig();
+    // Start with ALL 248 real countries & auto-looping modes ready out of the box!
+  if (Array.isArray(state.meta.countries) && state.meta.countries.length >= 2) {
+    state.config.countries = state.meta.countries.map((c) => c.code);
+  }
+  state.config.auto_cycle_modes = true;
+  state.config.tournament_loop = true;
+  state.config.infinity_loop = true;
+  state.config.theme_per_round = true;
+  state.config.background_style = "auto_cycle";
+
+  syncFormFromConfig();
     initSimulation();
   });
 
@@ -2523,43 +2713,15 @@ function resolveBrowserMimeOrder(requestedFormat) {
 }
 
 function updateFormatCapabilityUI() {
-  const fmtSel = el("ctrl-export_format");
   const note = el("export-capability-note");
-  const usingBackend = state.backendOnline && state.config.export_engine !== "turbo_canvas";
-  const hasMR = typeof MediaRecorder !== "undefined";
-  const mp4Ok = hasMR && getSupportedMimesForFormat("mp4").length > 0;
-  const webmOk = hasMR && getSupportedMimesForFormat("webm").length > 0;
-  const movOk = hasMR && getSupportedMimesForFormat("mov").length > 0;
-  const mkvOk = hasMR && getSupportedMimesForFormat("mkv").length > 0;
-
-  if (fmtSel) {
-    const tag = (ok, ffmpegOnlyLabel) => (usingBackend ? "FFmpeg ✓" : ok ? "Browser ✓" : ffmpegOnlyLabel);
-    for (const opt of fmtSel.options) {
-      if (opt.value === "auto") opt.textContent = usingBackend ? "Auto Best (MP4 H.264 ✓)" : `Auto Best (${mp4Ok ? "MP4 ✓" : webmOk ? "WebM ✓" : "Unsupported"})`;
-      if (opt.value === "mp4") opt.textContent = `MP4 (H.264) — ${tag(mp4Ok, "Fallback WebM")}`;
-      if (opt.value === "webm") opt.textContent = `WebM (VP9/VP8) — ${tag(webmOk, "Fallback MP4")}`;
-      if (opt.value === "mov") opt.textContent = `MOV (QuickTime) — ${tag(movOk, "FFmpeg only")}`;
-      if (opt.value === "mkv") opt.textContent = `MKV (Matroska) — ${tag(mkvOk, "FFmpeg only")}`;
-    }
-  }
-  if (note) {
-    if (usingBackend) {
-      note.textContent = "Local Python FFmpeg online: real MP4, WebM, MOV, and MKV up to 16K & 240 FPS.";
-    } else if (!hasMR) {
-      note.textContent = "This browser does not support MediaRecorder. Open in Chrome/Safari or run local Python FFmpeg.";
-    } else {
-      const caps = [];
-      if (mp4Ok) caps.push("MP4");
-      if (webmOk) caps.push("WebM");
-      if (movOk) caps.push("MOV");
-      if (mkvOk) caps.push("MKV");
-      const dev = isMobileBrowser() ? "Mobile" : "Browser";
-      const req = state.config.export_format || "auto";
-      const miss = req !== "auto" && !getSupportedMimesForFormat(req).length
-        ? ` • ${req.toUpperCase()} needs local FFmpeg, will export real ${mp4Ok ? "MP4" : "WebM"}`
-        : "";
-      note.textContent = `${dev} native export: ${caps.join(", ") || "none"}${miss}.`;
-    }
+  if (!note) return;
+  const hasWebCodecs = typeof VideoEncoder !== "undefined" && typeof VideoFrame !== "undefined" && !!window.UniversalMP4Engine;
+  if (state.backendOnline) {
+    note.textContent = "Universal MP4 Engine ready (Local FFmpeg H.264/AAC faststart MP4 • Exact duration).";
+  } else if (hasWebCodecs) {
+    note.textContent = "Universal MP4 Engine ready (WebCodecs H.264 + AAC Faststart MP4 • Exact duration on YouTube & all devices).";
+  } else {
+    note.textContent = "Universal Engine ready (Fixed-duration header patcher active • Plays on YouTube & mobile).";
   }
 }
 
@@ -2691,18 +2853,16 @@ function updateExportEstimate() {
   const est = el("export-estimate");
   if (!est) return;
   const durSec = clampDuration(state.config.duration);
-  const usingBackend = state.backendOnline && state.config.export_engine !== "turbo_canvas";
-  const effectiveFps = usingBackend ? state.config.fps : Math.min(60, Math.max(24, Number(state.config.fps) || 30));
+  const effectiveFps = Math.min(60, Math.max(24, Number(state.config.fps) || 30));
   const outFrames = durSec * effectiveFps;
-  const resInfo = usingBackend
+  const resInfo = state.backendOnline
     ? { width: state.config.width, height: state.config.height, capped: false }
     : getSafeBrowserExportResolution(state.config.width, state.config.height);
-  const targetBps = EXPORT_BITRATE_MAP[state.config.export_quality] || 4_500_000;
+  const targetBps = EXPORT_BITRATE_MAP[state.config.export_quality] || 7_000_000;
   const targetMbps = targetBps / 1_000_000;
-  const estMb = ((targetBps + 256_000) * durSec) / 8 / 1_048_576;
-  const fmtLabel = (state.config.export_format || "auto").toUpperCase();
-  const capNote = resInfo.capped ? ` (safe cap from ${state.config.width}×${state.config.height})` : "";
-  est.textContent = `Estimate: ${fmtLabel} ${resInfo.width}×${resInfo.height}${capNote} @ ${effectiveFps}fps (${outFrames}f) • ${durSec}s • ${targetMbps.toFixed(1)} Mbps • ~${estMb.toFixed(1)} MB`;
+  const estMb = ((targetBps + 128_000) * durSec) / 8 / 1_048_576;
+  const capNote = resInfo.capped ? ` (mobile safe cap)` : "";
+  est.textContent = `Estimate: MP4 ${resInfo.width}×${resInfo.height}${capNote} @ ${effectiveFps}fps (${outFrames}f) • ${durSec}s • ${targetMbps.toFixed(1)} Mbps • ~${estMb.toFixed(1)} MB`;
 }
 
 function probeVideoBlobMeta(url) {
@@ -2787,6 +2947,137 @@ function createMediaRecorderWithFallbacks(videoTrack, audioTracks, candidates, t
     }
   }
   throw new Error("No working MediaRecorder codec found on this device.");
+}
+
+async function runUniversalBrowserExport() {
+  const btn = el("btn-generate-mp4");
+  const topBtn = el("top-render-btn");
+  const cancelBtn = el("btn-cancel-mp4");
+  const bar = el("render-progress-bar");
+  const txt = el("render-progress-text");
+  const previewCanvas = el("preview-canvas");
+  const targetDurSec = clampDuration(state.config.duration);
+  syncDurationUI();
+  const captureFps = Math.min(60, Math.max(24, Number(state.config.fps) || 30));
+  const resInfo = getSafeBrowserExportResolution(state.config.width, state.config.height);
+  const targetBps = EXPORT_BITRATE_MAP[state.config.export_quality] || 7_000_000;
+
+  // PRIMARY: Universal WebCodecs H.264 + AAC -> Faststart Non-Fragmented MP4 (ZERO 00:00 bug on YouTube & ALL devices!)
+  if (window.UniversalMP4Engine && typeof VideoEncoder !== "undefined" && typeof VideoFrame !== "undefined") {
+    let exportCanvas = previewCanvas;
+    const useOffscreen = (resInfo.width !== W || resInfo.height !== H);
+    if (useOffscreen) {
+      if (!state.exportCanvas) state.exportCanvas = document.createElement("canvas");
+      state.exportCanvas.width = resInfo.width;
+      state.exportCanvas.height = resInfo.height;
+      exportCanvas = state.exportCanvas;
+    }
+    const previewCtx = useOffscreen ? previewCanvas.getContext("2d") : null;
+    const prevPlaySpeed = state.playSpeed;
+    state.captureCancelled = false;
+    state.exporting = true;
+    state.paused = false;
+    state.playSpeed = 1;
+    state.exportSfxLog = [];
+    if (cancelBtn) cancelBtn.classList.remove("hidden");
+    requestScreenWakeLock();
+    initSimulation();
+
+    try {
+      const result = await window.UniversalMP4Engine.exportCanvasToMP4({
+        canvas: exportCanvas,
+        width: resInfo.width,
+        height: resInfo.height,
+        fps: captureFps,
+        durationSec: targetDurSec,
+        bitrate: targetBps,
+        renderFrame: (frameIdx, dt) => {
+          if (frameIdx > 0) stepSim(dt);
+          drawCanvas(exportCanvas, { skipHud: useOffscreen });
+          if (previewCtx && (frameIdx % 2 === 0)) {
+            previewCtx.drawImage(exportCanvas, 0, 0, W, H);
+          }
+        },
+        getSfxEvents: () => state.exportSfxLog || [],
+        audioConfigInput: {
+          bpm: state.config.bpm,
+          bass_boost: state.config.bass_boost,
+          music_vol: state.config.music_vol,
+          sfx_vol: state.config.sfx_vol,
+          sfx_enabled: state.config.sfx_enabled,
+          audio_style: state.config.audio_style,
+        },
+        onProgress: ({ frame, total, percent, stage, bytes }) => {
+          if (bar) bar.value = percent;
+          const mb = (bytes / 1_048_576).toFixed(2);
+          txt.textContent = `${stage} • ${resInfo.width}×${resInfo.height} • ${frame}/${total}f (${percent}% • ${mb} MB)`;
+        },
+        isCancelled: () => state.captureCancelled,
+      });
+
+      if (result && result.cancelled) {
+        state.exporting = false;
+        state.exportSfxLog = null;
+        state.playSpeed = prevPlaySpeed;
+        releaseScreenWakeLock();
+        if (cancelBtn) cancelBtn.classList.add("hidden");
+        btn.disabled = false;
+        topBtn.disabled = false;
+        el("server-status").textContent = "Browser Ready";
+        txt.textContent = "Export cancelled.";
+        return;
+      }
+
+      if (result && result.blob && result.blob.size > 0) {
+        state.exporting = false;
+        state.exportSfxLog = null;
+        state.playSpeed = prevPlaySpeed;
+        releaseScreenWakeLock();
+        if (cancelBtn) cancelBtn.classList.add("hidden");
+        btn.disabled = false;
+        topBtn.disabled = false;
+        el("server-status").textContent = "Browser Ready";
+
+        const url = URL.createObjectURL(result.blob);
+        const meta = await probeVideoBlobMeta(url);
+        const finalSec = meta.duration || targetDurSec;
+        const outW = meta.width || result.width;
+        const outH = meta.height || result.height;
+        const actualMb = result.blob.size / 1_048_576;
+        const actualMbps = (result.blob.size * 8) / Math.max(0.5, finalSec) / 1_000_000;
+        const fname = normalizeExportFilename(state.config.filename, "mp4");
+        const videoItem = {
+          filename: fname,
+          size_bytes: result.blob.size,
+          url,
+          blob: result.blob,
+          mimeType: "video/mp4",
+          format: "mp4",
+          width: outW,
+          height: outH,
+          duration: finalSec,
+          isLocal: true,
+        };
+        state.localVideos.unshift(videoItem);
+        if (bar) bar.value = 100;
+        const summary = `VERIFIED MP4 (YouTube Ready): ${fname} • ${outW}×${outH} • ${finalSec.toFixed(1)}s • ${result.frames}f • ${actualMb.toFixed(2)} MB • ${actualMbps.toFixed(2)} Mbps${result.hasAudio ? " • AAC Audio" : ""}`;
+        txt.textContent = summary;
+        showExportReadyPanel(videoItem, summary);
+        await loadVideos();
+        playVideoInStudio(url);
+        if (state.autoDownload && !isMobileBrowser()) triggerFileDownload(videoItem);
+        return;
+      }
+    } catch (wcErr) {
+      // Cleanly fall through to fixed MediaRecorder fallback if hardware WebCodecs errors on a rare device
+      state.exporting = false;
+      state.exportSfxLog = null;
+      state.playSpeed = prevPlaySpeed;
+      releaseScreenWakeLock();
+      console.warn("WebCodecs fallback to fixed MediaRecorder:", wcErr);
+    }
+  }
+  runBrowserCaptureExport();
 }
 
 function runBrowserCaptureExport() {
@@ -2975,10 +3266,16 @@ function runBrowserCaptureExport() {
     const finalMime = rec.mimeType || activeMime || chunks[0].type || "video/webm";
     const info = detectContainerFromMime(finalMime);
     let blob = new Blob(chunks, { type: info.mimeType });
-    // Safe WebM duration header patch (never discard valid video if device memory is tight or patch fails)
-    if (info.ext === "webm" && blob.size <= 80 * 1_048_576) {
+    // ALWAYS apply zero-copy duration header fix so YouTube NEVER shows 00:00!
+    if (window.UniversalMP4Engine) {
+      if (info.ext === "webm") {
+        blob = await window.UniversalMP4Engine.patchWebmDurationFixed(blob, elapsedSecActual);
+      } else if (info.ext === "mp4" || info.ext === "mov") {
+        blob = await window.UniversalMP4Engine.patchMp4DurationFixed(blob, elapsedSecActual);
+      }
+    } else if (info.ext === "webm") {
       try {
-        blob = await patchWebmDuration(blob, Math.min(targetDurSec + 0.5, elapsedSecActual));
+        blob = await patchWebmDuration(blob, elapsedSecActual);
       } catch (_) {}
     }
     const url = URL.createObjectURL(blob);
@@ -3184,15 +3481,8 @@ async function triggerRender() {
   txt.textContent = "Starting Real Video Export Engine...";
   el("server-status").textContent = "Exporting...";
 
-  if (state.config.export_engine === "turbo_canvas" || (!state.backendOnline && state.config.export_engine === "auto")) {
-    runBrowserCaptureExport();
-    return;
-  }
-  if (!state.backendOnline && state.config.export_engine === "backend_ffmpeg") {
-    btn.disabled = false;
-    topBtn.disabled = false;
-    el("server-status").textContent = "Browser Ready";
-    txt.textContent = "Python FFmpeg backend is offline here. Switch Export Engine Mode to Auto Smart Engine / Verified Browser Engine, or run RUN_VIRAL_SHORTS_STUDIO.bat (port 3043).";
+  if (!state.backendOnline) {
+    runUniversalBrowserExport();
     return;
   }
 
@@ -3366,12 +3656,32 @@ async function boot() {
         fighters_per_round: p.fighters_per_round ?? 4,
         bass_boost: p.bass_boost ?? 1.5,
       });
-      syncFormFromConfig();
+      // Start with ALL 248 real countries & auto-looping modes ready out of the box!
+  if (Array.isArray(state.meta.countries) && state.meta.countries.length >= 2) {
+    state.config.countries = state.meta.countries.map((c) => c.code);
+  }
+  state.config.auto_cycle_modes = true;
+  state.config.tournament_loop = true;
+  state.config.infinity_loop = true;
+  state.config.theme_per_round = true;
+  state.config.background_style = "auto_cycle";
+
+  syncFormFromConfig();
       initSimulation();
       switchView("live");
     });
     presetsBar.appendChild(b);
   });
+
+  // Start with ALL 248 real countries & auto-looping modes ready out of the box!
+  if (Array.isArray(state.meta.countries) && state.meta.countries.length >= 2) {
+    state.config.countries = state.meta.countries.map((c) => c.code);
+  }
+  state.config.auto_cycle_modes = true;
+  state.config.tournament_loop = true;
+  state.config.infinity_loop = true;
+  state.config.theme_per_round = true;
+  state.config.background_style = "auto_cycle";
 
   syncFormFromConfig();
   bindControls();

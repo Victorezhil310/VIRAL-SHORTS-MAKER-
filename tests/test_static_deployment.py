@@ -34,9 +34,9 @@ class StaticDeploymentTests(unittest.TestCase):
     def test_all_local_flag_assets_are_bundled(self) -> None:
         src_flags_dir = ROOT / "CountryFlagsBattleShorts" / "assets" / "flags"
         meta = json.loads((PUBLIC / "meta.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(meta["countries"]), 103)
+        self.assertEqual(len(meta["countries"]), 248)
         flags = list((PUBLIC / "assets" / "flags").glob("*.png"))
-        self.assertEqual(len(flags), 103)
+        self.assertEqual(len(flags), 248)
         for c in meta["countries"]:
             fname = f"{c['code'].lower()}.png"
             p_pub = PUBLIC / "assets" / "flags" / fname
@@ -77,7 +77,7 @@ class StaticDeploymentTests(unittest.TestCase):
         node = shutil.which("node")
         if node is None:
             self.skipTest("Node.js is unavailable")
-        for js_file in (PUBLIC / "app.js", PUBLIC / "longform.js"):
+        for js_file in (PUBLIC / "mp4-engine.js", PUBLIC / "app.js", PUBLIC / "longform.js"):
             subprocess.run(
                 [node, "--check", str(js_file)],
                 check=True,

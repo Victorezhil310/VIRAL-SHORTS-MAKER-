@@ -1334,12 +1334,737 @@
       "code": "RS",
       "name": "Serbia",
       "color": "#E63946"
+    },
+    {
+      "code": "AD",
+      "name": "Andorra",
+      "color": "#3C6EFF"
+    },
+    {
+      "code": "AG",
+      "name": "Antigua & Barbuda",
+      "color": "#E63946"
+    },
+    {
+      "code": "AI",
+      "name": "Anguilla",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "AQ",
+      "name": "Antarctica",
+      "color": "#FFBE0B"
+    },
+    {
+      "code": "AS",
+      "name": "American Samoa",
+      "color": "#06D6A0"
+    },
+    {
+      "code": "AW",
+      "name": "Aruba",
+      "color": "#4EA8DE"
+    },
+    {
+      "code": "AX",
+      "name": "Åland Islands",
+      "color": "#FF4D6D"
+    },
+    {
+      "code": "BB",
+      "name": "Barbados",
+      "color": "#FB5607"
+    },
+    {
+      "code": "BF",
+      "name": "Burkina Faso",
+      "color": "#72EFDD"
+    },
+    {
+      "code": "BI",
+      "name": "Burundi",
+      "color": "#EF233C"
+    },
+    {
+      "code": "BJ",
+      "name": "Benin",
+      "color": "#4361EE"
+    },
+    {
+      "code": "BL",
+      "name": "St. Barthélemy",
+      "color": "#38B000"
+    },
+    {
+      "code": "BM",
+      "name": "Bermuda",
+      "color": "#00B4D8"
+    },
+    {
+      "code": "BN",
+      "name": "Brunei",
+      "color": "#F48C06"
+    },
+    {
+      "code": "BQ",
+      "name": "Caribbean Netherlands",
+      "color": "#DC2F02"
+    },
+    {
+      "code": "BS",
+      "name": "Bahamas",
+      "color": "#55A630"
+    },
+    {
+      "code": "BT",
+      "name": "Bhutan",
+      "color": "#48CAE4"
+    },
+    {
+      "code": "BV",
+      "name": "Bouvet Island",
+      "color": "#FF758F"
+    },
+    {
+      "code": "BW",
+      "name": "Botswana",
+      "color": "#4CC9F0"
+    },
+    {
+      "code": "BZ",
+      "name": "Belize",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "CC",
+      "name": "Cocos (Keeling) Islands",
+      "color": "#F77F00"
+    },
+    {
+      "code": "CD",
+      "name": "DR Congo",
+      "color": "#9B5DE5"
+    },
+    {
+      "code": "CF",
+      "name": "Central African Republic",
+      "color": "#00F5D4"
+    },
+    {
+      "code": "CG",
+      "name": "Congo",
+      "color": "#FEE440"
+    },
+    {
+      "code": "CI",
+      "name": "Côte d'Ivoire (Ivory Coast)",
+      "color": "#3C6EFF"
+    },
+    {
+      "code": "CK",
+      "name": "Cook Islands",
+      "color": "#E63946"
+    },
+    {
+      "code": "CV",
+      "name": "Cape Verde",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "CW",
+      "name": "Curaçao",
+      "color": "#FFBE0B"
+    },
+    {
+      "code": "CX",
+      "name": "Christmas Island",
+      "color": "#06D6A0"
+    },
+    {
+      "code": "DJ",
+      "name": "Djibouti",
+      "color": "#4EA8DE"
+    },
+    {
+      "code": "DM",
+      "name": "Dominica",
+      "color": "#FF4D6D"
+    },
+    {
+      "code": "EH",
+      "name": "Western Sahara",
+      "color": "#FB5607"
+    },
+    {
+      "code": "ER",
+      "name": "Eritrea",
+      "color": "#72EFDD"
+    },
+    {
+      "code": "EU",
+      "name": "European Union",
+      "color": "#EF233C"
+    },
+    {
+      "code": "FJ",
+      "name": "Fiji",
+      "color": "#4361EE"
+    },
+    {
+      "code": "FK",
+      "name": "Falkland Islands",
+      "color": "#38B000"
+    },
+    {
+      "code": "FM",
+      "name": "Micronesia",
+      "color": "#00B4D8"
+    },
+    {
+      "code": "FO",
+      "name": "Faroe Islands",
+      "color": "#F48C06"
+    },
+    {
+      "code": "GA",
+      "name": "Gabon",
+      "color": "#DC2F02"
+    },
+    {
+      "code": "GD",
+      "name": "Grenada",
+      "color": "#55A630"
+    },
+    {
+      "code": "GF",
+      "name": "French Guiana",
+      "color": "#48CAE4"
+    },
+    {
+      "code": "GG",
+      "name": "Guernsey",
+      "color": "#FF758F"
+    },
+    {
+      "code": "GI",
+      "name": "Gibraltar",
+      "color": "#4CC9F0"
+    },
+    {
+      "code": "GL",
+      "name": "Greenland",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "GM",
+      "name": "Gambia",
+      "color": "#F77F00"
+    },
+    {
+      "code": "GN",
+      "name": "Guinea",
+      "color": "#9B5DE5"
+    },
+    {
+      "code": "GP",
+      "name": "Guadeloupe",
+      "color": "#00F5D4"
+    },
+    {
+      "code": "GQ",
+      "name": "Equatorial Guinea",
+      "color": "#FEE440"
+    },
+    {
+      "code": "GS",
+      "name": "South Georgia",
+      "color": "#3C6EFF"
+    },
+    {
+      "code": "GU",
+      "name": "Guam",
+      "color": "#E63946"
+    },
+    {
+      "code": "GW",
+      "name": "Guinea-Bissau",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "GY",
+      "name": "Guyana",
+      "color": "#FFBE0B"
+    },
+    {
+      "code": "HK",
+      "name": "Hong Kong",
+      "color": "#06D6A0"
+    },
+    {
+      "code": "HM",
+      "name": "Heard Island & McDonald Islands",
+      "color": "#4EA8DE"
+    },
+    {
+      "code": "HT",
+      "name": "Haiti",
+      "color": "#FF4D6D"
+    },
+    {
+      "code": "IM",
+      "name": "Isle of Man",
+      "color": "#FB5607"
+    },
+    {
+      "code": "IO",
+      "name": "Br. Indian Ocean Territory",
+      "color": "#72EFDD"
+    },
+    {
+      "code": "JE",
+      "name": "Jersey",
+      "color": "#EF233C"
+    },
+    {
+      "code": "KI",
+      "name": "Kiribati",
+      "color": "#4361EE"
+    },
+    {
+      "code": "KM",
+      "name": "Comoros",
+      "color": "#38B000"
+    },
+    {
+      "code": "KN",
+      "name": "St. Kitts & Nevis",
+      "color": "#00B4D8"
+    },
+    {
+      "code": "KP",
+      "name": "North Korea",
+      "color": "#F48C06"
+    },
+    {
+      "code": "KY",
+      "name": "Cayman Islands",
+      "color": "#DC2F02"
+    },
+    {
+      "code": "LC",
+      "name": "St. Lucia",
+      "color": "#55A630"
+    },
+    {
+      "code": "LI",
+      "name": "Liechtenstein",
+      "color": "#48CAE4"
+    },
+    {
+      "code": "LR",
+      "name": "Liberia",
+      "color": "#FF758F"
+    },
+    {
+      "code": "LS",
+      "name": "Lesotho",
+      "color": "#4CC9F0"
+    },
+    {
+      "code": "MC",
+      "name": "Monaco",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "MD",
+      "name": "Moldova",
+      "color": "#F77F00"
+    },
+    {
+      "code": "ME",
+      "name": "Montenegro",
+      "color": "#9B5DE5"
+    },
+    {
+      "code": "MF",
+      "name": "St. Martin",
+      "color": "#00F5D4"
+    },
+    {
+      "code": "MG",
+      "name": "Madagascar",
+      "color": "#FEE440"
+    },
+    {
+      "code": "MH",
+      "name": "Marshall Islands",
+      "color": "#3C6EFF"
+    },
+    {
+      "code": "MK",
+      "name": "North Macedonia",
+      "color": "#E63946"
+    },
+    {
+      "code": "ML",
+      "name": "Mali",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "MN",
+      "name": "Mongolia",
+      "color": "#FFBE0B"
+    },
+    {
+      "code": "MO",
+      "name": "Macau",
+      "color": "#06D6A0"
+    },
+    {
+      "code": "MP",
+      "name": "Northern Mariana Islands",
+      "color": "#4EA8DE"
+    },
+    {
+      "code": "MQ",
+      "name": "Martinique",
+      "color": "#FF4D6D"
+    },
+    {
+      "code": "MR",
+      "name": "Mauritania",
+      "color": "#FB5607"
+    },
+    {
+      "code": "MS",
+      "name": "Montserrat",
+      "color": "#72EFDD"
+    },
+    {
+      "code": "MT",
+      "name": "Malta",
+      "color": "#EF233C"
+    },
+    {
+      "code": "MU",
+      "name": "Mauritius",
+      "color": "#4361EE"
+    },
+    {
+      "code": "MW",
+      "name": "Malawi",
+      "color": "#38B000"
+    },
+    {
+      "code": "MZ",
+      "name": "Mozambique",
+      "color": "#00B4D8"
+    },
+    {
+      "code": "NA",
+      "name": "Namibia",
+      "color": "#F48C06"
+    },
+    {
+      "code": "NC",
+      "name": "New Caledonia",
+      "color": "#DC2F02"
+    },
+    {
+      "code": "NE",
+      "name": "Niger",
+      "color": "#55A630"
+    },
+    {
+      "code": "NF",
+      "name": "Norfolk Island",
+      "color": "#48CAE4"
+    },
+    {
+      "code": "NI",
+      "name": "Nicaragua",
+      "color": "#FF758F"
+    },
+    {
+      "code": "NR",
+      "name": "Nauru",
+      "color": "#4CC9F0"
+    },
+    {
+      "code": "NU",
+      "name": "Niue",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "PF",
+      "name": "French Polynesia",
+      "color": "#F77F00"
+    },
+    {
+      "code": "PG",
+      "name": "Papua New Guinea",
+      "color": "#9B5DE5"
+    },
+    {
+      "code": "PM",
+      "name": "St. Pierre & Miquelon",
+      "color": "#00F5D4"
+    },
+    {
+      "code": "PN",
+      "name": "Pitcairn Islands",
+      "color": "#FEE440"
+    },
+    {
+      "code": "PR",
+      "name": "Puerto Rico",
+      "color": "#3C6EFF"
+    },
+    {
+      "code": "PS",
+      "name": "Palestine",
+      "color": "#E63946"
+    },
+    {
+      "code": "PW",
+      "name": "Palau",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "RE",
+      "name": "Réunion",
+      "color": "#FFBE0B"
+    },
+    {
+      "code": "RW",
+      "name": "Rwanda",
+      "color": "#06D6A0"
+    },
+    {
+      "code": "SB",
+      "name": "Solomon Islands",
+      "color": "#4EA8DE"
+    },
+    {
+      "code": "SC",
+      "name": "Seychelles",
+      "color": "#FF4D6D"
+    },
+    {
+      "code": "SD",
+      "name": "Sudan",
+      "color": "#FB5607"
+    },
+    {
+      "code": "SH",
+      "name": "St. Helena, Ascension & Tristan da Cunha",
+      "color": "#72EFDD"
+    },
+    {
+      "code": "SI",
+      "name": "Slovenia",
+      "color": "#EF233C"
+    },
+    {
+      "code": "SJ",
+      "name": "Svalbard & Jan Mayen",
+      "color": "#4361EE"
+    },
+    {
+      "code": "SK",
+      "name": "Slovakia",
+      "color": "#38B000"
+    },
+    {
+      "code": "SL",
+      "name": "Sierra Leone",
+      "color": "#00B4D8"
+    },
+    {
+      "code": "SM",
+      "name": "San Marino",
+      "color": "#F48C06"
+    },
+    {
+      "code": "SO",
+      "name": "Somalia",
+      "color": "#DC2F02"
+    },
+    {
+      "code": "SR",
+      "name": "Suriname",
+      "color": "#55A630"
+    },
+    {
+      "code": "SS",
+      "name": "South Sudan",
+      "color": "#48CAE4"
+    },
+    {
+      "code": "ST",
+      "name": "São Tomé & Príncipe",
+      "color": "#FF758F"
+    },
+    {
+      "code": "SX",
+      "name": "Sint Maarten",
+      "color": "#4CC9F0"
+    },
+    {
+      "code": "SY",
+      "name": "Syria",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "SZ",
+      "name": "Eswatini (Swaziland)",
+      "color": "#F77F00"
+    },
+    {
+      "code": "TC",
+      "name": "Turks & Caicos Islands",
+      "color": "#9B5DE5"
+    },
+    {
+      "code": "TD",
+      "name": "Chad",
+      "color": "#00F5D4"
+    },
+    {
+      "code": "TF",
+      "name": "French Southern & Antarctic Lands",
+      "color": "#FEE440"
+    },
+    {
+      "code": "TG",
+      "name": "Togo",
+      "color": "#3C6EFF"
+    },
+    {
+      "code": "TJ",
+      "name": "Tajikistan",
+      "color": "#E63946"
+    },
+    {
+      "code": "TK",
+      "name": "Tokelau",
+      "color": "#2ECC71"
+    },
+    {
+      "code": "TL",
+      "name": "Timor-Leste",
+      "color": "#FFBE0B"
+    },
+    {
+      "code": "TM",
+      "name": "Turkmenistan",
+      "color": "#06D6A0"
+    },
+    {
+      "code": "TN",
+      "name": "Tunisia",
+      "color": "#4EA8DE"
+    },
+    {
+      "code": "TO",
+      "name": "Tonga",
+      "color": "#FF4D6D"
+    },
+    {
+      "code": "TT",
+      "name": "Trinidad & Tobago",
+      "color": "#FB5607"
+    },
+    {
+      "code": "TV",
+      "name": "Tuvalu",
+      "color": "#72EFDD"
+    },
+    {
+      "code": "TW",
+      "name": "Taiwan",
+      "color": "#EF233C"
+    },
+    {
+      "code": "TZ",
+      "name": "Tanzania",
+      "color": "#4361EE"
+    },
+    {
+      "code": "UG",
+      "name": "Uganda",
+      "color": "#38B000"
+    },
+    {
+      "code": "UM",
+      "name": "US Minor Outlying Islands",
+      "color": "#00B4D8"
+    },
+    {
+      "code": "UN",
+      "name": "United Nations",
+      "color": "#F48C06"
+    },
+    {
+      "code": "UY",
+      "name": "Uruguay",
+      "color": "#DC2F02"
+    },
+    {
+      "code": "UZ",
+      "name": "Uzbekistan",
+      "color": "#55A630"
+    },
+    {
+      "code": "VA",
+      "name": "Vatican City (Holy See)",
+      "color": "#48CAE4"
+    },
+    {
+      "code": "VC",
+      "name": "St. Vincent & Grenadines",
+      "color": "#FF758F"
+    },
+    {
+      "code": "VE",
+      "name": "Venezuela",
+      "color": "#4CC9F0"
+    },
+    {
+      "code": "VG",
+      "name": "Br. Virgin Islands",
+      "color": "#3A86FF"
+    },
+    {
+      "code": "VI",
+      "name": "US Virgin Islands",
+      "color": "#F77F00"
+    },
+    {
+      "code": "VU",
+      "name": "Vanuatu",
+      "color": "#9B5DE5"
+    },
+    {
+      "code": "WF",
+      "name": "Wallis & Futuna",
+      "color": "#00F5D4"
+    },
+    {
+      "code": "WS",
+      "name": "Samoa",
+      "color": "#FEE440"
+    },
+    {
+      "code": "XK",
+      "name": "Kosovo",
+      "color": "#3C6EFF"
     }
   ],
   "presets": [
     {
       "id": "all_103_infinity",
-      "label": "All 103 Flags ∞ Loop",
+      "label": "All 248 Flags ∞ Loop",
       "mode": "arena_battle",
       "countries": [
         "IN",
@@ -1444,9 +2169,154 @@
         "QA",
         "RO",
         "SN",
-        "RS"
+        "RS",
+        "AD",
+        "AG",
+        "AI",
+        "AQ",
+        "AS",
+        "AW",
+        "AX",
+        "BB",
+        "BF",
+        "BI",
+        "BJ",
+        "BL",
+        "BM",
+        "BN",
+        "BQ",
+        "BS",
+        "BT",
+        "BV",
+        "BW",
+        "BZ",
+        "CC",
+        "CD",
+        "CF",
+        "CG",
+        "CI",
+        "CK",
+        "CV",
+        "CW",
+        "CX",
+        "DJ",
+        "DM",
+        "EH",
+        "ER",
+        "EU",
+        "FJ",
+        "FK",
+        "FM",
+        "FO",
+        "GA",
+        "GD",
+        "GF",
+        "GG",
+        "GI",
+        "GL",
+        "GM",
+        "GN",
+        "GP",
+        "GQ",
+        "GS",
+        "GU",
+        "GW",
+        "GY",
+        "HK",
+        "HM",
+        "HT",
+        "IM",
+        "IO",
+        "JE",
+        "KI",
+        "KM",
+        "KN",
+        "KP",
+        "KY",
+        "LC",
+        "LI",
+        "LR",
+        "LS",
+        "MC",
+        "MD",
+        "ME",
+        "MF",
+        "MG",
+        "MH",
+        "MK",
+        "ML",
+        "MN",
+        "MO",
+        "MP",
+        "MQ",
+        "MR",
+        "MS",
+        "MT",
+        "MU",
+        "MW",
+        "MZ",
+        "NA",
+        "NC",
+        "NE",
+        "NF",
+        "NI",
+        "NR",
+        "NU",
+        "PF",
+        "PG",
+        "PM",
+        "PN",
+        "PR",
+        "PS",
+        "PW",
+        "RE",
+        "RW",
+        "SB",
+        "SC",
+        "SD",
+        "SH",
+        "SI",
+        "SJ",
+        "SK",
+        "SL",
+        "SM",
+        "SO",
+        "SR",
+        "SS",
+        "ST",
+        "SX",
+        "SY",
+        "SZ",
+        "TC",
+        "TD",
+        "TF",
+        "TG",
+        "TJ",
+        "TK",
+        "TL",
+        "TM",
+        "TN",
+        "TO",
+        "TT",
+        "TV",
+        "TW",
+        "TZ",
+        "UG",
+        "UM",
+        "UN",
+        "UY",
+        "UZ",
+        "VA",
+        "VC",
+        "VE",
+        "VG",
+        "VI",
+        "VU",
+        "WF",
+        "WS",
+        "XK"
       ],
-      "title": "103 FLAGS TOURNAMENT",
+      "title": "248 FLAGS TOURNAMENT",
       "subtitle": "WIN = NEXT ROUND!",
       "theme": "cyber_neon",
       "audio_style": "mega_bass",
@@ -1459,7 +2329,7 @@
     },
     {
       "id": "all_103_at_once",
-      "label": "All 103 At Once",
+      "label": "All 248 At Once",
       "mode": "arena_battle",
       "countries": [
         "IN",
@@ -1564,10 +2434,155 @@
         "QA",
         "RO",
         "SN",
-        "RS"
+        "RS",
+        "AD",
+        "AG",
+        "AI",
+        "AQ",
+        "AS",
+        "AW",
+        "AX",
+        "BB",
+        "BF",
+        "BI",
+        "BJ",
+        "BL",
+        "BM",
+        "BN",
+        "BQ",
+        "BS",
+        "BT",
+        "BV",
+        "BW",
+        "BZ",
+        "CC",
+        "CD",
+        "CF",
+        "CG",
+        "CI",
+        "CK",
+        "CV",
+        "CW",
+        "CX",
+        "DJ",
+        "DM",
+        "EH",
+        "ER",
+        "EU",
+        "FJ",
+        "FK",
+        "FM",
+        "FO",
+        "GA",
+        "GD",
+        "GF",
+        "GG",
+        "GI",
+        "GL",
+        "GM",
+        "GN",
+        "GP",
+        "GQ",
+        "GS",
+        "GU",
+        "GW",
+        "GY",
+        "HK",
+        "HM",
+        "HT",
+        "IM",
+        "IO",
+        "JE",
+        "KI",
+        "KM",
+        "KN",
+        "KP",
+        "KY",
+        "LC",
+        "LI",
+        "LR",
+        "LS",
+        "MC",
+        "MD",
+        "ME",
+        "MF",
+        "MG",
+        "MH",
+        "MK",
+        "ML",
+        "MN",
+        "MO",
+        "MP",
+        "MQ",
+        "MR",
+        "MS",
+        "MT",
+        "MU",
+        "MW",
+        "MZ",
+        "NA",
+        "NC",
+        "NE",
+        "NF",
+        "NI",
+        "NR",
+        "NU",
+        "PF",
+        "PG",
+        "PM",
+        "PN",
+        "PR",
+        "PS",
+        "PW",
+        "RE",
+        "RW",
+        "SB",
+        "SC",
+        "SD",
+        "SH",
+        "SI",
+        "SJ",
+        "SK",
+        "SL",
+        "SM",
+        "SO",
+        "SR",
+        "SS",
+        "ST",
+        "SX",
+        "SY",
+        "SZ",
+        "TC",
+        "TD",
+        "TF",
+        "TG",
+        "TJ",
+        "TK",
+        "TL",
+        "TM",
+        "TN",
+        "TO",
+        "TT",
+        "TV",
+        "TW",
+        "TZ",
+        "UG",
+        "UM",
+        "UN",
+        "UY",
+        "UZ",
+        "VA",
+        "VC",
+        "VE",
+        "VG",
+        "VI",
+        "VU",
+        "WF",
+        "WS",
+        "XK"
       ],
-      "title": "103 FLAGS ROYALE!",
-      "subtitle": "ALL 103 FIGHT AT ONCE!",
+      "title": "248 FLAGS ROYALE!",
+      "subtitle": "ALL 248 FIGHT AT ONCE!",
       "theme": "ultraviolet_x",
       "audio_style": "mega_bass",
       "bpm": 158,
@@ -1946,7 +2961,152 @@
         "QA",
         "RO",
         "SN",
-        "RS"
+        "RS",
+        "AD",
+        "AG",
+        "AI",
+        "AQ",
+        "AS",
+        "AW",
+        "AX",
+        "BB",
+        "BF",
+        "BI",
+        "BJ",
+        "BL",
+        "BM",
+        "BN",
+        "BQ",
+        "BS",
+        "BT",
+        "BV",
+        "BW",
+        "BZ",
+        "CC",
+        "CD",
+        "CF",
+        "CG",
+        "CI",
+        "CK",
+        "CV",
+        "CW",
+        "CX",
+        "DJ",
+        "DM",
+        "EH",
+        "ER",
+        "EU",
+        "FJ",
+        "FK",
+        "FM",
+        "FO",
+        "GA",
+        "GD",
+        "GF",
+        "GG",
+        "GI",
+        "GL",
+        "GM",
+        "GN",
+        "GP",
+        "GQ",
+        "GS",
+        "GU",
+        "GW",
+        "GY",
+        "HK",
+        "HM",
+        "HT",
+        "IM",
+        "IO",
+        "JE",
+        "KI",
+        "KM",
+        "KN",
+        "KP",
+        "KY",
+        "LC",
+        "LI",
+        "LR",
+        "LS",
+        "MC",
+        "MD",
+        "ME",
+        "MF",
+        "MG",
+        "MH",
+        "MK",
+        "ML",
+        "MN",
+        "MO",
+        "MP",
+        "MQ",
+        "MR",
+        "MS",
+        "MT",
+        "MU",
+        "MW",
+        "MZ",
+        "NA",
+        "NC",
+        "NE",
+        "NF",
+        "NI",
+        "NR",
+        "NU",
+        "PF",
+        "PG",
+        "PM",
+        "PN",
+        "PR",
+        "PS",
+        "PW",
+        "RE",
+        "RW",
+        "SB",
+        "SC",
+        "SD",
+        "SH",
+        "SI",
+        "SJ",
+        "SK",
+        "SL",
+        "SM",
+        "SO",
+        "SR",
+        "SS",
+        "ST",
+        "SX",
+        "SY",
+        "SZ",
+        "TC",
+        "TD",
+        "TF",
+        "TG",
+        "TJ",
+        "TK",
+        "TL",
+        "TM",
+        "TN",
+        "TO",
+        "TT",
+        "TV",
+        "TW",
+        "TZ",
+        "UG",
+        "UM",
+        "UN",
+        "UY",
+        "UZ",
+        "VA",
+        "VC",
+        "VE",
+        "VG",
+        "VI",
+        "VU",
+        "WF",
+        "WS",
+        "XK"
       ],
       "title": "METEOR STORM ROYALE",
       "subtitle": "DODGE THE FIREBALLS!",

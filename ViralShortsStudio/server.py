@@ -425,6 +425,14 @@ def longform_css() -> FileResponse:
     return FileResponse(STATIC_DIR / "longform.css", media_type="text/css")
 
 
+@app.get("/mp4-engine.js")
+def mp4_engine_js() -> FileResponse:
+    pub_js = WORKSPACE_ROOT / "public" / "mp4-engine.js"
+    if pub_js.is_file():
+        return FileResponse(pub_js, media_type="application/javascript")
+    return FileResponse(STATIC_DIR / "mp4-engine.js", media_type="application/javascript")
+
+
 @app.get("/longform.js")
 def longform_js() -> FileResponse:
     pub_js = WORKSPACE_ROOT / "public" / "longform.js"

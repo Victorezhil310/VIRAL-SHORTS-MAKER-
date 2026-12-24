@@ -770,18 +770,12 @@ function lfCreateRecorder(stream, candidates, targetBps) {
 async function startLongFormVideoExport() {
   if (app.exporting) return;
   const previewCvs = $("lf-canvas");
-  if (typeof MediaRecorder === "undefined" || !previewCvs.captureStream) {
-    $("lf-export-status").textContent = "MediaRecorder is not supported in this browser. Export the Blueprint JSON instead.";
-    return;
-  }
   if ($("lf-export-ready")) $("lf-export-ready").classList.add("hidden");
   const targetSec = Math.max(15, Number($("lf-export-seconds").value) || 30);
   const bps = Number($("lf-export-mbps").value) || 8_000_000;
   const fps = Math.min(60, Math.max(24, Number($("lf-export-fps")?.value) || 30));
-  const reqFmt = ($("lf-export-format")?.value || "auto").toLowerCase();
   const [reqW, reqH] = ($("lf-export-res")?.value || "1280x720").split("x").map(Number);
   const res = lfSafeResolution(reqW, reqH);
-  const totalFrames = targetSec * fps;
 
   let exportCvs = previewCvs;
   const useOffscreen = (res.width !== LF_W || res.height !== LF_H);
@@ -792,6 +786,83 @@ async function startLongFormVideoExport() {
     exportCvs = app.exportCanvas;
   }
   const previewCtx = useOffscreen ? previewCvs.getContext("2d") : null;
+
+  // PRIMARY: Universal WebCodecs H.264 + AAC -> Faststart Non-Fragmented MP4 (exact duration, never 00:00 on YouTube!)
+  if (window.UniversalMP4Engine && typeof VideoEncoder !== "undefined" && typeof VideoFrame !== "undefined") {
+    app.exporting = true;
+    app.exportCancel = false;
+    $("lf-btn-export-video").disabled = true;
+    $("lf-btn-cancel-export").classList.remove("hidden");
+    $("lf-export-progress").classList.remove("hidden");
+    $("lf-export-progress").value = 0;
+    let wakeLock = null;
+    if (navigator.wakeLock && typeof navigator.wakeLock.request === "function") {
+      try { wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+    }
+    initLongFormSim();
+    try {
+      const result = await window.UniversalMP4Engine.exportCanvasToMP4({
+        canvas: exportCvs,
+        width: res.width,
+        height: res.height,
+        fps,
+        durationSec: targetSec,
+        bitrate: bps,
+        renderFrame: (idx, dt) => {
+          if (idx > 0) stepLongFormSim(dt);
+          drawLongFormCanvas(exportCvs);
+          if (previewCtx && idx % 2 === 0) {
+            previewCtx.setTransform(1, 0, 0, 1, 0, 0);
+            previewCtx.drawImage(exportCvs, 0, 0, LF_W, LF_H);
+          }
+        },
+        getSfxEvents: () => [],
+        audioConfigInput: { bpm: 144, bass_boost: 1.4, music_vol: 0.65, sfx_vol: 0.7, sfx_enabled: false, audio_style: "epic_bass" },
+        onProgress: ({ frame, total, percent, stage, bytes }) => {
+          $("lf-export-progress").value = percent;
+          $("lf-export-status").textContent = `${stage} • ${res.width}×${res.height} • ${frame}/${total}f (${percent}%) • ${(bytes / 1_048_576).toFixed(2)} MB`;
+        },
+        isCancelled: () => app.exportCancel,
+      });
+      if (wakeLock) { try { wakeLock.release(); } catch (_) {} }
+      app.exporting = false;
+      $("lf-btn-export-video").disabled = false;
+      $("lf-btn-cancel-export").classList.add("hidden");
+      if (result && result.cancelled) {
+        $("lf-export-status").textContent = "Export cancelled.";
+        return;
+      }
+      if (result && result.blob && result.blob.size > 0) {
+        const url = URL.createObjectURL(result.blob);
+        const meta = await lfProbeMeta(url);
+        const finalSec = meta.duration || targetSec;
+        const outW = meta.width || result.width;
+        const outH = meta.height || result.height;
+        const mb = result.blob.size / 1_048_576;
+        const mbps = (result.blob.size * 8) / Math.max(0.5, finalSec) / 1_000_000;
+        const fname = `longform_flags_${outW}x${outH}_${Math.round(finalSec)}s.mp4`;
+        const summary = `VERIFIED MP4 (YouTube Ready): ${fname} • ${outW}×${outH} • ${finalSec.toFixed(1)}s • ${result.frames}f • ${mb.toFixed(2)} MB • ${mbps.toFixed(2)} Mbps${result.hasAudio ? " • AAC Audio" : ""}`;
+        $("lf-export-progress").value = 100;
+        $("lf-export-status").textContent = lfIsMobile() ? `${summary} — Tap Download or Save / Share below.` : summary;
+        lfShowReadyExport({ url, blob: result.blob, filename: fname, mimeType: "video/mp4" }, summary);
+        if (!lfIsMobile()) lfTriggerDownload(url, fname);
+        return;
+      }
+    } catch (err) {
+      if (wakeLock) { try { wakeLock.release(); } catch (_) {} }
+      app.exporting = false;
+      $("lf-btn-export-video").disabled = false;
+      $("lf-btn-cancel-export").classList.add("hidden");
+      console.warn("Long-form WebCodecs fallback to fixed MediaRecorder:", err);
+    }
+  }
+
+  if (typeof MediaRecorder === "undefined" || !previewCvs.captureStream) {
+    $("lf-export-status").textContent = "Video export is not supported in this browser. Open in Chrome or Safari.";
+    return;
+  }
+  const reqFmt = "auto";
+  const totalFrames = targetSec * fps;
 
   const mobileOrSafari = lfIsMobile() || lfIsSafariOrWebKit();
   let stream;
@@ -879,7 +950,11 @@ async function startLongFormVideoExport() {
       return;
     }
     const info = lfContainerFromMime(rec.mimeType || activeMime || chunks[0].type || "video/webm");
-    const blob = new Blob(chunks, { type: info.mimeType });
+    let blob = new Blob(chunks, { type: info.mimeType });
+    if (window.UniversalMP4Engine) {
+      if (info.ext === "webm") blob = await window.UniversalMP4Engine.patchWebmDurationFixed(blob, elapsedSec);
+      else if (info.ext === "mp4" || info.ext === "mov") blob = await window.UniversalMP4Engine.patchMp4DurationFixed(blob, elapsedSec);
+    }
     const url = URL.createObjectURL(blob);
     const meta = await lfProbeMeta(url);
     const finalSec = meta.duration || elapsedSec;
