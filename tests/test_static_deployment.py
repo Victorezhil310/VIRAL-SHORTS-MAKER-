@@ -63,10 +63,10 @@ class StaticDeploymentTests(unittest.TestCase):
 
     def test_only_real_modes_and_backgrounds_exist(self) -> None:
         meta = json.loads((PUBLIC / "meta.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(meta["modes"]), 12)
+        self.assertEqual(len(meta["modes"]), 22)
         mode_ids = [m["id"] for m in meta["modes"]]
         self.assertTrue(all(not mid.startswith("viral_") for mid in mode_ids))
-        for required in ("meteor_storm", "gravity_flip", "lightning_arena", "laser_siege"):
+        for required in ("meteor_storm", "gravity_flip", "lightning_arena", "laser_siege", "ghost_hunter", "zombie_tag", "tnt_bomber", "tornado_twist", "saw_gauntlet", "portal_chaos"):
             self.assertIn(required, mode_ids)
         bg_ids = [b["id"] for b in meta["backgrounds"]]
         self.assertEqual(len(bg_ids), 11)

@@ -652,16 +652,10 @@ function lfContainerFromMime(mime) {
 }
 
 function lfSafeResolution(reqW, reqH) {
-  const mobile = lfIsMobile();
-  const maxW = mobile ? 1920 : 3840;
-  const maxH = mobile ? 1080 : 2160;
-  let w = Math.max(640, Number(reqW) || LF_W);
-  let h = Math.max(360, Number(reqH) || LF_H);
-  let scale = 1;
-  if (w > maxW || h > maxH) scale = Math.min(maxW / w, maxH / h);
-  w = Math.floor((w * scale) / 2) * 2;
-  h = Math.floor((h * scale) / 2) * 2;
-  return { width: w, height: h, capped: w !== reqW || h !== reqH };
+  // Respect user's exact selected resolution including TRUE 4K (3840x2160)!
+  const w = Math.max(640, Math.floor((Number(reqW) || LF_W) / 2) * 2);
+  const h = Math.max(360, Math.floor((Number(reqH) || LF_H) / 2) * 2);
+  return { width: w, height: h, capped: false };
 }
 
 function lfProbeMeta(url) {
@@ -773,7 +767,7 @@ async function startLongFormVideoExport() {
   if ($("lf-export-ready")) $("lf-export-ready").classList.add("hidden");
   const targetSec = Math.max(15, Number($("lf-export-seconds").value) || 30);
   const bps = Number($("lf-export-mbps").value) || 8_000_000;
-  const fps = Math.min(60, Math.max(24, Number($("lf-export-fps")?.value) || 30));
+  const fps = Math.max(24, Math.min(144, Number($("lf-export-fps")?.value) || 30));
   const [reqW, reqH] = ($("lf-export-res")?.value || "1280x720").split("x").map(Number);
   const res = lfSafeResolution(reqW, reqH);
 

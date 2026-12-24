@@ -77,13 +77,23 @@ MODES = {
     "gravity_flip": "Gravity Flip Chaos",
     "lightning_arena": "Lightning Strike Arena",
     "laser_siege": "Laser Turret Siege",
+    "ghost_hunter": "Ghost Hunter Phantom",
+    "zombie_tag": "Zombie Outbreak Tag",
+    "tnt_bomber": "TNT Bomb Pass",
+    "ice_slide": "Ice Rink Freeze",
+    "saw_gauntlet": "Buzzsaw Factory",
+    "portal_chaos": "Quantum Portal Warp",
+    "shield_clash": "Energy Shield Breaker",
+    "earthquake_quake": "Earthquake Fissure",
+    "snake_tails": "Plasma Snake Trails",
+    "tornado_twist": "Tornado Cyclone",
 }
 
 MODE_ALIASES: dict[str, str] = {}
 
 BACKGROUNDS = {
     "auto_cycle": "Auto Morph (Every Round)",
-    "country_flags_wall": "All 103 Flags Mosaic Loop",
+    "country_flags_wall": "All 248 Flags Mosaic Loop",
     "hypno_spiral": "Hypnotic Vortex Spiral",
     "warp_tunnel": "3D Starfield Warp Tunnel",
     "plasma_waves": "Aurora Plasma Waves",

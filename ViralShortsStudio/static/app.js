@@ -817,9 +817,81 @@ function initSimulation() {
     gravFlipTimer: 3.2,
     laserAngle: 0,
     bgCycleIdx: 0,
+    ghosts: [],
+    saws: [],
+    portals: [],
+    tornado: { x: ARENA_CX, y: ARENA_CY, vx: 115, vy: 85, angle: 0 },
+    tntHolder: null,
+    tntTimer: 3.5,
+    quakeTimer: 2.2,
+    quakeActive: 0,
+    fissures: [],
+    iceCrystals: [],
   };
+  setupModeHazards(state.sim, cfg.mode);
   state.lastBeatIndex = -1;
   updateTelemetryUI();
+}
+
+function setupModeHazards(sim, mode) {
+  sim.ghosts = [];
+  sim.saws = [];
+  sim.portals = [];
+  sim.fissures = [];
+  sim.iceCrystals = [];
+  sim.tntHolder = null;
+  sim.tntTimer = 3.5;
+  sim.quakeTimer = 2.0;
+  sim.quakeActive = 0;
+  sim.tornado = { x: ARENA_CX, y: ARENA_CY, vx: 120, vy: 95, angle: 0 };
+  sim.fighters.forEach((f) => {
+    f.infected = false;
+    f.shieldHp = mode === "shield_clash" ? 45 : 0;
+    f.portalCooldown = 0;
+    f.frozen = 0;
+  });
+
+  if (mode === "ghost_hunter") {
+    for (let i = 0; i < 3; i++) {
+      sim.ghosts.push({
+        x: ARENA_L + 110 + i * 200,
+        y: ARENA_T + 220 + (i % 2) * 320,
+        r: 34,
+        phase: i * 2.1,
+        vx: (i % 2 === 0 ? 1 : -1) * 95,
+        vy: 65,
+      });
+    }
+  } else if (mode === "zombie_tag" && sim.fighters.length >= 2) {
+    const zIdx = Math.floor(sim.rng() * sim.fighters.length);
+    sim.fighters[zIdx].infected = true;
+  } else if (mode === "tnt_bomber" && sim.fighters.length >= 1) {
+    const hIdx = Math.floor(sim.rng() * sim.fighters.length);
+    sim.tntHolder = sim.fighters[hIdx].code;
+    sim.tntTimer = 4.2;
+  } else if (mode === "ice_slide") {
+    for (let i = 0; i < 6; i++) {
+      sim.iceCrystals.push({
+        x: ARENA_L + 90 + sim.rng() * (ARENA_R - ARENA_L - 180),
+        y: ARENA_T + 140 + sim.rng() * (ARENA_B - ARENA_T - 280),
+        r: 22 + sim.rng() * 14,
+      });
+    }
+  } else if (mode === "saw_gauntlet") {
+    sim.saws = [
+      { x: ARENA_L + 120, y: ARENA_T + 250, vx: 195, vy: 0, r: 34, ang: 0 },
+      { x: ARENA_R - 120, y: ARENA_CY, vx: -225, vy: 0, r: 38, ang: 0 },
+      { x: ARENA_L + 140, y: ARENA_B - 240, vx: 210, vy: 0, r: 34, ang: 0 },
+      { x: ARENA_CX, y: ARENA_T + 140, vx: 0, vy: 185, r: 30, ang: 0 },
+    ];
+  } else if (mode === "portal_chaos") {
+    sim.portals = [
+      { x: ARENA_L + 115, y: ARENA_T + 240, r: 44, color: "#00e5ff", pair: 1 },
+      { x: ARENA_R - 115, y: ARENA_B - 240, r: 44, color: "#ff7a18", pair: 0 },
+      { x: ARENA_R - 115, y: ARENA_T + 240, r: 38, color: "#c084fc", pair: 3 },
+      { x: ARENA_L + 115, y: ARENA_B - 240, r: 38, color: "#4ade80", pair: 2 },
+    ];
+  }
 }
 
 function stepSim(dt) {
@@ -872,6 +944,210 @@ function stepSim(dt) {
         sim.gravFlipTimer = 3.2;
         sim.gravDirIdx = (sim.gravDirIdx + 1) % 4;
         playSfx("orb");
+      }
+    }
+
+    // ---- 10 NEW REAL BATTLE MODES PHYSICS ----
+    if (cfg.mode === "ghost_hunter" && sim.ghosts?.length) {
+      for (const gh of sim.ghosts) {
+        gh.phase += dt * 2.6;
+        let target = alive[0];
+        let bestD = Infinity;
+        for (const f of alive) {
+          const d = Math.hypot(f.x - gh.x, f.y - gh.y);
+          if (d < bestD) { bestD = d; target = f; }
+        }
+        if (target) {
+          const ang = Math.atan2(target.y - gh.y, target.x - gh.x);
+          gh.vx += Math.cos(ang) * 140 * dt;
+          gh.vy += Math.sin(ang) * 140 * dt;
+        }
+        const sp = Math.hypot(gh.vx, gh.vy);
+        if (sp > 180) { gh.vx = (gh.vx / sp) * 180; gh.vy = (gh.vy / sp) * 180; }
+        gh.x += gh.vx * dt;
+        gh.y += gh.vy * dt;
+        if (gh.x < ARENA_L + gh.r || gh.x > ARENA_R - gh.r) gh.vx *= -1;
+        if (gh.y < ARENA_T + gh.r || gh.y > ARENA_B - gh.r) gh.vy *= -1;
+        const solid = Math.sin(gh.phase) > -0.35;
+        if (solid) {
+          for (const f of alive) {
+            if (Math.hypot(f.x - gh.x, f.y - gh.y) < f.radius + gh.r && f.cooldown <= 0) {
+              f.hp -= 16 * cfg.damage_mult;
+              f.flash = 0.85;
+              f.cooldown = 0.45;
+              playSfx("hit");
+              if (cfg.damage_popups) sim.popups.push({ x: f.x, y: f.y - f.radius, text: "BOO -16", color: "#c4b5fd", life: 0.6 });
+            }
+          }
+        }
+      }
+    } else if (cfg.mode === "zombie_tag") {
+      for (const f of alive) {
+        if (!f.infected) continue;
+        for (const o of alive) {
+          if (o === f || o.infected) continue;
+          const d = Math.hypot(o.x - f.x, o.y - f.y);
+          if (d < f.radius + o.radius + 6) {
+            o.infected = true;
+            o.hp -= 12 * cfg.damage_mult;
+            o.flash = 0.9;
+            playSfx("ko");
+            if (cfg.damage_popups) sim.popups.push({ x: o.x, y: o.y - o.radius, text: "INFECTED!", color: "#84cc16", life: 0.7 });
+          }
+        }
+        f.hp -= 2.4 * dt;
+      }
+    } else if (cfg.mode === "tnt_bomber") {
+      let holder = alive.find((f) => f.code === sim.tntHolder);
+      if (!holder && alive.length) { holder = alive[0]; sim.tntHolder = holder.code; sim.tntTimer = 4.0; }
+      if (holder) {
+        sim.tntTimer -= dt;
+        for (const o of alive) {
+          if (o === holder) continue;
+          if (Math.hypot(o.x - holder.x, o.y - holder.y) < holder.radius + o.radius + 6 && o.cooldown <= 0) {
+            sim.tntHolder = o.code;
+            holder = o;
+            o.cooldown = 0.55;
+            if (cfg.damage_popups) sim.popups.push({ x: o.x, y: o.y - o.radius, text: "HOT TNT!", color: "#fb923c", life: 0.55 });
+            break;
+          }
+        }
+        if (sim.tntTimer <= 0 && holder) {
+          holder.hp -= 46 * cfg.damage_mult;
+          holder.flash = 1.0;
+          playSfx("ko");
+          if (cfg.screen_shake) sim.shake = Math.max(sim.shake, 16);
+          if (cfg.shockwaves) sim.shockwaves.push({ x: holder.x, y: holder.y, r: 24, maxR: 210, life: 0.5, color: "#ef4444" });
+          if (cfg.damage_popups) sim.popups.push({ x: holder.x, y: holder.y, text: "BOOM! -46", color: "#ff4500", life: 0.9 });
+          for (const o of alive) {
+            const dx = o.x - holder.x, dy = o.y - holder.y;
+            const d = Math.max(10, Math.hypot(dx, dy));
+            if (d < 220) {
+              o.vx += (dx / d) * 340;
+              o.vy += (dy / d) * 340;
+              if (o !== holder) o.hp -= 12 * cfg.damage_mult;
+            }
+          }
+          const nextPick = alive.filter((f) => f !== holder);
+          sim.tntHolder = (nextPick.length ? nextPick[Math.floor(sim.rng() * nextPick.length)] : holder).code;
+          sim.tntTimer = 4.0;
+        }
+      }
+    } else if (cfg.mode === "saw_gauntlet" && sim.saws?.length) {
+      for (const sw of sim.saws) {
+        sw.ang += dt * 11;
+        sw.x += sw.vx * dt;
+        sw.y += sw.vy * dt;
+        if (sw.x < ARENA_L + sw.r || sw.x > ARENA_R - sw.r) sw.vx *= -1;
+        if (sw.y < ARENA_T + sw.r || sw.y > ARENA_B - sw.r) sw.vy *= -1;
+        for (const f of alive) {
+          if (Math.hypot(f.x - sw.x, f.y - sw.y) < f.radius + sw.r && f.cooldown <= 0) {
+            f.hp -= 18 * cfg.damage_mult;
+            f.flash = 0.9;
+            f.cooldown = 0.35;
+            const ang = Math.atan2(f.y - sw.y, f.x - sw.x);
+            f.vx += Math.cos(ang) * 280;
+            f.vy += Math.sin(ang) * 280;
+            playSfx("blade");
+            if (cfg.damage_popups) sim.popups.push({ x: f.x, y: f.y - f.radius, text: "-18", color: "#f87171", life: 0.5 });
+          }
+        }
+      }
+    } else if (cfg.mode === "portal_chaos" && sim.portals?.length) {
+      for (const f of alive) {
+        f.portalCooldown = Math.max(0, (f.portalCooldown || 0) - dt);
+        if (f.portalCooldown > 0) continue;
+        for (const pt of sim.portals) {
+          if (Math.hypot(f.x - pt.x, f.y - pt.y) < pt.r + f.radius * 0.45) {
+            const dest = sim.portals[pt.pair];
+            if (dest) {
+              f.x = dest.x;
+              f.y = dest.y;
+              f.vx *= 1.18;
+              f.vy *= 1.18;
+              f.portalCooldown = 1.05;
+              if (cfg.shockwaves) sim.shockwaves.push({ x: dest.x, y: dest.y, r: 16, maxR: 110, life: 0.35, color: dest.color });
+              playSfx("orb");
+              break;
+            }
+          }
+        }
+      }
+    } else if (cfg.mode === "earthquake_quake") {
+      sim.quakeTimer -= dt;
+      if (sim.quakeTimer <= 0) {
+        sim.quakeTimer = 2.8;
+        sim.quakeActive = 0.85;
+        sim.shake = Math.max(sim.shake, 18);
+        const fx = ARENA_L + 80 + sim.rng() * (ARENA_R - ARENA_L - 160);
+        const fy = ARENA_T + 140 + sim.rng() * (ARENA_B - ARENA_T - 280);
+        sim.fissures.push({ x: fx, y: fy, ang: sim.rng() * Math.PI, len: 180 + sim.rng() * 140, life: 1.4 });
+        for (const f of alive) {
+          const d = Math.hypot(f.x - fx, f.y - fy);
+          if (d < 200) {
+            f.hp -= 14 * cfg.damage_mult;
+            f.vy -= 260;
+            f.vx += (sim.rng() - 0.5) * 260;
+            f.flash = 0.8;
+          }
+        }
+        playSfx("ko");
+      }
+      sim.quakeActive = Math.max(0, sim.quakeActive - dt);
+      sim.fissures = (sim.fissures || []).filter((fs) => { fs.life -= dt; return fs.life > 0; });
+    } else if (cfg.mode === "snake_tails") {
+      for (const f of alive) {
+        if (!f.trail || f.trail.length < 4) continue;
+        for (const o of alive) {
+          if (o === f || o.cooldown > 0) continue;
+          for (let ti = 0; ti < f.trail.length - 3; ti += 2) {
+            const pt = f.trail[ti];
+            if (Math.hypot(o.x - pt.x, o.y - pt.y) < o.radius * 0.72) {
+              o.hp -= 10 * cfg.damage_mult;
+              o.flash = 0.7;
+              o.cooldown = 0.35;
+              playSfx("blade");
+              if (cfg.damage_popups) sim.popups.push({ x: o.x, y: o.y - o.radius, text: "ZAP -10", color: f.color, life: 0.45 });
+              break;
+            }
+          }
+        }
+      }
+    } else if (cfg.mode === "tornado_twist" && sim.tornado) {
+      const td = sim.tornado;
+      td.angle += dt * 10;
+      td.x += td.vx * dt;
+      td.y += td.vy * dt;
+      if (td.x < ARENA_L + 75 || td.x > ARENA_R - 75) td.vx *= -1;
+      if (td.y < ARENA_T + 100 || td.y > ARENA_B - 100) td.vy *= -1;
+      for (const f of alive) {
+        const dx = td.x - f.x, dy = td.y - f.y;
+        const d = Math.max(20, Math.hypot(dx, dy));
+        if (d < 260) {
+          f.vx += ((dx / d) * 190 - (dy / d) * 290) * dt;
+          f.vy += ((dy / d) * 190 + (dx / d) * 290) * dt;
+          if (d < 72 && f.cooldown <= 0) {
+            f.hp -= 11 * cfg.damage_mult;
+            f.cooldown = 0.4;
+            f.vx += (sim.rng() - 0.5) * 420;
+            f.vy += (sim.rng() - 0.5) * 420;
+            playSfx("hit");
+          }
+        }
+      }
+    } else if (cfg.mode === "ice_slide" && sim.iceCrystals?.length) {
+      for (const f of alive) {
+        f.frozen = Math.max(0, (f.frozen || 0) - dt);
+        for (const ic of sim.iceCrystals) {
+          if (Math.hypot(f.x - ic.x, f.y - ic.y) < f.radius + ic.r && f.cooldown <= 0) {
+            f.hp -= 9 * cfg.damage_mult;
+            f.frozen = 0.9;
+            f.cooldown = 0.65;
+            f.vx *= 1.15;
+            f.vy *= 1.15;
+            playSfx("orb");
+          }
+        }
       }
     }
     const gDir = cfg.mode === "gravity_flip" ? GRAV_DIRS[sim.gravDirIdx] : { x: 0, y: 1 };
@@ -1380,6 +1656,7 @@ function stepSim(dt) {
           sim.fighters = batch.map((code, idx) =>
             spawnFighter(code, idx, batch.length, sim.rng, sim.winStreaks[code] || 0, idx === 0 ? sim.winner.hp : null)
           );
+          setupModeHazards(sim, cfg.mode);
           sim.winner = null;
           sim.winTime = null;
           if (cfg.theme_per_round && state.meta?.themes?.length) {
@@ -1775,6 +2052,120 @@ function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
     ctx.strokeText(`GRAVITY: ${gd.name}`, W / 2, ARENA_T + 38);
     ctx.fillStyle = th.accent;
     ctx.fillText(`GRAVITY: ${gd.name}`, W / 2, ARENA_T + 38);
+  } else if (cfg.mode === "ghost_hunter" && sim.ghosts?.length) {
+    for (const gh of sim.ghosts) {
+      const solid = Math.sin(gh.phase) > -0.35;
+      ctx.save();
+      ctx.globalAlpha = solid ? 0.92 : 0.34;
+      ctx.shadowColor = "#a855f7";
+      ctx.shadowBlur = 20;
+      ctx.fillStyle = "#ede9fe";
+      ctx.beginPath();
+      ctx.arc(gh.x, gh.y - 6, gh.r * 0.88, Math.PI, 0);
+      ctx.lineTo(gh.x + gh.r * 0.88, gh.y + gh.r * 0.72);
+      ctx.lineTo(gh.x + gh.r * 0.44, gh.y + gh.r * 0.46);
+      ctx.lineTo(gh.x, gh.y + gh.r * 0.76);
+      ctx.lineTo(gh.x - gh.r * 0.44, gh.y + gh.r * 0.46);
+      ctx.lineTo(gh.x - gh.r * 0.88, gh.y + gh.r * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#4c1d95";
+      ctx.beginPath();
+      ctx.arc(gh.x - 10, gh.y - 8, 5, 0, Math.PI * 2);
+      ctx.arc(gh.x + 10, gh.y - 8, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (cfg.mode === "saw_gauntlet" && sim.saws?.length) {
+    for (const sw of sim.saws) {
+      ctx.save();
+      ctx.translate(sw.x, sw.y);
+      ctx.rotate(sw.ang);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let t = 0; t < 12; t++) {
+        const a1 = (t / 12) * Math.PI * 2;
+        const a2 = a1 + Math.PI / 12;
+        if (t === 0) ctx.moveTo(Math.cos(a1) * (sw.r + 7), Math.sin(a1) * (sw.r + 7));
+        else ctx.lineTo(Math.cos(a1) * (sw.r + 7), Math.sin(a1) * (sw.r + 7));
+        ctx.lineTo(Math.cos(a2) * (sw.r - 5), Math.sin(a2) * (sw.r - 5));
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (cfg.mode === "portal_chaos" && sim.portals?.length) {
+    for (const pt of sim.portals) {
+      ctx.save();
+      ctx.strokeStyle = pt.color;
+      ctx.lineWidth = 6;
+      ctx.shadowColor = pt.color;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r * (0.55 + Math.sin(sim.sec * 8) * 0.14), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (cfg.mode === "ice_slide" && sim.iceCrystals?.length) {
+    ctx.save();
+    ctx.fillStyle = "rgba(125, 211, 252, 0.12)";
+    ctx.fillRect(ARENA_L, ARENA_T, ARENA_R - ARENA_L, ARENA_B - ARENA_T);
+    for (const ic of sim.iceCrystals) {
+      ctx.fillStyle = "rgba(186, 230, 253, 0.55)";
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        const px = ic.x + Math.cos(a) * ic.r;
+        const py = ic.y + Math.sin(a) * ic.r;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (cfg.mode === "earthquake_quake" && sim.fissures?.length) {
+    for (const fs of sim.fissures) {
+      ctx.save();
+      ctx.strokeStyle = "#f97316";
+      ctx.lineWidth = 8;
+      ctx.globalAlpha = Math.min(1, fs.life);
+      ctx.beginPath();
+      ctx.moveTo(fs.x - Math.cos(fs.ang) * fs.len * 0.5, fs.y - Math.sin(fs.ang) * fs.len * 0.5);
+      ctx.lineTo(fs.x + Math.cos(fs.ang) * fs.len * 0.5, fs.y + Math.sin(fs.ang) * fs.len * 0.5);
+      ctx.stroke();
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (cfg.mode === "tornado_twist" && sim.tornado) {
+    const td = sim.tornado;
+    ctx.save();
+    for (let ring = 0; ring < 6; ring++) {
+      const rr = 22 + ring * 24;
+      ctx.strokeStyle = ring % 2 === 0 ? "#cbd5e1" : th.accent;
+      ctx.globalAlpha = 0.72 - ring * 0.08;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(td.x, td.y, rr, td.angle + ring * 0.9, td.angle + ring * 0.9 + Math.PI * 1.35);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   for (const orb of sim.orbs) {
@@ -1904,6 +2295,40 @@ function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
       ctx.beginPath();
       ctx.arc(bx, by, 15, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+    } else if (cfg.mode === "zombie_tag" && f.infected) {
+      ctx.strokeStyle = "#84cc16";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.radius + 8, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (cfg.mode === "tnt_bomber" && sim.tntHolder === f.code) {
+      const tPulse = 10 + Math.sin(sim.sec * 18) * 5;
+      ctx.strokeStyle = "#ff4500";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.radius + tPulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = "900 18px system-ui, sans-serif";
+      ctx.fillStyle = "#fef08a";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 3;
+      const tLbl = `TNT ${Math.max(0, sim.tntTimer).toFixed(1)}s`;
+      ctx.strokeText(tLbl, f.x, f.y - f.radius - 26);
+      ctx.fillText(tLbl, f.x, f.y - f.radius - 26);
+    } else if (cfg.mode === "shield_clash") {
+      const sa = sim.sec * 3.8 + f.x * 0.01;
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.radius + 10, sa, sa + Math.PI * 1.15);
+      ctx.stroke();
+    } else if (cfg.mode === "snake_tails" && f.trail && f.trail.length > 2) {
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      f.trail.forEach((pt, ti) => { if (ti === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
       ctx.stroke();
     }
 
@@ -2053,11 +2478,13 @@ function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
   });
   ctx.restore();
 
+  const tierNames = ["ARENA", "HAUNTED", "CYBER", "VOLCANO", "COSMIC", "GODMODE"];
+  const tierIdx = Math.min(tierNames.length - 1, Math.floor((sim.roundNum - 1) / 2));
   const curModeName = (state.meta?.modes?.find((m) => m.id === cfg.mode)?.name || cfg.mode).toUpperCase();
-  let bannerText = `R${sim.roundNum} • ${curModeName} • ${String(Math.floor(sim.sec)).padStart(2, "0")}s`;
+  let bannerText = `T${tierIdx + 1} ${tierNames[tierIdx]} • ${curModeName}`;
   let bannerColor = "#ffffff";
   if (sim.sec < 1.5) {
-    bannerText = sim.sec < 1.1 ? "3... 2... 1... GO!" : `R1 • ${curModeName}`;
+    bannerText = sim.sec < 1.1 ? "3... 2... 1... GO!" : `T1 • ${curModeName}`;
     bannerColor = "#38bdf8";
   } else if (sim.grandChampion) {
     bannerText = `CHAMPION: ${sim.grandChampion.name.toUpperCase()}!`;
@@ -2066,10 +2493,10 @@ function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
     bannerText = cfg.tournament_loop ? `${sim.winner.name.toUpperCase()} -> NEXT MODE!` : `${sim.winner.name.toUpperCase()} WINS!`;
     bannerColor = "#4ade80";
   } else if (sim.sec < sim.roundPauseUntil) {
-    bannerText = `R${sim.roundNum} • ${curModeName}!`;
+    bannerText = `T${tierIdx + 1} • ${curModeName}!`;
     bannerColor = "#38bdf8";
   } else if (sim.sec - sim.roundStartSec > 11 && cfg.mode !== "gauntlet_race") {
-    bannerText = `R${sim.roundNum} SUDDEN DEATH! • ${String(Math.floor(sim.sec)).padStart(2, "0")}s`;
+    bannerText = `T${tierIdx + 1} SUDDEN DEATH! • ${String(Math.floor(sim.sec)).padStart(2, "0")}s`;
     bannerColor = "#fb7185";
   }
 
@@ -2583,8 +3010,8 @@ const EXPORT_BITRATE_MAP = {
   balanced: 7_000_000,
   high_quality: 10_000_000,
   ultra_quality: 14_000_000,
-  studio_master: 16_000_000,
-  cinematic_master: 20_000_000,
+  studio_master: 24_000_000,
+  cinematic_master: 40_000_000,
 };
 
 const FORMAT_MIME_CANDIDATES = {
@@ -2726,23 +3153,13 @@ function updateFormatCapabilityUI() {
 }
 
 function getSafeBrowserExportResolution(reqW, reqH) {
-  const mobile = isMobileBrowser();
-  const maxW = mobile ? 1440 : 2160;
-  const maxH = mobile ? 2560 : 3840;
-  const maxArea = mobile ? (1440 * 2560) : (2160 * 3840);
-  let w = Math.max(360, Number(reqW) || W);
-  let h = Math.max(640, Number(reqH) || H);
-  // Keep even pixel dimensions for H.264 / YUV420 encoders
-  let scale = 1;
-  if (w > maxW || h > maxH || (w * h) > maxArea) {
-    scale = Math.min(maxW / w, maxH / h, Math.sqrt(maxArea / (w * h)));
-  }
-  w = Math.max(360, Math.floor((w * scale) / 2) * 2);
-  h = Math.max(640, Math.floor((h * scale) / 2) * 2);
+  // Respect user's exact selected resolution including TRUE 4K (2160x3840)!
+  const w = Math.max(360, Math.floor((Number(reqW) || W) / 2) * 2);
+  const h = Math.max(640, Math.floor((Number(reqH) || H) / 2) * 2);
   return {
     width: w,
     height: h,
-    capped: (w !== Number(reqW) || h !== Number(reqH)),
+    capped: false,
   };
 }
 
@@ -2853,16 +3270,13 @@ function updateExportEstimate() {
   const est = el("export-estimate");
   if (!est) return;
   const durSec = clampDuration(state.config.duration);
-  const effectiveFps = Math.min(60, Math.max(24, Number(state.config.fps) || 30));
+  const effectiveFps = Math.max(24, Number(state.config.fps) || 30);
   const outFrames = durSec * effectiveFps;
-  const resInfo = state.backendOnline
-    ? { width: state.config.width, height: state.config.height, capped: false }
-    : getSafeBrowserExportResolution(state.config.width, state.config.height);
+  const resInfo = getSafeBrowserExportResolution(state.config.width, state.config.height);
   const targetBps = EXPORT_BITRATE_MAP[state.config.export_quality] || 7_000_000;
   const targetMbps = targetBps / 1_000_000;
   const estMb = ((targetBps + 128_000) * durSec) / 8 / 1_048_576;
-  const capNote = resInfo.capped ? ` (mobile safe cap)` : "";
-  est.textContent = `Estimate: MP4 ${resInfo.width}×${resInfo.height}${capNote} @ ${effectiveFps}fps (${outFrames}f) • ${durSec}s • ${targetMbps.toFixed(1)} Mbps • ~${estMb.toFixed(1)} MB`;
+  est.textContent = `Estimate: MP4 ${resInfo.width}×${resInfo.height} @ ${effectiveFps}fps (${outFrames}f) • ${durSec}s • ${targetMbps.toFixed(1)} Mbps • ~${estMb.toFixed(1)} MB`;
 }
 
 function probeVideoBlobMeta(url) {
@@ -2958,7 +3372,7 @@ async function runUniversalBrowserExport() {
   const previewCanvas = el("preview-canvas");
   const targetDurSec = clampDuration(state.config.duration);
   syncDurationUI();
-  const captureFps = Math.min(60, Math.max(24, Number(state.config.fps) || 30));
+  const captureFps = Math.max(24, Math.min(144, Number(state.config.fps) || 30));
   const resInfo = getSafeBrowserExportResolution(state.config.width, state.config.height);
   const targetBps = EXPORT_BITRATE_MAP[state.config.export_quality] || 7_000_000;
 

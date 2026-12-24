@@ -676,17 +676,33 @@
   /* ---- Probe WebCodecs H.264 & AAC support ---- */
   async function findSupportedVideoConfig(width, height, fps, bitrate) {
     if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") return null;
-    const codecs = [
-      "avc1.64002a", // High L4.2
-      "avc1.640028", // High L4.0
-      "avc1.4D002a", // Main L4.2
-      "avc1.4D4028", // Main L4.0
-      "avc1.42E01f", // Constrained Baseline L3.1
-      "avc1.42001f", // Baseline L3.1
-      "avc1.42E01E", // Constrained Baseline L3.0
-    ];
+    const isHighSpec = (width * height >= 1920 * 1080 * 2) || fps >= 90;
+    const codecs = isHighSpec
+      ? [
+          "avc1.64003c", // High L6.0 (4K 120/144fps)
+          "avc1.640034", // High L5.2 (4K 60fps / 1080p 144fps)
+          "avc1.640033", // High L5.1 (4K 30fps / 1440p 60fps)
+          "avc1.640032", // High L5.0
+          "avc1.4D0034", // Main L5.2
+          "avc1.4D0033", // Main L5.1
+          "avc1.64002a", // High L4.2
+          "avc1.640028", // High L4.0
+          "avc1.4D002a", // Main L4.2
+          "avc1.42E034", // Baseline L5.2
+          "avc1.42E01f", // Baseline L3.1
+        ]
+      : [
+          "avc1.640033", // High L5.1
+          "avc1.64002a", // High L4.2
+          "avc1.640028", // High L4.0
+          "avc1.4D002a", // Main L4.2
+          "avc1.4D4028", // Main L4.0
+          "avc1.42E01f", // Constrained Baseline L3.1
+          "avc1.42001f", // Baseline L3.1
+          "avc1.42E01E", // Constrained Baseline L3.0
+        ];
     for (const codec of codecs) {
-      for (const accel of ["prefer-hardware", "no-preference"]) {
+      for (const accel of ["prefer-hardware", "no-preference", "prefer-software"]) {
         const cfg = {
           codec,
           width,

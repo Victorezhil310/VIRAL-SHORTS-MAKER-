@@ -47,6 +47,46 @@
     {
       "id": "laser_siege",
       "name": "Laser Turret Siege"
+    },
+    {
+      "id": "ghost_hunter",
+      "name": "Ghost Hunter Phantom"
+    },
+    {
+      "id": "zombie_tag",
+      "name": "Zombie Outbreak Tag"
+    },
+    {
+      "id": "tnt_bomber",
+      "name": "TNT Bomb Pass"
+    },
+    {
+      "id": "ice_slide",
+      "name": "Ice Rink Freeze"
+    },
+    {
+      "id": "saw_gauntlet",
+      "name": "Buzzsaw Factory"
+    },
+    {
+      "id": "portal_chaos",
+      "name": "Quantum Portal Warp"
+    },
+    {
+      "id": "shield_clash",
+      "name": "Energy Shield Breaker"
+    },
+    {
+      "id": "earthquake_quake",
+      "name": "Earthquake Fissure"
+    },
+    {
+      "id": "snake_tails",
+      "name": "Plasma Snake Trails"
+    },
+    {
+      "id": "tornado_twist",
+      "name": "Tornado Cyclone"
     }
   ],
   "backgrounds": [
@@ -56,7 +96,7 @@
     },
     {
       "id": "country_flags_wall",
-      "name": "All 103 Flags Mosaic Loop"
+      "name": "All 248 Flags Mosaic Loop"
     },
     {
       "id": "hypno_spiral",
