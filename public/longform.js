@@ -579,14 +579,17 @@ function lfIsSafariOrWebKit() {
 }
 
 function lfTriggerDownload(url, filename) {
-  const a = document.createElement("a");
+  let a = document.getElementById("lf-dl-anchor");
+  if (!a) {
+    a = document.createElement("a");
+    a.id = "lf-dl-anchor";
+    a.style.display = "none";
+    document.body.appendChild(a);
+  }
   a.href = url;
   a.download = filename;
   a.rel = "noopener";
-  a.style.display = "none";
-  document.body.appendChild(a);
   a.click();
-  setTimeout(() => { try { a.remove(); } catch (_) {} }, 2000);
 }
 
 function lfDownloadDataOrBlob(canvasOrBlob, filename, mimeType) {
@@ -1436,7 +1439,7 @@ async function boot() {
     try {
       const f = new File([app.lastExport.blob], app.lastExport.filename, { type: app.lastExport.mimeType });
       if (navigator.share && navigator.canShare?.({ files: [f] })) {
-        await navigator.share({ files: [f], title: app.lastExport.filename });
+        await navigator.share({ files: [f] });
       } else {
         lfTriggerDownload(app.lastExport.url, app.lastExport.filename);
       }

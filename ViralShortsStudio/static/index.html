@@ -13,7 +13,7 @@
       <span class="brand-badge" aria-hidden="true">VS</span>
       <div>
         <h1>Viral Shorts Studio</h1>
-        <p class="brand-sub">Auto-Loop 22 Modes • 248 Real Flags • 40 Themes • 4K 144FPS MP4</p>
+        <p class="brand-sub">Auto-Loop 48 Modes • 248 Real Flags • 40 Themes • 4K 144FPS MP4</p>
       </div>
     </div>
 
@@ -34,7 +34,7 @@
     <aside class="panel panel-left" aria-label="Creation and physics controls">
       <section class="card">
         <div class="card-head">
-          <h2>1. Auto-Loop Battle Modes (22 Real)</h2>
+          <h2>1. Auto-Loop Battle Modes (48 Real)</h2>
         </div>
         <label class="toggle-item"><input type="checkbox" id="ctrl-auto_cycle_modes" checked><span>Auto-Change Mode Every Round (&infin; Loop)</span></label>
         <div class="mode-grid" id="mode-grid"></div>
@@ -344,13 +344,14 @@
 
         <div class="export-ready hidden" id="export-ready-panel" role="region" aria-label="Exported video actions">
           <p class="export-ready-meta" id="export-ready-meta">Ready to download</p>
+          <video id="ready-video-preview" class="ready-video-preview" controls playsinline muted></video>
           <div class="export-ready-actions">
             <button type="button" class="btn btn-primary" id="btn-ready-download">Download MP4</button>
-            <button type="button" class="btn btn-secondary hidden" id="btn-ready-share">Save / Share</button>
-            <button type="button" class="btn btn-secondary" id="btn-ready-play">Play Preview</button>
+            <button type="button" class="btn btn-secondary hidden" id="btn-ready-share">Save to Gallery / Share</button>
+            <button type="button" class="btn btn-secondary" id="btn-ready-play">Full Player</button>
             <a class="btn btn-secondary" id="btn-ready-open" href="#" target="_blank" rel="noopener">Open File</a>
           </div>
-          <p class="progress-text">On iPhone/Android: tap <strong>Save / Share</strong> to save straight to Photos/Gallery, or tap <strong>Download MP4</strong>.</p>
+          <p class="progress-text">On mobile: tap <strong>Save to Gallery / Share</strong> → Save Video, or tap <strong>Download MP4</strong>.</p>
         </div>
       </section>
 

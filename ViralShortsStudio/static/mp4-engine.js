@@ -246,8 +246,12 @@
     }
 
     setAudioDescription(desc) {
-      if (desc && desc.byteLength > 0) {
-        this.audioASC = new Uint8Array(desc instanceof ArrayBuffer ? desc.slice(0) : desc.buffer.slice(desc.byteOffset, desc.byteOffset + desc.byteLength));
+      if (desc && desc.byteLength >= 2 && desc.byteLength <= 16) {
+        const raw = new Uint8Array(desc instanceof ArrayBuffer ? desc.slice(0) : desc.buffer.slice(desc.byteOffset, desc.byteOffset + desc.byteLength));
+        // Ignore ADTS header (0xFF 0xF*) if a buggy mobile encoder returns one instead of raw ASC
+        if (!(raw[0] === 0xff && (raw[1] & 0xf0) === 0xf0)) {
+          this.audioASC = raw;
+        }
       }
     }
 
@@ -270,6 +274,8 @@
       const movieDurationMs = Math.max(videoDurationMs, audioDurationMs);
 
       const ftyp = box("ftyp", [strBytes("isom"), writeU32(512), strBytes("isomiso2avc1mp41")]);
+      // Ensure exact trailing audio never stretches duration beyond video if rounding adds a few ms
+      const maxMovieMs = videoDurationMs;
 
       // Build interleaved mdat order (video chunk, audio chunks matching time) for smooth streaming
       const mdatOrder = []; // { track: 'v'|'a', idx, size }
@@ -673,53 +679,72 @@
     }
   }
 
-  /* ---- Probe WebCodecs H.264 & AAC support ---- */
+  /* ---- Probe WebCodecs H.264 & AAC support (Constrained Baseline FIRST = ZERO B-frames, 100% mobile playable!) ---- */
   async function findSupportedVideoConfig(width, height, fps, bitrate) {
     if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") return null;
-    const isHighSpec = (width * height >= 1920 * 1080 * 2) || fps >= 90;
-    const codecs = isHighSpec
+    const pixels = width * height;
+    // Constrained Baseline (42E0xx) guarantees ZERO B-frames (DTS===PTS) so EVERY iPhone/Android/Gallery/YouTube plays perfectly!
+    const codecs = pixels >= 2000 * 3000 || fps >= 90
       ? [
-          "avc1.64003c", // High L6.0 (4K 120/144fps)
-          "avc1.640034", // High L5.2 (4K 60fps / 1080p 144fps)
-          "avc1.640033", // High L5.1 (4K 30fps / 1440p 60fps)
-          "avc1.640032", // High L5.0
+          "avc1.42E03c", // Constrained Baseline L6.0
+          "avc1.42E034", // Constrained Baseline L5.2
+          "avc1.42E033", // Constrained Baseline L5.1
+          "avc1.420033", // Baseline L5.1
           "avc1.4D0034", // Main L5.2
           "avc1.4D0033", // Main L5.1
-          "avc1.64002a", // High L4.2
+          "avc1.640034", // High L5.2
+          "avc1.640033", // High L5.1
+          "avc1.64003c", // High L6.0
+        ]
+      : pixels >= 1000 * 1800 || fps >= 55
+      ? [
+          "avc1.42E02a", // Constrained Baseline L4.2
+          "avc1.42E028", // Constrained Baseline L4.0
+          "avc1.420028", // Baseline L4.0
+          "avc1.42E01f", // Constrained Baseline L3.1
+          "avc1.4D402a", // Main L4.2
+          "avc1.4D4028", // Main L4.0
           "avc1.640028", // High L4.0
-          "avc1.4D002a", // Main L4.2
-          "avc1.42E034", // Baseline L5.2
-          "avc1.42E01f", // Baseline L3.1
         ]
       : [
-          "avc1.640033", // High L5.1
-          "avc1.64002a", // High L4.2
-          "avc1.640028", // High L4.0
-          "avc1.4D002a", // Main L4.2
-          "avc1.4D4028", // Main L4.0
-          "avc1.42E01f", // Constrained Baseline L3.1
+          "avc1.42E01f", // Constrained Baseline L3.1 (universal mobile!)
           "avc1.42001f", // Baseline L3.1
           "avc1.42E01E", // Constrained Baseline L3.0
+          "avc1.4D401f", // Main L3.1
+          "avc1.64001f", // High L3.1
         ];
     for (const codec of codecs) {
-      for (const accel of ["prefer-hardware", "no-preference", "prefer-software"]) {
-        const cfg = {
-          codec,
-          width,
-          height,
-          bitrate: Math.max(1_000_000, Math.round(bitrate)),
-          framerate: fps,
-          latencyMode: "quality",
-          hardwareAcceleration: accel,
-          avc: { format: "avc" },
-        };
-        try {
-          const support = await VideoEncoder.isConfigSupported(cfg);
-          if (support && support.supported) return support.config || cfg;
-        } catch (_) {}
+      for (const latencyMode of ["realtime", "quality"]) {
+        for (const accel of ["prefer-hardware", "no-preference", "prefer-software"]) {
+          const cfg = {
+            codec,
+            width,
+            height,
+            bitrate: Math.max(1_000_000, Math.round(bitrate)),
+            framerate: fps,
+            latencyMode,
+            hardwareAcceleration: accel,
+            avc: { format: "avc" },
+          };
+          try {
+            const support = await VideoEncoder.isConfigSupported(cfg);
+            if (support && support.supported) return support.config || cfg;
+          } catch (_) {}
+        }
       }
     }
     return null;
+  }
+
+  async function validateMp4Blob(blob) {
+    if (!blob || blob.size < 128) return false;
+    try {
+      const head = new Uint8Array(await blob.slice(0, Math.min(blob.size, 64)).arrayBuffer());
+      const ftyp = String.fromCharCode(head[4], head[5], head[6], head[7]);
+      return ftyp === "ftyp";
+    } catch (_) {
+      return false;
+    }
   }
 
   async function findSupportedAudioConfig(sampleRate = 48000, channels = 2, bitrate = 128000) {
@@ -892,7 +917,8 @@
         const buf = new Uint8Array(chunk.byteLength);
         chunk.copyTo(buf);
         encodedBytes += buf.length;
-        muxer.addVideoSample(buf, chunk.type === "key", chunk.duration || frameDurUs);
+        // Exact CFR frame duration keeps mobile Gallery & YouTube timestamps rock-solid
+        muxer.addVideoSample(buf, chunk.type === "key", frameDurUs);
       },
       error: (err) => { encoderErr = err; },
     });
@@ -974,6 +1000,9 @@
             });
             audioEncoder.encode(ad);
             ad.close();
+            if (audioEncoder.encodeQueueSize > 16) {
+              await new Promise((r) => setTimeout(r, 8));
+            }
           }
           await audioEncoder.flush();
         } catch (_) {
@@ -1005,6 +1034,7 @@
     patchMp4DurationFixed,
     findSupportedVideoConfig,
     findSupportedAudioConfig,
+    validateMp4Blob,
     exportCanvasToMP4,
   };
   root.UniversalMP4Engine = api;

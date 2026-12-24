@@ -87,6 +87,110 @@
     {
       "id": "tornado_twist",
       "name": "Tornado Cyclone"
+    },
+    {
+      "id": "vampire_bite",
+      "name": "Vampire Blood Bite"
+    },
+    {
+      "id": "lava_floor",
+      "name": "Floor Is Lava"
+    },
+    {
+      "id": "spike_walls",
+      "name": "Closing Spike Walls"
+    },
+    {
+      "id": "bouncer_pin",
+      "name": "Hyper Trampoline"
+    },
+    {
+      "id": "laser_grid",
+      "name": "Crosshair Laser Grid"
+    },
+    {
+      "id": "meteor_rain",
+      "name": "Acid Meteor Rain"
+    },
+    {
+      "id": "king_hill",
+      "name": "King of the Hill"
+    },
+    {
+      "id": "chain_shock",
+      "name": "Chain Lightning"
+    },
+    {
+      "id": "bomberman_row",
+      "name": "Cross Bomb Grid"
+    },
+    {
+      "id": "gravity_wells",
+      "name": "Twin Gravity Wells"
+    },
+    {
+      "id": "ninja_stars",
+      "name": "Shuriken Storm"
+    },
+    {
+      "id": "rocket_barrage",
+      "name": "Homing Rockets"
+    },
+    {
+      "id": "paint_splat",
+      "name": "Neon Territory"
+    },
+    {
+      "id": "soccer_goal",
+      "name": "Knockout Goal"
+    },
+    {
+      "id": "magnetic_storm",
+      "name": "Magnet Polarity"
+    },
+    {
+      "id": "disco_fever",
+      "name": "Disco Beat Blast"
+    },
+    {
+      "id": "cannon_duel",
+      "name": "Cannonball Barrage"
+    },
+    {
+      "id": "slime_bounce",
+      "name": "Sticky Slime Pits"
+    },
+    {
+      "id": "wind_tunnel",
+      "name": "Jetstream Gale"
+    },
+    {
+      "id": "diamond_rush",
+      "name": "Diamond Shield Rush"
+    },
+    {
+      "id": "fire_ring",
+      "name": "Spinning Fire Ring"
+    },
+    {
+      "id": "prism_beams",
+      "name": "Prism Light Beams"
+    },
+    {
+      "id": "skull_curse",
+      "name": "Cursed Skull Chase"
+    },
+    {
+      "id": "ufo_abduct",
+      "name": "UFO Tractor Beam"
+    },
+    {
+      "id": "tsunami_wave",
+      "name": "Tsunami Surge"
+    },
+    {
+      "id": "hammer_spin",
+      "name": "Thor Hammer Spin"
     }
   ],
   "backgrounds": [

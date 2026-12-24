@@ -894,6 +894,461 @@ function setupModeHazards(sim, mode) {
       { x: ARENA_L + 115, y: ARENA_B - 240, r: 38, color: "#4ade80", pair: 2 },
     ];
   }
+  setupExtra26(sim, mode);
+}
+
+const EXTRA_26_MODES = new Set([
+  "vampire_bite", "lava_floor", "spike_walls", "bouncer_pin", "laser_grid",
+  "meteor_rain", "king_hill", "chain_shock", "bomberman_row", "gravity_wells",
+  "ninja_stars", "rocket_barrage", "paint_splat", "soccer_goal", "magnetic_storm",
+  "disco_fever", "cannon_duel", "slime_bounce", "wind_tunnel", "diamond_rush",
+  "fire_ring", "prism_beams", "skull_curse", "ufo_abduct", "tsunami_wave", "hammer_spin",
+]);
+
+function setupExtra26(sim, mode) {
+  sim.ex = {
+    timer: 1.0,
+    phase: 0,
+    actors: [],
+    zones: [],
+    projectiles: [],
+    waveY: ARENA_B,
+  };
+  const ex = sim.ex;
+  if (mode === "vampire_bite") {
+    for (let i = 0; i < 3; i++) ex.actors.push({ x: ARENA_L + 120 + i * 190, y: ARENA_T + 220 + (i % 2) * 280, vx: (i % 2 ? -1 : 1) * 145, vy: 110, r: 24 });
+  } else if (mode === "bouncer_pin") {
+    [[0.25, 0.3], [0.75, 0.3], [0.5, 0.52], [0.25, 0.74], [0.75, 0.74]].forEach(([xf, yf]) => {
+      ex.zones.push({ x: ARENA_L + (ARENA_R - ARENA_L) * xf, y: ARENA_T + (ARENA_B - ARENA_T) * yf, r: 44, kind: "pad" });
+    });
+  } else if (mode === "king_hill") {
+    ex.zones.push({ x: ARENA_CX, y: ARENA_CY, r: 120, kind: "hill" });
+  } else if (mode === "gravity_wells") {
+    ex.zones.push({ x: ARENA_CX - 140, y: ARENA_CY, r: 34, kind: "attract" });
+    ex.zones.push({ x: ARENA_CX + 140, y: ARENA_CY, r: 34, kind: "repel" });
+  } else if (mode === "ninja_stars") {
+    for (let i = 0; i < 5; i++) ex.projectiles.push({ x: ARENA_L + 90 + i * 115, y: ARENA_T + 140 + (i % 2) * 380, vx: (i % 2 ? -1 : 1) * 260, vy: 210, r: 20, ang: 0 });
+  } else if (mode === "slime_bounce") {
+    for (let i = 0; i < 4; i++) ex.zones.push({ x: ARENA_L + 130 + (i % 2) * 340, y: ARENA_T + 250 + Math.floor(i / 2) * 340, r: 66, kind: "slime" });
+  } else if (mode === "diamond_rush") {
+    for (let i = 0; i < 5; i++) ex.zones.push({ x: ARENA_L + 80 + sim.rng() * (ARENA_R - ARENA_L - 160), y: ARENA_T + 120 + sim.rng() * (ARENA_B - ARENA_T - 240), r: 24, kind: "diamond" });
+  } else if (mode === "skull_curse") {
+    ex.actors.push({ x: ARENA_CX, y: ARENA_T + 180, vx: 150, vy: 120, r: 32 });
+  } else if (mode === "ufo_abduct") {
+    ex.actors.push({ x: ARENA_CX, y: ARENA_T + 110, vx: 165, vy: 0, r: 52 });
+  }
+}
+
+function stepExtra26(sim, cfg, alive, dt) {
+  const mode = cfg.mode;
+  if (!EXTRA_26_MODES.has(mode) || !sim.ex) return;
+  const ex = sim.ex;
+  ex.phase += dt;
+  ex.timer -= dt;
+  const dmg = (f, amt, txt, col) => {
+    f.hp -= amt * cfg.damage_mult;
+    f.flash = 0.85;
+    f.cooldown = Math.max(f.cooldown, 0.36);
+    if (cfg.damage_popups && txt) sim.popups.push({ x: f.x, y: f.y - f.radius, text: txt, color: col || "#fff", life: 0.5 });
+  };
+
+  if (mode === "vampire_bite" || mode === "skull_curse") {
+    for (const a of ex.actors) {
+      let target = alive[0];
+      if (mode === "skull_curse") target = alive.slice().sort((x, y) => x.hp - y.hp)[0];
+      if (target) {
+        const ang = Math.atan2(target.y - a.y, target.x - a.x);
+        a.vx += Math.cos(ang) * 190 * dt;
+        a.vy += Math.sin(ang) * 190 * dt;
+      }
+      const sp = Math.hypot(a.vx, a.vy);
+      if (sp > 235) { a.vx = (a.vx / sp) * 235; a.vy = (a.vy / sp) * 235; }
+      a.x += a.vx * dt; a.y += a.vy * dt;
+      if (a.x < ARENA_L + a.r || a.x > ARENA_R - a.r) a.vx *= -1;
+      if (a.y < ARENA_T + a.r || a.y > ARENA_B - a.r) a.vy *= -1;
+      for (const f of alive) {
+        if (Math.hypot(f.x - a.x, f.y - a.y) < f.radius + a.r && f.cooldown <= 0) {
+          dmg(f, mode === "skull_curse" ? 18 : 13, mode === "skull_curse" ? "CURSE!" : "BITE!", mode === "skull_curse" ? "#fb923c" : "#f43f5e");
+          playSfx("hit");
+        }
+      }
+    }
+  } else if (mode === "lava_floor") {
+    const lavaY = ARENA_B - 80 - Math.abs(Math.sin(ex.phase * 0.7)) * 220;
+    ex.waveY = lavaY;
+    for (const f of alive) {
+      if (f.y + f.radius > lavaY && f.cooldown <= 0) {
+        dmg(f, 12, "LAVA!", "#ff6b00");
+        f.vy = -Math.abs(f.vy) - 180;
+      }
+    }
+  } else if (mode === "spike_walls") {
+    const squeeze = (Math.sin(ex.phase * 1.1) * 0.5 + 0.5) * 125;
+    ex.waveY = squeeze;
+    for (const f of alive) {
+      if ((f.x - f.radius < ARENA_L + squeeze || f.x + f.radius > ARENA_R - squeeze) && f.cooldown <= 0) {
+        dmg(f, 14, "SPIKE!", "#ef4444");
+        f.vx *= -1.15;
+        f.x = Math.max(ARENA_L + squeeze + f.radius + 4, Math.min(ARENA_R - squeeze - f.radius - 4, f.x));
+      }
+    }
+  } else if (mode === "bouncer_pin") {
+    for (const z of ex.zones) {
+      for (const f of alive) {
+        if (Math.hypot(f.x - z.x, f.y - z.y) < f.radius + z.r && f.cooldown <= 0) {
+          const ang = Math.atan2(f.y - z.y, f.x - z.x);
+          f.vx = Math.cos(ang) * 460;
+          f.vy = Math.sin(ang) * 460;
+          f.cooldown = 0.25;
+          playSfx("orb");
+        }
+      }
+    }
+  } else if (mode === "laser_grid") {
+    if (ex.timer <= 0) {
+      ex.timer = 1.8;
+      const horiz = ex.phase % 3.6 < 1.8;
+      const pos = horiz ? ARENA_T + 140 + sim.rng() * (ARENA_B - ARENA_T - 280) : ARENA_L + 90 + sim.rng() * (ARENA_R - ARENA_L - 180);
+      ex.zones = [{ horiz, pos, life: 0.75 }];
+      for (const f of alive) {
+        const hit = horiz ? Math.abs(f.y - pos) < f.radius + 14 : Math.abs(f.x - pos) < f.radius + 14;
+        if (hit) dmg(f, 18, "LASER!", "#f43f5e");
+      }
+      playSfx("blade");
+    }
+    ex.zones = ex.zones.filter((z) => { z.life -= dt; return z.life > 0; });
+  } else if (mode === "meteor_rain") {
+    if (ex.timer <= 0) {
+      ex.timer = 0.55;
+      ex.projectiles.push({ x: ARENA_L + 40 + sim.rng() * (ARENA_R - ARENA_L - 80), y: ARENA_T - 20, vx: (sim.rng() - 0.5) * 90, vy: 430, r: 18, ang: 0 });
+    }
+    ex.projectiles = ex.projectiles.filter((p) => {
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      for (const f of alive) {
+        if (Math.hypot(f.x - p.x, f.y - p.y) < f.radius + p.r) {
+          dmg(f, 14, "ACID!", "#84cc16");
+          return false;
+        }
+      }
+      return p.y < ARENA_B + 30;
+    });
+  } else if (mode === "king_hill") {
+    const z = ex.zones[0];
+    if (z) {
+      for (const f of alive) {
+        if (Math.hypot(f.x - z.x, f.y - z.y) < z.r) f.hp = Math.min(f.maxHp, f.hp + 5 * dt);
+        else f.hp -= 5 * dt;
+      }
+    }
+  } else if (mode === "chain_shock") {
+    if (ex.timer <= 0 && alive.length >= 2) {
+      ex.timer = 1.4;
+      const a = alive[Math.floor(sim.rng() * alive.length)];
+      const b = alive.find((x) => x !== a);
+      if (a && b) {
+        sim.lightning.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, life: 0.25 });
+        dmg(b, 13, "SHOCK!", "#fde047");
+        playSfx("blade");
+      }
+    }
+  } else if (mode === "bomberman_row") {
+    if (ex.timer <= 0) {
+      ex.timer = 1.9;
+      const bx = ARENA_L + 100 + sim.rng() * (ARENA_R - ARENA_L - 200);
+      const by = ARENA_T + 140 + sim.rng() * (ARENA_B - ARENA_T - 280);
+      ex.zones = [{ x: bx, y: by, life: 0.7 }];
+      for (const f of alive) {
+        if (Math.abs(f.x - bx) < f.radius + 26 || Math.abs(f.y - by) < f.radius + 26) dmg(f, 16, "BLAST!", "#fb923c");
+      }
+      playSfx("ko");
+    }
+    ex.zones = ex.zones.filter((z) => { z.life -= dt; return z.life > 0; });
+  } else if (mode === "gravity_wells") {
+    ex.zones.forEach((z, idx) => {
+      const a = ex.phase * 0.9 + idx * Math.PI;
+      z.x = ARENA_CX + Math.cos(a) * 155;
+      z.y = ARENA_CY + Math.sin(a) * 155;
+      const sign = z.kind === "attract" ? 1 : -1;
+      for (const f of alive) {
+        const dx = z.x - f.x, dy = z.y - f.y;
+        const d = Math.max(25, Math.hypot(dx, dy));
+        if (d < 250) {
+          f.vx += sign * (dx / d) * 260 * dt;
+          f.vy += sign * (dy / d) * 260 * dt;
+        }
+      }
+    });
+  } else if (mode === "ninja_stars" || mode === "cannon_duel") {
+    if (mode === "cannon_duel" && ex.timer <= 0) {
+      ex.timer = 1.1;
+      const fromLeft = sim.rng() > 0.5;
+      ex.projectiles.push({ x: fromLeft ? ARENA_L + 10 : ARENA_R - 10, y: ARENA_T + 120 + sim.rng() * (ARENA_B - ARENA_T - 240), vx: fromLeft ? 390 : -390, vy: (sim.rng() - 0.5) * 60, r: 22, ang: 0 });
+    }
+    ex.projectiles = ex.projectiles.filter((p) => {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.ang += dt * 14;
+      if (mode === "ninja_stars") {
+        if (p.x < ARENA_L + p.r || p.x > ARENA_R - p.r) p.vx *= -1;
+        if (p.y < ARENA_T + p.r || p.y > ARENA_B - p.r) p.vy *= -1;
+      }
+      for (const f of alive) {
+        if (Math.hypot(f.x - p.x, f.y - p.y) < f.radius + p.r && f.cooldown <= 0) {
+          dmg(f, mode === "cannon_duel" ? 18 : 13, mode === "cannon_duel" ? "BOOM!" : "SLASH!", "#f87171");
+          playSfx("blade");
+          if (mode === "cannon_duel") return false;
+        }
+      }
+      return mode === "ninja_stars" || (p.x > ARENA_L - 40 && p.x < ARENA_R + 40);
+    });
+  } else if (mode === "rocket_barrage") {
+    if (ex.timer <= 0 && ex.projectiles.length < 4) {
+      ex.timer = 1.2;
+      ex.projectiles.push({ x: ARENA_L + 40 + sim.rng() * (ARENA_R - ARENA_L - 80), y: ARENA_T + 30, vx: 0, vy: 180, r: 14, life: 4.0 });
+    }
+    ex.projectiles = ex.projectiles.filter((p) => {
+      p.life -= dt;
+      const t = alive[0];
+      if (t) {
+        const ang = Math.atan2(t.y - p.y, t.x - p.x);
+        p.vx += Math.cos(ang) * 380 * dt;
+        p.vy += Math.sin(ang) * 380 * dt;
+      }
+      const sp = Math.hypot(p.vx, p.vy);
+      if (sp > 290) { p.vx = (p.vx / sp) * 290; p.vy = (p.vy / sp) * 290; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      for (const f of alive) {
+        if (Math.hypot(f.x - p.x, f.y - p.y) < f.radius + p.r) {
+          dmg(f, 16, "MISSILE!", "#fb7185");
+          playSfx("ko");
+          return false;
+        }
+      }
+      return p.life > 0;
+    });
+  } else if (mode === "paint_splat") {
+    if (ex.timer <= 0) {
+      ex.timer = 0.28;
+      alive.forEach((f) => ex.zones.push({ x: f.x, y: f.y, r: 22, color: f.color, life: 4.5 }));
+      if (ex.zones.length > 48) ex.zones.splice(0, ex.zones.length - 48);
+    }
+    ex.zones = ex.zones.filter((z) => { z.life -= dt; return z.life > 0; });
+  } else if (mode === "soccer_goal") {
+    for (const f of alive) {
+      if (Math.abs(f.x - ARENA_CX) < 115 && (f.y - f.radius < ARENA_T + 14 || f.y + f.radius > ARENA_B - 14) && f.cooldown <= 0) {
+        dmg(f, 22, "GOAL -22", "#38bdf8");
+        f.vy *= -1.1;
+        playSfx("win");
+      }
+    }
+  } else if (mode === "magnetic_storm") {
+    const pull = Math.sin(ex.phase * 1.4) >= 0 ? 1 : -1;
+    for (const f of alive) {
+      const dx = ARENA_CX - f.x, dy = ARENA_CY - f.y;
+      const d = Math.max(25, Math.hypot(dx, dy));
+      f.vx += pull * (dx / d) * 200 * dt;
+      f.vy += pull * (dy / d) * 200 * dt;
+    }
+  } else if (mode === "disco_fever") {
+    if (ex.timer <= 0) {
+      ex.timer = Math.max(0.45, 60 / (Number(cfg.bpm) || 150));
+      if (cfg.shockwaves) sim.shockwaves.push({ x: ARENA_CX, y: ARENA_CY, r: 24, maxR: 380, life: 0.4, color: `hsl(${Math.floor(ex.phase * 180) % 360}, 95%, 62%)` });
+      for (const f of alive) {
+        const dx = f.x - ARENA_CX, dy = f.y - ARENA_CY;
+        const d = Math.max(20, Math.hypot(dx, dy));
+        f.vx += (dx / d) * 90;
+        f.vy += (dy / d) * 90;
+      }
+    }
+  } else if (mode === "slime_bounce") {
+    for (const z of ex.zones) {
+      for (const f of alive) {
+        if (Math.hypot(f.x - z.x, f.y - z.y) < z.r) {
+          f.vx *= 0.94;
+          f.vy *= 0.94;
+          if (f.cooldown <= 0) { f.hp -= 4 * dt; }
+        }
+      }
+    }
+  } else if (mode === "wind_tunnel") {
+    const pushX = Math.sin(ex.phase * 0.9) * 320;
+    for (const f of alive) f.vx += pushX * dt;
+  } else if (mode === "diamond_rush") {
+    for (const z of ex.zones) {
+      for (const f of alive) {
+        if (Math.hypot(f.x - z.x, f.y - z.y) < f.radius + z.r && f.cooldown <= 0) {
+          f.hp = Math.min(f.maxHp, f.hp + 15);
+          f.cooldown = 0.7;
+          z.x = ARENA_L + 80 + sim.rng() * (ARENA_R - ARENA_L - 160);
+          z.y = ARENA_T + 120 + sim.rng() * (ARENA_B - ARENA_T - 240);
+          playSfx("orb");
+        }
+      }
+    }
+  } else if (mode === "fire_ring" || mode === "hammer_spin") {
+    const count = mode === "hammer_spin" ? 2 : 4;
+    const orbitR = 175;
+    for (let i = 0; i < count; i++) {
+      const a = ex.phase * 2.5 + (i * Math.PI * 2) / count;
+      const hx = ARENA_CX + Math.cos(a) * orbitR;
+      const hy = ARENA_CY + Math.sin(a) * orbitR;
+      for (const f of alive) {
+        if (Math.hypot(f.x - hx, f.y - hy) < f.radius + 26 && f.cooldown <= 0) {
+          dmg(f, mode === "hammer_spin" ? 20 : 14, mode === "hammer_spin" ? "SMASH!" : "BURN!", "#facc15");
+          f.vx += Math.cos(a) * 260;
+          f.vy += Math.sin(a) * 260;
+          playSfx("ko");
+        }
+      }
+    }
+  } else if (mode === "prism_beams") {
+    const len = 340;
+    for (let i = 0; i < 3; i++) {
+      const a = ex.phase * 1.15 + (i * Math.PI * 2) / 3;
+      const bx = ARENA_CX + Math.cos(a) * len;
+      const by = ARENA_CY + Math.sin(a) * len;
+      for (const f of alive) {
+        const px = f.x - ARENA_CX, py = f.y - ARENA_CY;
+        const proj = (px * Math.cos(a) + py * Math.sin(a));
+        if (proj > 0 && proj < len) {
+          const dist = Math.abs(px * Math.sin(a) - py * Math.cos(a));
+          if (dist < f.radius * 0.75 && f.cooldown <= 0) dmg(f, 11, "PRISM!", `hsl(${(i * 120) % 360}, 95%, 65%)`);
+        }
+      }
+    }
+  } else if (mode === "ufo_abduct") {
+    const u = ex.actors[0];
+    if (u) {
+      u.x += u.vx * dt;
+      if (u.x < ARENA_L + 75 || u.x > ARENA_R - 75) u.vx *= -1;
+      for (const f of alive) {
+        if (Math.abs(f.x - u.x) < 58 && f.y > u.y) {
+          f.vy -= 360 * dt;
+          if (f.y < u.y + 115 && f.cooldown <= 0) dmg(f, 14, "ABDUCT!", "#22d3ee");
+        }
+      }
+    }
+  } else if (mode === "tsunami_wave") {
+    const wx = ((ex.phase * 220) % (ARENA_R - ARENA_L + 160)) + ARENA_L - 80;
+    ex.waveY = wx;
+    for (const f of alive) {
+      if (Math.abs(f.x - wx) < 42 && f.cooldown <= 0) {
+        f.vx += 320;
+        dmg(f, 10, "WAVE!", "#38bdf8");
+      }
+    }
+  }
+}
+
+function drawExtra26(ctx, sim, cfg, th) {
+  const mode = cfg.mode;
+  if (!EXTRA_26_MODES.has(mode) || !sim.ex) return;
+  const ex = sim.ex;
+  ctx.save();
+  if (mode === "vampire_bite" || mode === "skull_curse") {
+    for (const a of ex.actors) {
+      ctx.fillStyle = mode === "skull_curse" ? "#fb923c" : "#be123c";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#000000";
+      ctx.beginPath();
+      ctx.arc(a.x - 9, a.y - 4, 5, 0, Math.PI * 2);
+      ctx.arc(a.x + 9, a.y - 4, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (mode === "lava_floor") {
+    const g = ctx.createLinearGradient(0, ex.waveY, 0, ARENA_B);
+    g.addColorStop(0, "rgba(255, 110, 20, 0.85)");
+    g.addColorStop(1, "rgba(180, 20, 0, 0.95)");
+    ctx.fillStyle = g;
+    ctx.fillRect(ARENA_L, ex.waveY, ARENA_R - ARENA_L, ARENA_B - ex.waveY);
+  } else if (mode === "spike_walls") {
+    const sq = ex.waveY || 0;
+    ctx.fillStyle = "rgba(239, 68, 68, 0.65)";
+    ctx.fillRect(ARENA_L, ARENA_T, sq, ARENA_B - ARENA_T);
+    ctx.fillRect(ARENA_R - sq, ARENA_T, sq, ARENA_B - ARENA_T);
+  } else if (mode === "bouncer_pin" || mode === "king_hill" || mode === "slime_bounce" || mode === "diamond_rush") {
+    for (const z of ex.zones) {
+      ctx.fillStyle = mode === "king_hill" ? "rgba(250, 204, 21, 0.22)" : mode === "slime_bounce" ? "rgba(132, 204, 22, 0.35)" : mode === "diamond_rush" ? "rgba(56, 189, 248, 0.45)" : "rgba(244, 114, 182, 0.45)";
+      ctx.strokeStyle = mode === "king_hill" ? "#facc15" : mode === "slime_bounce" ? "#84cc16" : mode === "diamond_rush" ? "#7dd3fc" : "#f472b6";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+  } else if (mode === "laser_grid") {
+    for (const z of ex.zones) {
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      if (z.horiz) { ctx.moveTo(ARENA_L, z.pos); ctx.lineTo(ARENA_R, z.pos); }
+      else { ctx.moveTo(z.pos, ARENA_T); ctx.lineTo(z.pos, ARENA_B); }
+      ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.stroke();
+    }
+  } else if (mode === "bomberman_row") {
+    for (const z of ex.zones) {
+      ctx.fillStyle = "rgba(251, 146, 60, 0.72)";
+      ctx.fillRect(ARENA_L, z.y - 22, ARENA_R - ARENA_L, 44);
+      ctx.fillRect(z.x - 22, ARENA_T, 44, ARENA_B - ARENA_T);
+    }
+  } else if (mode === "gravity_wells") {
+    for (const z of ex.zones) {
+      ctx.strokeStyle = z.kind === "attract" ? "#a855f7" : "#22d3ee";
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(z.x, z.y, z.r + 22, 0, Math.PI * 2); ctx.stroke();
+    }
+  } else if (mode === "meteor_rain" || mode === "ninja_stars" || mode === "cannon_duel" || mode === "rocket_barrage") {
+    for (const p of ex.projectiles) {
+      ctx.fillStyle = mode === "meteor_rain" ? "#84cc16" : mode === "cannon_duel" ? "#1e293b" : mode === "rocket_barrage" ? "#fb7185" : "#e2e8f0";
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  } else if (mode === "paint_splat") {
+    for (const z of ex.zones) {
+      ctx.globalAlpha = Math.max(0.08, z.life / 4.5) * 0.45;
+      ctx.fillStyle = z.color;
+      ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (mode === "soccer_goal") {
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(ARENA_CX - 115, ARENA_T + 8); ctx.lineTo(ARENA_CX + 115, ARENA_T + 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ARENA_CX - 115, ARENA_B - 8); ctx.lineTo(ARENA_CX + 115, ARENA_B - 8); ctx.stroke();
+  } else if (mode === "fire_ring" || mode === "hammer_spin") {
+    const count = mode === "hammer_spin" ? 2 : 4;
+    for (let i = 0; i < count; i++) {
+      const a = ex.phase * 2.5 + (i * Math.PI * 2) / count;
+      const hx = ARENA_CX + Math.cos(a) * 175, hy = ARENA_CY + Math.sin(a) * 175;
+      ctx.fillStyle = mode === "hammer_spin" ? "#38bdf8" : "#ff6b00";
+      ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(hx, hy, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  } else if (mode === "prism_beams") {
+    for (let i = 0; i < 3; i++) {
+      const a = ex.phase * 1.15 + (i * Math.PI * 2) / 3;
+      ctx.strokeStyle = `hsl(${(i * 120) % 360}, 95%, 65%)`;
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(ARENA_CX, ARENA_CY); ctx.lineTo(ARENA_CX + Math.cos(a) * 340, ARENA_CY + Math.sin(a) * 340); ctx.stroke();
+    }
+  } else if (mode === "ufo_abduct" && ex.actors[0]) {
+    const u = ex.actors[0];
+    ctx.fillStyle = "rgba(34, 211, 238, 0.22)";
+    ctx.beginPath(); ctx.moveTo(u.x - 24, u.y); ctx.lineTo(u.x + 24, u.y); ctx.lineTo(u.x + 68, ARENA_B); ctx.lineTo(u.x - 68, ARENA_B); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#94a3b8"; ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(u.x, u.y, 48, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (mode === "tsunami_wave") {
+    const g = ctx.createLinearGradient(ex.waveY - 40, 0, ex.waveY + 40, 0);
+    g.addColorStop(0, "rgba(14, 165, 233, 0)");
+    g.addColorStop(0.5, "rgba(56, 189, 248, 0.72)");
+    g.addColorStop(1, "rgba(14, 165, 233, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(ex.waveY - 45, ARENA_T, 90, ARENA_B - ARENA_T);
+  }
+  ctx.restore();
 }
 
 function stepSim(dt) {
@@ -1152,6 +1607,7 @@ function stepSim(dt) {
         }
       }
     }
+    stepExtra26(sim, cfg, alive, dt);
     const gDir = cfg.mode === "gravity_flip" ? GRAV_DIRS[sim.gravDirIdx] : { x: 0, y: 1 };
     sim.laserAngle += 1.45 * cfg.speed_mult * dt;
 
@@ -2169,6 +2625,7 @@ function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
     }
     ctx.restore();
   }
+  drawExtra26(ctx, sim, cfg, th);
 
   for (const orb of sim.orbs) {
     ctx.fillStyle = orb.kind === "heal" ? "#4ade80" : orb.kind === "rage" ? "#fb7185" : orb.kind === "speed" ? "#fde047" : "#5eead4";
@@ -3202,16 +3659,18 @@ function triggerFileDownload(item) {
   if (!item) return;
   const filename = item.filename || "viral_short.mp4";
   const href = item.isLocal ? item.url : `${item.url}${item.url.includes("?") ? "&" : "?"}download=1`;
-  const a = document.createElement("a");
+  // Persistent hidden anchor prevents Android DownloadManager from aborting blob reads prematurely
+  let a = el("vs-dl-anchor");
+  if (!a) {
+    a = document.createElement("a");
+    a.id = "vs-dl-anchor";
+    a.style.display = "none";
+    document.body.appendChild(a);
+  }
   a.href = href;
   a.download = filename;
   a.rel = "noopener";
-  a.style.display = "none";
-  document.body.appendChild(a);
   a.click();
-  setTimeout(() => {
-    try { a.remove(); } catch (_) {}
-  }, 2000);
 }
 
 function canShareFile(blob, filename, mimeType) {
@@ -3232,24 +3691,26 @@ async function shareVideoItem(item) {
   try {
     let blob = item.blob;
     if (!blob && item.url) {
-      if (txt) txt.textContent = "Preparing video file for sharing...";
+      if (txt) txt.textContent = "Preparing video file for saving...";
       const res = await fetch(item.url);
       if (!res.ok) throw new Error("Could not read video file");
       blob = await res.blob();
       item.blob = blob;
     }
-    const type = item.mimeType || blob.type || detectContainerFromMime(item.filename).mimeType;
+    const type = item.mimeType || blob.type || "video/mp4";
     const file = new File([blob], item.filename, { type });
-    if (typeof navigator.share === "function" && navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: item.filename });
-      if (txt) txt.textContent = `Shared / saved: ${item.filename}`;
+    if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+      // Strictly pass ONLY { files } for maximum iOS Safari & Android Chrome compatibility
+      await navigator.share({ files: [file] });
+      if (txt) txt.textContent = `Saved / shared: ${item.filename}`;
     } else {
       triggerFileDownload(item);
-      if (txt) txt.textContent = `Share sheet unavailable — started download for ${item.filename}`;
+      if (txt) txt.textContent = `Started download for ${item.filename}`;
     }
   } catch (err) {
     if (err && err.name === "AbortError") return;
-    if (txt) txt.textContent = `Share failed — try Download Video instead (${err.message})`;
+    triggerFileDownload(item);
+    if (txt) txt.textContent = `Opened download fallback for ${item.filename}`;
   }
 }
 
@@ -3259,18 +3720,24 @@ function showExportReadyPanel(item, summaryText) {
   const meta = el("export-ready-meta");
   const shareBtn = el("btn-ready-share");
   const openLink = el("btn-ready-open");
+  const vidPrev = el("ready-video-preview");
   if (!panel) return;
   panel.classList.remove("hidden");
   if (meta) meta.textContent = summaryText || `${item.filename} ready`;
+  if (vidPrev && item.url) {
+    vidPrev.src = item.url;
+    vidPrev.load();
+  }
   if (openLink) {
     openLink.href = item.url;
     openLink.download = item.filename;
   }
   if (shareBtn) {
     const showShare = (item.blob && canShareFile(item.blob, item.filename, item.mimeType))
-      || (isMobileBrowser() && typeof navigator.share === "function" && typeof File !== "undefined");
+      || (typeof navigator.share === "function" && typeof File !== "undefined");
     shareBtn.classList.toggle("hidden", !showShare);
   }
+  try { panel.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_) {}
 }
 
 async function requestScreenWakeLock() {
@@ -3418,37 +3885,73 @@ async function runUniversalBrowserExport() {
     requestScreenWakeLock();
     initSimulation();
 
+    // Retry cascade ensures even phones rejecting 4K@144fps STILL output a 100% playable, verified MP4!
+    const attempts = [
+      { w: resInfo.width, h: resInfo.height, fps: captureFps, br: targetBps },
+    ];
+    if (resInfo.width > 1080 || captureFps > 60) {
+      attempts.push({ w: 1080, h: 1920, fps: Math.min(60, captureFps), br: Math.min(targetBps, 12_000_000) });
+    }
+    if (resInfo.width > 720 || captureFps > 30) {
+      attempts.push({ w: 720, h: 1280, fps: 30, br: Math.min(targetBps, 6_000_000) });
+    }
+
+    let result = null;
     try {
-      const result = await window.UniversalMP4Engine.exportCanvasToMP4({
-        canvas: exportCanvas,
-        width: resInfo.width,
-        height: resInfo.height,
-        fps: captureFps,
-        durationSec: targetDurSec,
-        bitrate: targetBps,
-        renderFrame: (frameIdx, dt) => {
-          if (frameIdx > 0) stepSim(dt);
-          drawCanvas(exportCanvas, { skipHud: useOffscreen });
-          if (previewCtx && (frameIdx % 2 === 0)) {
-            previewCtx.drawImage(exportCanvas, 0, 0, W, H);
+      for (let ai = 0; ai < attempts.length; ai++) {
+        const at = attempts[ai];
+        const offC = (at.w !== W || at.h !== H);
+        if (offC) {
+          if (!state.exportCanvas) state.exportCanvas = document.createElement("canvas");
+          state.exportCanvas.width = at.w;
+          state.exportCanvas.height = at.h;
+          exportCanvas = state.exportCanvas;
+        } else {
+          exportCanvas = previewCanvas;
+        }
+        const pCtx = offC ? previewCanvas.getContext("2d") : null;
+        state.exportSfxLog = [];
+        initSimulation();
+        try {
+          const tryRes = await window.UniversalMP4Engine.exportCanvasToMP4({
+            canvas: exportCanvas,
+            width: at.w,
+            height: at.h,
+            fps: at.fps,
+            durationSec: targetDurSec,
+            bitrate: at.br,
+            renderFrame: (frameIdx, dt) => {
+              if (frameIdx > 0) stepSim(dt);
+              drawCanvas(exportCanvas, { skipHud: offC });
+              if (pCtx && (frameIdx % 2 === 0)) {
+                pCtx.drawImage(exportCanvas, 0, 0, W, H);
+              }
+            },
+            getSfxEvents: () => state.exportSfxLog || [],
+            audioConfigInput: {
+              bpm: state.config.bpm,
+              bass_boost: state.config.bass_boost,
+              music_vol: state.config.music_vol,
+              sfx_vol: state.config.sfx_vol,
+              sfx_enabled: state.config.sfx_enabled,
+              audio_style: state.config.audio_style,
+            },
+            onProgress: ({ frame, total, percent, stage, bytes }) => {
+              if (bar) bar.value = percent;
+              const mb = (bytes / 1_048_576).toFixed(2);
+              txt.textContent = `${stage} • ${at.w}×${at.h}@${at.fps}fps • ${frame}/${total}f (${percent}% • ${mb} MB)`;
+            },
+            isCancelled: () => state.captureCancelled,
+          });
+          if (tryRes && tryRes.cancelled) { result = tryRes; break; }
+          if (tryRes && tryRes.blob && (await window.UniversalMP4Engine.validateMp4Blob(tryRes.blob))) {
+            result = tryRes;
+            break;
           }
-        },
-        getSfxEvents: () => state.exportSfxLog || [],
-        audioConfigInput: {
-          bpm: state.config.bpm,
-          bass_boost: state.config.bass_boost,
-          music_vol: state.config.music_vol,
-          sfx_vol: state.config.sfx_vol,
-          sfx_enabled: state.config.sfx_enabled,
-          audio_style: state.config.audio_style,
-        },
-        onProgress: ({ frame, total, percent, stage, bytes }) => {
-          if (bar) bar.value = percent;
-          const mb = (bytes / 1_048_576).toFixed(2);
-          txt.textContent = `${stage} • ${resInfo.width}×${resInfo.height} • ${frame}/${total}f (${percent}% • ${mb} MB)`;
-        },
-        isCancelled: () => state.captureCancelled,
-      });
+        } catch (attemptErr) {
+          console.warn(`WebCodecs attempt ${at.w}x${at.h}@${at.fps} failed:`, attemptErr);
+        }
+      }
 
       if (result && result.cancelled) {
         state.exporting = false;

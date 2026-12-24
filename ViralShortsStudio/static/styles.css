@@ -838,6 +838,13 @@
     overflow-wrap: anywhere;
   }
 
+  .ready-video-preview {
+    inline-size: 100%;
+    max-block-size: 320px;
+    border-radius: 8px;
+    background: #000;
+  }
+
   .export-ready-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
