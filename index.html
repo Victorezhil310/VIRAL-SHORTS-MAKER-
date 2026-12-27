@@ -1,11 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Viral Shorts Studio — 248 Real Flags, Auto-Loop 12 Modes &amp; Universal MP4</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2338bdf8'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='32' fill='%23090b12'>VS</text></svg>">
-  <link rel="stylesheet" href="/static/styles.css?v=14">
+  <link rel="stylesheet" href="/static/styles.css?v=15">
 </head>
 <body>
   <header class="topbar">
@@ -184,11 +184,26 @@
           <label class="toggle-item"><input type="checkbox" id="ctrl-trail_echo" checked><span>Trail Echo</span></label>
           <label class="toggle-item"><input type="checkbox" id="ctrl-neon_ripple" checked><span>Neon Ripple</span></label>
           <label class="toggle-item"><input type="checkbox" id="ctrl-auto_captions" checked><span>Auto Captions (EN)</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-streamer_cam" checked><span>Streamer Cam (PiP)</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-streamer_voice" checked><span>Streamer Voice (EN)</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-cta_overlay" checked><span>Audience CTA Hook</span></label>
         </div>
         <label class="field">
-          <span>Caption Style (Safe Fun + Intense)</span>
+          <span>Level Camera Motion</span>
+          <select id="ctrl-motion_style">
+            <option value="auto_dynamic" selected>Auto Dynamic (Changes / Level)</option>
+            <option value="zoom_punch">Impact Zoom-Punch &amp; Hit-Stop</option>
+            <option value="orbital_sway">Smooth Orbital Camera Sway</option>
+            <option value="shake_rush">Hyper Shake &amp; Speed Tilt</option>
+            <option value="dramatic_slowmo">KO Slow-Mo Drama &amp; Flash</option>
+            <option value="off">Steady Locked Camera</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Caption Style (Fun + Anger + Cry + Hype)</span>
           <select id="ctrl-caption_style">
-            <option value="hype_mix" selected>Fun + Intense Mix</option>
+            <option value="streamer_drama" selected>Streamer Fun + Anger + Cry Mix</option>
+            <option value="hype_mix">Fun + Intense Mix</option>
             <option value="fun_meme">Funny Meme Style</option>
             <option value="intense">Intense Rivalry</option>
             <option value="off">Off</option>
@@ -270,6 +285,7 @@
           </label>
         </div>
         <label class="toggle-item"><input type="checkbox" id="ctrl-sfx_enabled" checked><span>Enable Hit / KO / Victory SFX</span></label>
+        <button type="button" class="btn btn-secondary btn-full" id="btn-test-voice">Test Male Streamer Voice (EN)</button>
       </section>
 
       <section class="card export-card">
@@ -372,7 +388,7 @@
     </aside>
   </main>
 
-  <script src="/static/mp4-engine.js?v=1"></script>
-  <script src="/static/app.js?v=14"></script>
+  <script src="/mp4-engine.js?v=1"></script>
+  <script src="/static/app.js?v=15"></script>
 </body>
 </html>

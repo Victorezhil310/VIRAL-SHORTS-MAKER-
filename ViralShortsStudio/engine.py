@@ -222,7 +222,11 @@ class RenderConfig:
     lightning_arcs: bool = True
     vignette_glow: bool = True
     auto_captions: bool = True
-    caption_style: str = "hype_mix"
+    caption_style: str = "streamer_drama"
+    streamer_cam: bool = True
+    streamer_voice: bool = True
+    cta_overlay: bool = True
+    motion_style: str = "auto_dynamic"
     tournament_loop: bool = True
     infinity_loop: bool = True
     levels_enabled: bool = True
@@ -517,11 +521,166 @@ def _draw_lightning_bolt(frame: np.ndarray, x1: float, y1: float, x2: float, y2:
         cv2.line(frame, pts[k], pts[k + 1], (255, 255, 255), max(1, int(1.5 * scale)))
 
 
+def _synthesize_streamer_voice_track(
+    voice_events: list[tuple[float, str, str]],
+    duration: float,
+    sr: int,
+    tmp_dir: Path,
+) -> np.ndarray | None:
+    """Offline male English streamer voice via pyttsx3 (Windows SAPI David) with safe fallback."""
+    if not voice_events:
+        return None
+    try:
+        import pyttsx3
+    except Exception:
+        return None
+    n = int(round(sr * duration))
+    track = np.zeros(n, dtype=np.float32)
+    try:
+        eng = pyttsx3.init()
+        voices = eng.getProperty("voices") or []
+        male_v = None
+        for v in voices:
+            nm = (getattr(v, "name", "") or "").lower()
+            if any(h in nm for h in ("david", "mark", "guy", "daniel", "george", "alex")):
+                male_v = v.id
+                break
+        if male_v:
+            eng.setProperty("voice", male_v)
+        eng.setProperty("volume", 1.0)
+    except Exception:
+        return None
+
+    em_rates = {"anger": 215, "cry": 152, "laugh": 205, "fun": 195, "hype": 205, "proud": 182, "level": 198}
+    last_end_sec = -1.0
+    placed = 0
+    for idx, (t_ev, emotion, text) in enumerate(voice_events):
+        if t_ev < last_end_sec + 0.35 or t_ev >= duration - 0.8:
+            continue
+        clean = " ".join(ch for ch in text if ch.isalnum() or ch in " !?',.-").strip()
+        if not clean:
+            continue
+        clip_path = tmp_dir / f"_tts_{idx}.wav"
+        try:
+            eng.setProperty("rate", em_rates.get(emotion, 192))
+            eng.save_to_file(clean, str(clip_path))
+            eng.runAndWait()
+            if not clip_path.is_file() or clip_path.stat().st_size < 100:
+                continue
+            with wave.open(str(clip_path), "rb") as wf:
+                in_sr = wf.getframerate()
+                in_ch = wf.getnchannels()
+                raw = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+            clip_path.unlink(missing_ok=True)
+            if in_ch > 1:
+                raw = raw.reshape(-1, in_ch).mean(axis=1)
+            if in_sr != sr and len(raw) > 4:
+                new_len = max(1, int(round(len(raw) * sr / in_sr)))
+                raw = np.interp(np.linspace(0, len(raw) - 1, new_len), np.arange(len(raw)), raw).astype(np.float32)
+            # Peak normalize each spoken line cleanly
+            pk = float(np.max(np.abs(raw))) if len(raw) else 0.0
+            if pk > 1e-4:
+                raw = raw * (0.88 / pk)
+            start_i = int(t_ev * sr)
+            end_i = min(n, start_i + len(raw))
+            if end_i > start_i:
+                track[start_i:end_i] += raw[:end_i - start_i]
+                last_end_sec = end_i / sr
+                placed += 1
+        except Exception:
+            clip_path.unlink(missing_ok=True)
+            continue
+    return track if placed > 0 else None
+
+
+def _draw_streamer_cam(
+    frame: np.ndarray,
+    sec: float,
+    emotion: str,
+    speaking: bool,
+    theme: dict,
+    al: int,
+    ar: int,
+    ab: int,
+    scale: float,
+) -> None:
+    meta_bgr = {
+        "fun":   ((60, 210, 250), "FUN"),
+        "laugh": ((180, 110, 245), "LOL!"),
+        "hype":  ((250, 190, 60), "HYPE!"),
+        "anger": ((60, 60, 245), "ANGRY!"),
+        "cry":   ((245, 165, 95), "CRY!"),
+        "proud": ((125, 225, 75), "WIN!"),
+        "level": ((250, 130, 190), "LVL UP"),
+    }
+    col, label = meta_bgr.get(emotion, meta_bgr["fun"])
+    cw, ch = int(132 * scale), int(148 * scale)
+    jx = int(math.sin(sec * 58) * 3.5 * scale) if emotion == "anger" else 0
+    jy = int(abs(math.sin(sec * 12)) * -4 * scale) if emotion in ("fun", "laugh") else 0
+    x0 = max(al + 4, ar - cw - int(12 * scale) + jx)
+    y0 = max(4, ab - ch - int(46 * scale) + jy)
+    x1, y1 = min(frame.shape[1] - 2, x0 + cw), min(frame.shape[0] - 2, y0 + ch)
+    if x1 - x0 < 30 or y1 - y0 < 30:
+        return
+    cv2.rectangle(frame, (x0, y0), (x1, y1), (18, 12, 9), -1)
+    cv2.rectangle(frame, (x0, y0), (x1, y1), col, max(2, int(3 * scale)))
+    # Live dot & emotion badge
+    cv2.circle(frame, (x0 + int(14 * scale), y0 + int(14 * scale)), max(3, int(4 * scale)), (60, 60, 245), -1)
+    cv2.rectangle(frame, (x1 - int(60 * scale), y0 + int(6 * scale)), (x1 - int(6 * scale), y0 + int(24 * scale)), col, -1)
+    _draw_text(frame, label, y0 + int(15 * scale), max(10, int(11 * scale)), (12, 12, 18), 1, cx=x1 - int(33 * scale))
+    fx = (x0 + x1) // 2
+    fy = y0 + int(74 * scale)
+    # Hoodie + headset
+    cv2.ellipse(frame, (fx, y0 + int(124 * scale)), (int(38 * scale), int(24 * scale)), 0, 180, 360, (55, 42, 32), -1)
+    cv2.ellipse(frame, (fx, fy - int(4 * scale)), (int(33 * scale), int(33 * scale)), 0, 180, 360, (24, 20, 15), max(4, int(7 * scale)))
+    # Face
+    skin = (170, 175, 250) if emotion == "anger" else (182, 214, 252)
+    cv2.circle(frame, (fx, fy), int(26 * scale), skin, -1)
+    # Spiky hair
+    cv2.ellipse(frame, (fx, fy - int(11 * scale)), (int(25 * scale), int(18 * scale)), 0, 180, 360, (28, 22, 18), -1)
+    # Eyes / glasses
+    if emotion == "proud":
+        cv2.rectangle(frame, (fx - int(20 * scale), fy - int(9 * scale)), (fx - int(3 * scale), fy + int(2 * scale)), (12, 12, 14), -1)
+        cv2.rectangle(frame, (fx + int(3 * scale), fy - int(9 * scale)), (fx + int(20 * scale), fy + int(2 * scale)), (12, 12, 14), -1)
+    else:
+        cv2.circle(frame, (fx - int(10 * scale), fy - int(4 * scale)), max(3, int(6 * scale)), (255, 255, 255), -1)
+        cv2.circle(frame, (fx + int(10 * scale), fy - int(4 * scale)), max(3, int(6 * scale)), (255, 255, 255), -1)
+        cv2.circle(frame, (fx - int(10 * scale), fy - int(4 * scale)), max(2, int(3 * scale)), (20, 20, 24), -1)
+        cv2.circle(frame, (fx + int(10 * scale), fy - int(4 * scale)), max(2, int(3 * scale)), (20, 20, 24), -1)
+    if emotion == "anger":
+        cv2.line(frame, (fx - int(18 * scale), fy - int(16 * scale)), (fx - int(5 * scale), fy - int(10 * scale)), (20, 20, 25), max(2, int(3 * scale)))
+        cv2.line(frame, (fx + int(18 * scale), fy - int(16 * scale)), (fx + int(5 * scale), fy - int(10 * scale)), (20, 20, 25), max(2, int(3 * scale)))
+    elif emotion == "cry":
+        toff = int((sec * 42) % 22 * scale)
+        cv2.ellipse(frame, (fx - int(12 * scale), fy + int(4 * scale) + toff), (max(2, int(3 * scale)), max(3, int(5 * scale))), 0, 0, 360, (250, 185, 55), -1)
+        cv2.ellipse(frame, (fx + int(12 * scale), fy + int(4 * scale) + ((toff + int(10 * scale)) % max(1, int(22 * scale)))), (max(2, int(3 * scale)), max(3, int(5 * scale))), 0, 0, 360, (250, 185, 55), -1)
+    # Lip-sync mouth
+    m_open = int((abs(math.sin(sec * 22)) * 6 + 2) * scale) if speaking else int(2 * scale)
+    cv2.ellipse(frame, (fx, fy + int(12 * scale)), (int(8 * scale), max(2, m_open)), 0, 0, 360, (40, 40, 145), -1)
+    # Mic + live waveform
+    cv2.circle(frame, (fx - int(7 * scale), fy + int(19 * scale)), max(2, int(3 * scale)), (75, 225, 110) if speaking else theme["accent"], -1)
+    for wi in range(8):
+        hb = int((4 + abs(math.sin(sec * 18 + wi * 0.9)) * 12) * scale) if speaking else max(2, int(3 * scale))
+        bx = x0 + int((22 + wi * 11) * scale)
+        cv2.rectangle(frame, (bx, y1 - int(6 * scale) - hb), (bx + max(2, int(6 * scale)), y1 - int(6 * scale)), col, -1)
+
+
+def _draw_cta_hook(frame: np.ndarray, sec: float, theme: dict, al: int, ab: int, scale: float) -> None:
+    hooks = ["COMMENT YOUR FLAG!", "WHO SURVIVES? VOTE!", "DROP A LIKE FOR LVL UP!", "SHARE WITH A FRIEND!"]
+    txt = hooks[int(sec / 6.0) % len(hooks)]
+    x0, y0 = al + int(10 * scale), ab - int(36 * scale)
+    x1, y1 = x0 + int(258 * scale), y0 + int(26 * scale)
+    cv2.rectangle(frame, (x0, y0), (x1, y1), (18, 12, 9), -1)
+    cv2.rectangle(frame, (x0, y0), (x1, y1), theme["accent"], max(1, int(2 * scale)))
+    _draw_text(frame, txt, (y0 + y1) // 2, max(10, int(13 * scale)), (255, 255, 255), 2, cx=(x0 + x1) // 2)
+
+
 def _synthesize_audio(
     out_wav: Path,
     duration: float,
     cfg: RenderConfig,
     sfx_events: list[tuple[float, str]],
+    voice_events: list[tuple[float, str, str]] | None = None,
 ) -> None:
     sr = 44100
     n = int(sr * duration)
@@ -699,7 +858,17 @@ def _synthesize_audio(
                 ) / 3.0
                 sfx[i:i + ln] += 0.45 * chord * np.exp(-tt * 3.5)
 
-    mix = np.tanh((music * cfg.music_vol + sfx * cfg.sfx_vol) * 1.25)
+    voice_track = None
+    if cfg.streamer_voice and voice_events:
+        voice_track = _synthesize_streamer_voice_track(voice_events, duration, sr, out_wav.parent)
+
+    if voice_track is not None:
+        # Auto-duck music gently wherever the male streamer speaks
+        env = np.convolve((np.abs(voice_track) > 0.02).astype(np.float32), np.ones(int(0.18 * sr)) / max(1, int(0.18 * sr)), mode="same")
+        duck = np.clip(1.0 - env * 0.65, 0.35, 1.0)
+        mix = np.tanh((music * cfg.music_vol * duck + sfx * cfg.sfx_vol * 0.75 + voice_track * 1.15) * 1.18)
+    else:
+        mix = np.tanh((music * cfg.music_vol + sfx * cfg.sfx_vol) * 1.25)
     pcm = (mix * 0.84 * 32767).astype(np.int16)
     with wave.open(str(out_wav), "wb") as wf:
         wf.setnchannels(1)
@@ -1115,20 +1284,44 @@ def render_short(
         "ko": ["{name} WAS DESTROYED!", "{name} ANNIHILATED!", "{name} OBLITERATED!", "{name} ELIMINATED FOREVER!", "{name} CRUSHED!", "{name} WIPED OUT!", "{name} ERASED!", "{name} EXTERMINATED!", "{name} DEMOLISHED!", "{name} SLAUGHTERED!", "{name} RAZED!", "{name} DECIMATED!", "{name} DESTROYED!", "{name} TERMINATED!", "{name} DEVASTATED!", "{name} CRIPPLED!"],
         "win": ["{name} DOMINATES ALL!", "{name} DESTROYED EVERYONE!", "{name} IS THE DESTROYER!", "{name} OBLITERATED THE COMPETITION!", "{name} IS UNSTOPPABLE FORCE!", "{name} IS THE ANNIHILATOR!", "{name} IS THE EXECUTIONER!", "{name} IS A GOD OF WAR!", "{name} REIGNS SUPREME!", "{name} IS THE TITAN!", "{name} IS UNTOUCHABLE!", "{name} IS THE APEX PREDATOR!", "{name} IS THE LEGEND KILLER!", "{name} IS THE DESTROYER!", "{name} IS ABSOLUTE!", "{name} IS SUPREME!"],
     }
+    CAPTION_POOLS_STREAMER = {
+        "start": ["Yo chat! Who wins this round?!", "Drop your country flag below right now!", "OH! Welcome back to pure chaos!"],
+        "hit": ["OH! Huge hit! My heart is racing!", "HAHA! Look at that silly bounce!", "NAH bro that physics is unfair!", "WAIT A SECOND! Stop bullying him!"],
+        "blade": ["SLICE! Oh that was way too close!", "COME ON dodge that blade!"],
+        "orb": ["POWER UP! Oh no, beast mode ON!", "Bro just got super charged!"],
+        "ko": ["NOOO! Not {name}! I am literally crying!", "Emotional damage! {name} is OUT!", "STOP! RIP {name}, spam F in chat!"],
+        "win": ["YES! {name} actually clutched the win!", "GOAT status unlocked for {name}!"],
+        "level": ["Level up! New mode: {name}!"],
+    }
+    streamer_emotion = "hype"
+    streamer_emotion_until = 2.5
+    streamer_speaking_until = 2.0
+    voice_events: list[tuple[float, str, str]] = []
+    last_voice_t = -99.0
+
     def set_caption(kind: str, sec_now: float, dur: float = 1.6, name: str = "", color=(80, 230, 255)):
-        nonlocal caption_text, caption_until, caption_color
+        nonlocal caption_text, caption_until, caption_color, streamer_emotion, streamer_emotion_until, streamer_speaking_until, last_voice_t
         if not cfg.auto_captions or cfg.caption_style == "off":
             return
         if cfg.caption_style == "fun_meme":
             pool = CAPTION_POOLS_FUN.get(kind, CAPTION_POOLS_FUN["hit"])
         elif cfg.caption_style == "intense":
             pool = CAPTION_POOLS_INTENSE.get(kind, CAPTION_POOLS_INTENSE["hit"])
+        elif cfg.caption_style == "streamer_drama":
+            pool = CAPTION_POOLS_STREAMER.get(kind, CAPTION_POOLS_STREAMER["hit"])
         else:
             pool = CAPTION_POOLS.get(kind, CAPTION_POOLS["hit"])
         caption_text = rng.choice(pool).format(name=name.upper())
         caption_until = sec_now + dur
         caption_color = color
-    set_caption("start", 0.0, 1.8)
+        em_map = {"start": "hype", "hit": rng.choice(["fun", "anger", "laugh"]), "blade": "anger", "orb": "hype", "ko": rng.choice(["cry", "anger"]), "win": "proud", "level": "level"}
+        streamer_emotion = em_map.get(kind, "fun")
+        streamer_emotion_until = sec_now + max(2.0, dur + 0.5)
+        streamer_speaking_until = sec_now + max(1.5, dur)
+        if cfg.streamer_voice and sec_now - last_voice_t >= 3.2:
+            voice_events.append((sec_now, streamer_emotion, caption_text))
+            last_voice_t = sec_now
+    set_caption("start", 0.0, 2.0)
     sfx_events: list[tuple[float, str]] = [(0.1, "beep"), (0.6, "beep"), (1.1, "beep"), (1.5, "go")]
     winner = None
     win_time = None
@@ -1827,7 +2020,13 @@ def render_short(
             cap_y = int(242 * S)
             cv2.rectangle(frame, (arena_left + int(20 * S), cap_y - int(22 * S)), (arena_right - int(20 * S), cap_y + int(22 * S)), (12, 14, 24), -1)
             cv2.rectangle(frame, (arena_left + int(20 * S), cap_y - int(22 * S)), (arena_right - int(20 * S), cap_y + int(22 * S)), caption_color, max(1, int(2 * S)))
-            _draw_text(frame, caption_text, cap_y, int(22 * S), caption_color, max(2, int(3 * S)))
+            _draw_text(frame, caption_text[:44], cap_y, max(12, int(20 * S)), caption_color, max(2, int(3 * S)))
+
+        if cfg.streamer_cam:
+            active_em = streamer_emotion if sec <= streamer_emotion_until else "fun"
+            _draw_streamer_cam(frame, sec, active_em, sec <= streamer_speaking_until, theme, arena_left, arena_right, arena_bottom, S)
+        if cfg.cta_overlay:
+            _draw_cta_hook(frame, sec, theme, arena_left, arena_bottom, S)
 
         frame = _apply_animation_fx(
             frame,
@@ -1849,7 +2048,7 @@ def render_short(
         progress_cb(total_frames, total_frames, "audio")
 
     wav_path = output_path.with_suffix(".wav")
-    _synthesize_audio(wav_path, cfg.duration, cfg, sfx_events)
+    _synthesize_audio(wav_path, cfg.duration, cfg, sfx_events, voice_events=voice_events)
 
     if progress_cb:
         progress_cb(total_frames, total_frames, "encoding")

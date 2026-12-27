@@ -345,7 +345,11 @@ class RenderRequest(BaseModel):
     lightning_arcs: bool = True
     vignette_glow: bool = True
     auto_captions: bool = True
-    caption_style: str = "hype_mix"
+    caption_style: str = "streamer_drama"
+    streamer_cam: bool = True
+    streamer_voice: bool = True
+    cta_overlay: bool = True
+    motion_style: str = "auto_dynamic"
     tournament_loop: bool = True
     infinity_loop: bool = True
     levels_enabled: bool = True
@@ -546,6 +550,10 @@ def start_render(req: RenderRequest) -> dict[str, str]:
         vignette_glow=req.vignette_glow,
         auto_captions=req.auto_captions,
         caption_style=req.caption_style,
+        streamer_cam=req.streamer_cam,
+        streamer_voice=req.streamer_voice,
+        cta_overlay=req.cta_overlay,
+        motion_style=req.motion_style,
         tournament_loop=req.tournament_loop,
         infinity_loop=req.infinity_loop,
         levels_enabled=req.levels_enabled,

@@ -101,7 +101,11 @@ const state = {
     lightning_arcs: true,
     vignette_glow: true,
     auto_captions: true,
-    caption_style: "hype_mix",
+    caption_style: "streamer_drama",
+    streamer_cam: true,
+    streamer_voice: true,
+    cta_overlay: true,
+    motion_style: "auto_dynamic",
     tournament_loop: true,
     infinity_loop: true,
     levels_enabled: true,
@@ -355,6 +359,396 @@ function drawDynamicBackground(ctx, bgStyle, sec, th) {
       ctx.fill();
     }
   }
+  ctx.restore();
+}
+
+const STREAMER_EMOTION_META = {
+  fun:   { label: "FUN",    color: "#facc15", rate: 1.12, pitch: 1.12 },
+  laugh: { label: "LOL!",   color: "#f472b6", rate: 1.22, pitch: 1.24 },
+  hype:  { label: "HYPE!",  color: "#38bdf8", rate: 1.18, pitch: 1.08 },
+  anger: { label: "ANGRY!", color: "#ef4444", rate: 1.28, pitch: 0.78 },
+  cry:   { label: "CRY!",   color: "#60a5fa", rate: 0.88, pitch: 0.90 },
+  proud: { label: "WIN!",   color: "#4ade80", rate: 1.08, pitch: 1.02 },
+  level: { label: "LVL UP", color: "#c084fc", rate: 1.16, pitch: 1.10 },
+};
+
+const STREAMER_LINES = {
+  fun: [
+    "HAHA! {name} is bouncing like popcorn!",
+    "Yo chat, what is {name} even doing?!",
+    "Bro really thought he was the main character!",
+    "Wait a second! Look at that silly bounce!",
+    "Comedy gold right there chat!",
+  ],
+  laugh: [
+    "HAHAHAHA! I can't breathe chat!",
+    "OH NO, {name} just got yeeted!",
+    "Bro flew straight into next week!",
+    "Clip that! Clip that right now!",
+  ],
+  hype: [
+    "OH!! HUGE HIT! MY HEART IS RACING!",
+    "WHOA! Did you just see that clash?!",
+    "Yo chat, this round is INSANE!",
+    "NO MERCY! Keep pushing!",
+  ],
+  anger: [
+    "NAH BRO, THAT'S UNFAIR!! I'M SO MAD!",
+    "OH COME ON! Dodge that already!",
+    "WHOA WHOA! Check the physics chat, rigged!",
+    "STOP BULLYING {name}!! FIGHT BACK!",
+    "MY Blood pressure is going crazy right now!",
+  ],
+  cry: [
+    "NOOO! Not {name}! I'm literally crying!",
+    "RIP {name}, we had such a good run...",
+    "Emotional damage!! My heart is broken!",
+    "Chat, drop an F in the comments for {name}!",
+    "I can't watch this anymore, so sad!",
+  ],
+  proud: [
+    "YESSS! {name} actually clutched the win!",
+    "GOAT status unlocked for {name}!",
+    "UNSTOPPABLE! Who can beat {name}?!",
+    "Next challenger, step up right now!",
+  ],
+  level: [
+    "LEVEL UP! New mode unlocked: {name}!",
+    "OH SNAP! Arena just evolved to {name}!",
+    "Hang on chat! Things just got wilder!",
+  ],
+};
+
+let cachedMaleVoice = null;
+function pickMaleEnglishVoice() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  if (cachedMaleVoice) return cachedMaleVoice;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const maleHints = ["david", "mark", "guy", "daniel", "george", "alex", "matthew", "ryan", "christopher", "eric"];
+  const enVoices = voices.filter((v) => /^en/i.test(v.lang || ""));
+  cachedMaleVoice = enVoices.find((v) => maleHints.some((h) => (v.name || "").toLowerCase().includes(h)))
+    || enVoices[0]
+    || voices[0]
+    || null;
+  return cachedMaleVoice;
+}
+
+function speakStreamerLine(text, emotion = "hype") {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  if (!state.config.streamer_voice || !state.audioOn || state.exporting) return;
+  try {
+    if (window.speechSynthesis.speaking) return;
+    const clean = String(text).replace(/[^\w\s!?',.-]/g, "").trim();
+    if (!clean) return;
+    const utt = new SpeechSynthesisUtterance(clean);
+    const meta = STREAMER_EMOTION_META[emotion] || STREAMER_EMOTION_META.hype;
+    const v = pickMaleEnglishVoice();
+    if (v) utt.voice = v;
+    utt.lang = v?.lang || "en-US";
+    utt.rate = meta.rate;
+    utt.pitch = meta.pitch;
+    utt.volume = Math.min(1, Math.max(0.25, state.config.sfx_vol || 0.85));
+    window.speechSynthesis.speak(utt);
+  } catch (_) {}
+}
+
+function triggerStreamerReaction(kind, name, sim, sec, dur = 1.6) {
+  const cfg = state.config;
+  const pool = STREAMER_LINES[kind] || STREAMER_LINES.hype;
+  const line = pool[Math.floor(sim.rng() * pool.length)].replace(/\{name\}/g, (name || "THIS FLAG").toUpperCase());
+  const meta = STREAMER_EMOTION_META[kind] || STREAMER_EMOTION_META.hype;
+  sim.captionText = line;
+  sim.captionColor = meta.color;
+  sim.captionEmotion = kind;
+  sim.captionPopAt = sec;
+  sim.captionUntil = sec + dur;
+  sim.streamerEmotion = kind;
+  sim.streamerEmotionUntil = sec + Math.max(2.0, dur + 0.6);
+  sim.streamerSpeakingUntil = sec + Math.max(1.5, dur);
+  if (cfg.streamer_voice && sec - (sim.lastVoiceSec || -99) >= 2.8) {
+    sim.lastVoiceSec = sec;
+    speakStreamerLine(line, kind);
+  }
+}
+
+function drawStreamerCam(ctx, sim, cfg, th) {
+  if (!cfg.streamer_cam) return;
+  const sec = sim.sec;
+  const em = sec <= (sim.streamerEmotionUntil || 0) ? (sim.streamerEmotion || "hype") : "fun";
+  const meta = STREAMER_EMOTION_META[em] || STREAMER_EMOTION_META.fun;
+  const speaking = sec <= (sim.streamerSpeakingUntil || 0);
+
+  const cw = 132;
+  const ch = 148;
+  const cx0 = ARENA_R - cw - 12;
+  const cy0 = ARENA_B - ch - 46;
+  const jx = em === "anger" ? Math.sin(sec * 58) * 3.5 : 0;
+  const jy = em === "fun" || em === "laugh" ? Math.abs(Math.sin(sec * 12)) * -4 : em === "hype" ? Math.sin(sec * 20) * 2 : 0;
+
+  ctx.save();
+  ctx.translate(cx0 + jx, cy0 + jy);
+
+  // Webcam card body
+  ctx.fillStyle = "rgba(9, 13, 26, 0.92)";
+  ctx.strokeStyle = meta.color;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, cw, ch, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // Soft studio glow behind streamer
+  const bgG = ctx.createRadialGradient(cw / 2, 58, 8, cw / 2, 58, 62);
+  bgG.addColorStop(0, meta.color + "55");
+  bgG.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = bgG;
+  ctx.fillRect(2, 2, cw - 4, ch - 4);
+
+  // Live dot + Emotion tag
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath();
+  ctx.arc(15, 15, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = meta.color;
+  ctx.beginPath();
+  ctx.roundRect(cw - 62, 6, 54, 18, 6);
+  ctx.fill();
+  ctx.font = "900 10px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#060913";
+  ctx.fillText(meta.label, cw - 35, 15);
+
+  const fx = cw / 2;
+  const fy = 74;
+
+  // Shoulders / Gaming hoodie
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.ellipse(fx, 126, 42, 26, 0, Math.PI, 0);
+  ctx.fill();
+
+  // Headset arch
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(fx, fy - 4, 34, Math.PI, 0);
+  ctx.stroke();
+  ctx.strokeStyle = th.accent;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(fx, fy - 4, 34, Math.PI + 0.25, -0.25);
+  ctx.stroke();
+
+  // Face
+  ctx.fillStyle = em === "anger" ? "#fca5a5" : "#fcd5b5";
+  ctx.beginPath();
+  ctx.arc(fx, fy, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair
+  ctx.fillStyle = "#111827";
+  ctx.beginPath();
+  ctx.arc(fx, fy - 12, 26, Math.PI, 0);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(fx - 20, fy - 24);
+  ctx.lineTo(fx - 8, fy - 42);
+  ctx.lineTo(fx + 2, fy - 28);
+  ctx.lineTo(fx + 14, fy - 41);
+  ctx.lineTo(fx + 22, fy - 24);
+  ctx.fill();
+
+  // Earcups + Glowing mic
+  ctx.fillStyle = "#0f172a";
+  ctx.strokeStyle = meta.color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(fx - 36, fy - 10, 10, 22, 4);
+  ctx.roundRect(fx + 26, fy - 10, 10, 22, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(fx - 31, fy + 8);
+  ctx.quadraticCurveTo(fx - 22, fy + 24, fx - 8, fy + 20);
+  ctx.stroke();
+  ctx.fillStyle = speaking ? "#4ade80" : th.accent;
+  ctx.beginPath();
+  ctx.arc(fx - 7, fy + 20, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes / Eyebrows / Glasses by emotion
+  if (em === "proud") {
+    ctx.fillStyle = "#090b12";
+    ctx.fillRect(fx - 21, fy - 9, 17, 11);
+    ctx.fillRect(fx + 4, fy - 9, 17, 11);
+    ctx.fillRect(fx - 4, fy - 6, 8, 3);
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.fillRect(fx - 18, fy - 7, 5, 3);
+    ctx.fillRect(fx + 7, fy - 7, 5, 3);
+  } else if (em === "laugh" || em === "fun") {
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(fx - 11, fy - 2, 6, Math.PI + 0.2, -0.2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(fx + 11, fy - 2, 6, Math.PI + 0.2, -0.2);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(fx - 11, fy - 4, 6.5, 0, Math.PI * 2);
+    ctx.arc(fx + 11, fy - 4, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    const pr = em === "hype" ? 2.8 : 3.6;
+    ctx.beginPath();
+    ctx.arc(fx - 11, fy - 4, pr, 0, Math.PI * 2);
+    ctx.arc(fx + 11, fy - 4, pr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Eyebrows
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 3;
+  if (em === "anger") {
+    ctx.beginPath(); ctx.moveTo(fx - 19, fy - 16); ctx.lineTo(fx - 5, fy - 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(fx + 19, fy - 16); ctx.lineTo(fx + 5, fy - 10); ctx.stroke();
+    // Steam puff
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    const sy = -18 - ((sec * 24) % 14);
+    ctx.beginPath(); ctx.arc(fx - 26, fy + sy, 5, 0, Math.PI * 2); ctx.arc(fx + 26, fy + sy, 5, 0, Math.PI * 2); ctx.fill();
+  } else if (em === "cry") {
+    ctx.beginPath(); ctx.moveTo(fx - 18, fy - 11); ctx.lineTo(fx - 5, fy - 15); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(fx + 18, fy - 11); ctx.lineTo(fx + 5, fy - 15); ctx.stroke();
+    // Animated falling tears
+    const tearOff = (sec * 42) % 24;
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath(); ctx.ellipse(fx - 13, fy + 4 + tearOff, 3.2, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(fx + 13, fy + 4 + ((tearOff + 10) % 24), 3.2, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Lip-sync mouth
+  const talkOpen = speaking ? Math.abs(Math.sin(sec * 22)) * 7 + 2 : 0;
+  ctx.fillStyle = "#7f1d1d";
+  if (em === "cry") {
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(fx, fy + 18, 9, Math.PI + 0.3, -0.3);
+    ctx.stroke();
+  } else if (em === "anger") {
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2;
+    ctx.fillRect(fx - 10, fy + 9, 20, 7 + talkOpen * 0.4);
+    ctx.strokeRect(fx - 10, fy + 9, 20, 7 + talkOpen * 0.4);
+  } else if (em === "hype") {
+    ctx.beginPath();
+    ctx.ellipse(fx, fy + 13, 8, 5 + talkOpen, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.arc(fx, fy + 8, 10, 0, Math.PI);
+    ctx.fill();
+  }
+
+  // Audio waveform bar along bottom of cam
+  for (let i = 0; i < 9; i++) {
+    const hBar = speaking ? 4 + Math.abs(Math.sin(sec * 18 + i * 0.9)) * 12 : 3;
+    ctx.fillStyle = meta.color;
+    ctx.fillRect(24 + i * 10, ch - 8 - hBar, 6, hBar);
+  }
+
+  ctx.restore();
+}
+
+function drawEnhancedCaption(ctx, sim, cfg) {
+  if (!cfg.auto_captions || cfg.caption_style === "off" || !sim.captionText || sim.sec > sim.captionUntil) return;
+  const meta = STREAMER_EMOTION_META[sim.captionEmotion] || STREAMER_EMOTION_META.hype;
+  const age = Math.max(0, sim.sec - (sim.captionPopAt || 0));
+  const pop = age < 0.16 ? 0.8 + (age / 0.16) * 0.25 : 1.0;
+  const capY = 242;
+  ctx.save();
+  ctx.translate(W / 2, capY);
+  ctx.scale(pop, pop);
+  ctx.fillStyle = "rgba(9, 12, 22, 0.94)";
+  ctx.strokeStyle = sim.captionColor || meta.color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-(ARENA_R - ARENA_L - 28) / 2, -24, ARENA_R - ARENA_L - 28, 48, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  // Emotion tag pill on left
+  ctx.fillStyle = meta.color;
+  ctx.beginPath();
+  ctx.roundRect(-(ARENA_R - ARENA_L - 44) / 2, -16, 70, 32, 8);
+  ctx.fill();
+  ctx.font = "900 14px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#060913";
+  ctx.fillText(meta.label, -(ARENA_R - ARENA_L - 44) / 2 + 35, 0);
+
+  // Caption line auto-fitted so it never clips
+  ctx.font = "900 20px system-ui, sans-serif";
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#000000";
+  ctx.textAlign = "center";
+  ctx.strokeText(sim.captionText, 36, 1, ARENA_R - ARENA_L - 128);
+  ctx.fillStyle = sim.captionColor || "#ffe050";
+  ctx.fillText(sim.captionText, 36, 1, ARENA_R - ARENA_L - 128);
+  ctx.restore();
+}
+
+function drawLevelMotionFlash(ctx, sim, th) {
+  if (!sim.levelFlashText || sim.sec > (sim.levelFlashUntil || 0)) return;
+  const rem = sim.levelFlashUntil - sim.sec;
+  const alpha = Math.min(1, rem * 1.4);
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.92;
+  ctx.fillStyle = "rgba(7, 10, 22, 0.86)";
+  ctx.fillRect(ARENA_L, ARENA_CY - 44, ARENA_R - ARENA_L, 88);
+  ctx.strokeStyle = th.accent;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(ARENA_L, ARENA_CY - 44, ARENA_R - ARENA_L, 88);
+  ctx.font = "900 32px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.strokeStyle = "#000000";
+  ctx.lineWidth = 6;
+  ctx.strokeText(sim.levelFlashText, W / 2, ARENA_CY, ARENA_R - ARENA_L - 40);
+  ctx.fillStyle = "#ffe066";
+  ctx.fillText(sim.levelFlashText, W / 2, ARENA_CY, ARENA_R - ARENA_L - 40);
+  ctx.restore();
+}
+
+function drawCtaHook(ctx, sim, cfg, th) {
+  if (!cfg.cta_overlay) return;
+  const hooks = [
+    "COMMENT YOUR FLAG!",
+    "WHO SURVIVES? VOTE!",
+    "DROP A LIKE FOR LVL UP!",
+    "SHARE WITH A FRIEND!",
+  ];
+  const txt = hooks[Math.floor(sim.sec / 6) % hooks.length];
+  ctx.save();
+  ctx.fillStyle = "rgba(9, 13, 24, 0.88)";
+  ctx.strokeStyle = th.accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(ARENA_L + 10, ARENA_B - 36, 260, 28, 999);
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = "900 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(txt, ARENA_L + 140, ARENA_B - 22);
   ctx.restore();
 }
 
@@ -803,9 +1197,18 @@ function initSimulation() {
     lightning: [],
     confetti: [],
     popups: [],
-    captionText: "WHO TAKES THIS ROUND?!",
-    captionUntil: 1.8,
+    captionText: "YO CHAT! WHO WINS THIS?!",
+    captionUntil: 2.2,
     captionColor: "#ffe050",
+    captionEmotion: "hype",
+    captionPopAt: 0,
+    streamerEmotion: "hype",
+    streamerEmotionUntil: 3.0,
+    streamerSpeakingUntil: 2.2,
+    levelFlashUntil: 0,
+    levelFlashText: "",
+    lastVoiceSec: -99,
+    camZoomPunch: 0,
     orbTimer: 1.6,
     shake: 0,
     winner: null,
@@ -1137,6 +1540,8 @@ function stepExtra26(sim, cfg, alive, dt) {
         dmg(f, 22, "GOAL -22", "#38bdf8");
         f.vy *= -1.1;
         playSfx("win");
+      triggerStreamerReaction("proud", sim.winner.name, sim, sec, 2.0);
+      sim.camZoomPunch = 0.85;
       }
     }
   } else if (mode === "magnetic_storm") {
@@ -1832,11 +2237,10 @@ function stepSim(dt) {
                 sim.lightning.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, life: 0.16 });
               }
               if (cfg.auto_captions && cfg.caption_style !== "off" && sec >= sim.captionUntil) {
-                const hits = ["OH!! HUGE HIT!", "HEY! WATCH IT!", "THAT'S GOTTA HURT!", "BRUTAL BOUNCE!", "STOP PUSHING ME!"];
-                sim.captionText = hits[Math.floor(sim.rng() * hits.length)];
-                sim.captionUntil = sec + 1.25;
-                sim.captionColor = "#ffe050";
+                const emPick = sim.rng() < 0.28 ? "anger" : sim.rng() < 0.56 ? "fun" : sim.rng() < 0.78 ? "laugh" : "hype";
+                triggerStreamerReaction(emPick, b.name, sim, sec, 1.35);
               }
+              sim.camZoomPunch = Math.min(1, (sim.camZoomPunch || 0) + 0.35);
               if (cfg.damage_popups && alive.length <= 24) {
                 sim.popups.push({ x: a.x, y: a.y - a.radius, text: `-${Math.round(dmgA)}`, color: "#fb7185", life: 0.55 });
                 sim.popups.push({ x: b.x, y: b.y - b.radius, text: `-${Math.round(dmgB)}`, color: "#fb7185", life: 0.55 });
@@ -1998,10 +2402,13 @@ function stepSim(dt) {
           sim.popups.push({ x: f.x, y: f.y, text: "K.O.!", color: "#ef4444", life: 0.9 });
         }
         if (cfg.auto_captions && cfg.caption_style !== "off") {
-          sim.captionText = `BOOM! ${f.name.toUpperCase()} IS OUT!!`;
-          sim.captionUntil = sec + 1.5;
-          sim.captionColor = "#fb7185";
+          const koEm = sim.rng() < 0.42 ? "cry" : sim.rng() < 0.75 ? "anger" : "hype";
+          triggerStreamerReaction(koEm, f.name, sim, sec, 1.85);
+        } else {
+          sim.streamerEmotion = "cry";
+          sim.streamerEmotionUntil = sec + 1.8;
         }
+        sim.camZoomPunch = 1.0;
       }
     }
   }
@@ -2025,6 +2432,8 @@ function stepSim(dt) {
       sim.winner.wins += 1;
       sim.winStreaks[sim.winner.code] = (sim.winStreaks[sim.winner.code] || 0) + 1;
       playSfx("win");
+      triggerStreamerReaction("proud", sim.winner.name, sim, sec, 2.0);
+      sim.camZoomPunch = 0.85;
       if (cfg.confetti) {
         for (let k = 0; k < 38; k++) {
           sim.confetti.push({
@@ -2085,6 +2494,9 @@ function stepSim(dt) {
             sim.captionText = `MODE: ${nextModeObj.name.toUpperCase()}!`;
             sim.captionColor = "#38bdf8";
             sim.captionUntil = sec + 1.8;
+            sim.levelFlashText = `LVL ${sim.roundNum} • ${nextModeObj.name.toUpperCase()}!`;
+            sim.levelFlashUntil = sec + 1.65;
+            triggerStreamerReaction("level", nextModeObj.name, sim, sec, 1.6);
           }
           // Rebuild mode-specific bumpers/bars cleanly when mode auto-changes
           sim.bumpers = [];
@@ -2144,6 +2556,7 @@ function stepSim(dt) {
   sim.confetti = sim.confetti.filter((cf) => { cf.x += cf.vx * dt; cf.y += cf.vy * dt; cf.life -= dt; return cf.life > 0; });
   sim.popups = sim.popups.filter((p) => { p.y -= 55 * dt; p.life -= dt; return p.life > 0; });
   sim.shake *= 0.78;
+  sim.camZoomPunch = Math.max(0, (sim.camZoomPunch || 0) - dt * 2.4);
 
   sim.telemetryTick += dt;
   if (sim.telemetryTick >= 0.14) {
@@ -2277,17 +2690,38 @@ function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
   const scaleY = canvas.height / H;
   ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
   ctx.save();
+
+  // Dynamic Level Camera Motions
+  const motionCycle = ["zoom_punch", "orbital_sway", "shake_rush", "dramatic_slowmo"];
+  const activeMotion = cfg.motion_style === "auto_dynamic"
+    ? motionCycle[(sim.roundNum - 1) % motionCycle.length]
+    : (cfg.motion_style || "off");
   if (cfg.screen_shake && sim.shake > 0.5) {
     ctx.translate((Math.random() - 0.5) * sim.shake * 2, (Math.random() - 0.5) * sim.shake * 2);
   }
-  if (cfg.impact_zoom) {
+  if (activeMotion === "orbital_sway") {
+    ctx.translate(ARENA_CX + Math.sin(sim.sec * 1.4) * 7, ARENA_CY + Math.cos(sim.sec * 1.1) * 5);
+    ctx.rotate(Math.sin(sim.sec * 0.9) * 0.012);
+    ctx.scale(1.02, 1.02);
+    ctx.translate(-ARENA_CX, -ARENA_CY);
+  } else if (activeMotion === "shake_rush") {
+    const tilt = Math.sin(sim.sec * 6.5) * 0.014;
+    const z = 1.025 + Math.abs(Math.sin(sim.sec * 3.8)) * 0.025;
+    ctx.translate(ARENA_CX, ARENA_CY);
+    ctx.rotate(tilt);
+    ctx.scale(z, z);
+    ctx.translate(-ARENA_CX, -ARENA_CY);
+  } else if (activeMotion === "dramatic_slowmo" && (sim.camZoomPunch || 0) > 0.1) {
+    const z = 1 + sim.camZoomPunch * 0.06;
+    ctx.translate(ARENA_CX, ARENA_CY);
+    ctx.scale(z, z);
+    ctx.translate(-ARENA_CX, -ARENA_CY);
+  } else if ((cfg.impact_zoom || activeMotion === "zoom_punch") && ((sim.camZoomPunch || 0) > 0.02 || Math.max(0, 1 - (sim.sec % 1) * 5) > 0.05)) {
     const pulse = Math.max(0, 1 - (sim.sec % 1) * 5);
-    if (pulse > 0.05) {
-      const zoom = 1 + pulse * 0.018;
-      ctx.translate(ARENA_CX, ARENA_CY);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-ARENA_CX, -ARENA_CY);
-    }
+    const zoom = 1 + pulse * 0.018 + (sim.camZoomPunch || 0) * 0.04;
+    ctx.translate(ARENA_CX, ARENA_CY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-ARENA_CX, -ARENA_CY);
   }
 
   const grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -2985,20 +3419,10 @@ function drawCanvas(targetCanvas = el("preview-canvas"), opts = {}) {
   ctx.fillStyle = bannerColor;
   ctx.fillText(bannerText, W / 2, 202);
 
-  if (cfg.auto_captions && cfg.caption_style !== "off" && sim.captionText && sim.sec <= sim.captionUntil) {
-    const capY = 242;
-    ctx.fillStyle = "rgba(12, 14, 24, 0.92)";
-    ctx.strokeStyle = sim.captionColor || "#ffe050";
-    ctx.lineWidth = 2;
-    ctx.fillRect(ARENA_L + 18, capY - 22, ARENA_R - ARENA_L - 36, 44);
-    ctx.strokeRect(ARENA_L + 18, capY - 22, ARENA_R - ARENA_L - 36, 44);
-    ctx.font = "900 22px system-ui, sans-serif";
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "#000000";
-    ctx.strokeText(sim.captionText, W / 2, capY + 1);
-    ctx.fillStyle = sim.captionColor || "#ffe050";
-    ctx.fillText(sim.captionText, W / 2, capY + 1);
-  }
+  drawEnhancedCaption(ctx, sim, cfg);
+  drawLevelMotionFlash(ctx, sim, th);
+  drawStreamerCam(ctx, sim, cfg, th);
+  drawCtaHook(ctx, sim, cfg, th);
 
   drawAnimationFX(ctx, sim, cfg, th);
   ctx.restore();
@@ -3140,6 +3564,7 @@ function syncFormFromConfig() {
   if (el("ctrl-export_format")) el("ctrl-export_format").value = state.config.export_format || "auto";
   if (el("ctrl-export_quality")) el("ctrl-export_quality").value = state.config.export_quality;
   if (el("ctrl-caption_style")) el("ctrl-caption_style").value = state.config.caption_style;
+  if (el("ctrl-motion_style")) el("ctrl-motion_style").value = state.config.motion_style || "auto_dynamic";
   if (el("ctrl-auto_download")) el("ctrl-auto_download").checked = Boolean(state.autoDownload);
   el("ctrl-seed").value = String(state.config.seed);
 
@@ -3170,7 +3595,7 @@ function syncFormFromConfig() {
     "shrinking_zone", "powerups",
     "cartoon_eyes", "trails", "particles", "screen_shake", "damage_popups",
     "shockwaves", "bass_pulse", "confetti", "gloss_3d", "ambient_fx",
-    "lightning_arcs", "vignette_glow", "auto_captions", "sfx_enabled",
+    "lightning_arcs", "vignette_glow", "auto_captions", "streamer_cam", "streamer_voice", "cta_overlay", "sfx_enabled",
     "chromatic_burst", "bloom_glow", "scanlines", "film_grain",
     "speed_lines", "impact_zoom", "hologram_sweep", "cinematic_letterbox",
     "magnetic_pulse", "color_flash", "trail_echo", "neon_ripple",
@@ -3241,6 +3666,28 @@ function bindControls() {
     el("ctrl-export_quality").addEventListener("change", (e) => {
       state.config.export_quality = e.target.value;
       updateExportEstimate();
+    });
+  }
+  if (el("ctrl-motion_style")) {
+    el("ctrl-motion_style").addEventListener("change", (e) => { state.config.motion_style = e.target.value; });
+  }
+  if (el("ctrl-streamer_cam")) {
+    el("ctrl-streamer_cam").addEventListener("change", (e) => { state.config.streamer_cam = e.target.checked; });
+  }
+  if (el("ctrl-streamer_voice")) {
+    el("ctrl-streamer_voice").addEventListener("change", (e) => { state.config.streamer_voice = e.target.checked; });
+  }
+  if (el("ctrl-cta_overlay")) {
+    el("ctrl-cta_overlay").addEventListener("change", (e) => { state.config.cta_overlay = e.target.checked; });
+  }
+  if (el("btn-test-voice")) {
+    el("btn-test-voice").addEventListener("click", () => {
+      state.audioOn = true;
+      state.config.streamer_voice = true;
+      if (el("ctrl-streamer_voice")) el("ctrl-streamer_voice").checked = true;
+      if (el("btn-live-audio")) el("btn-live-audio").textContent = "Audio: ON";
+      if (state.sim) triggerStreamerReaction("fun", state.sim.fighters?.[0]?.name || "India", state.sim, state.sim.sec, 2.4);
+      speakStreamerLine("Yo chat! Welcome back! Who is surviving this wild battle? Comment your flag right now!", "hype");
     });
   }
   if (el("ctrl-caption_style")) {

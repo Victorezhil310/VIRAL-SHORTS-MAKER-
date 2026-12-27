@@ -14,11 +14,14 @@ PUBLIC = ROOT / "public"
 class StaticDeploymentTests(unittest.TestCase):
     def test_vercel_output_paths_are_served_from_public_root(self) -> None:
         html = (PUBLIC / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="/styles.css?v=14"', html)
-        self.assertIn('src="/app.js?v=14"', html)
+        self.assertIn('href="/styles.css?v=15"', html)
+        self.assertIn('src="/app.js?v=15"', html)
         self.assertNotIn("/static/styles.css", html)
         self.assertNotIn("/static/app.js", html)
         self.assertIn('id="ctrl-background_style"', html)
+        self.assertIn('id="ctrl-streamer_cam"', html)
+        self.assertIn('id="ctrl-streamer_voice"', html)
+        self.assertIn('id="ctrl-motion_style"', html)
         self.assertIn('id="ctrl-duration-num"', html)
         self.assertIn('min="15" max="300"', html)
 
