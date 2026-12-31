@@ -222,11 +222,11 @@ class RenderConfig:
     lightning_arcs: bool = True
     vignette_glow: bool = True
     auto_captions: bool = True
-    caption_style: str = "streamer_drama"
-    streamer_cam: bool = True
+    caption_style: str = "narrator"
+    streamer_cam: bool = False
     streamer_voice: bool = True
     cta_overlay: bool = True
-    motion_style: str = "auto_dynamic"
+    motion_style: str = "off"
     tournament_loop: bool = True
     infinity_loop: bool = True
     levels_enabled: bool = True
@@ -551,7 +551,7 @@ def _synthesize_streamer_voice_track(
     except Exception:
         return None
 
-    em_rates = {"anger": 215, "cry": 152, "laugh": 205, "fun": 195, "hype": 205, "proud": 182, "level": 198}
+    em_rates = {"narrator": 178}
     last_end_sec = -1.0
     placed = 0
     for idx, (t_ev, emotion, text) in enumerate(voice_events):
@@ -562,7 +562,7 @@ def _synthesize_streamer_voice_track(
             continue
         clip_path = tmp_dir / f"_tts_{idx}.wav"
         try:
-            eng.setProperty("rate", em_rates.get(emotion, 192))
+            eng.setProperty("rate", 178)
             eng.save_to_file(clean, str(clip_path))
             eng.runAndWait()
             if not clip_path.is_file() or clip_path.stat().st_size < 100:
@@ -666,13 +666,13 @@ def _draw_streamer_cam(
 
 
 def _draw_cta_hook(frame: np.ndarray, sec: float, theme: dict, al: int, ab: int, scale: float) -> None:
-    hooks = ["COMMENT YOUR FLAG!", "WHO SURVIVES? VOTE!", "DROP A LIKE FOR LVL UP!", "SHARE WITH A FRIEND!"]
-    txt = hooks[int(sec / 6.0) % len(hooks)]
-    x0, y0 = al + int(10 * scale), ab - int(36 * scale)
-    x1, y1 = x0 + int(258 * scale), y0 + int(26 * scale)
-    cv2.rectangle(frame, (x0, y0), (x1, y1), (18, 12, 9), -1)
-    cv2.rectangle(frame, (x0, y0), (x1, y1), theme["accent"], max(1, int(2 * scale)))
-    _draw_text(frame, txt, (y0 + y1) // 2, max(10, int(13 * scale)), (255, 255, 255), 2, cx=(x0 + x1) // 2)
+    txt = "LIKE • SHARE • COMMENT YOUR COUNTRY"
+    cx = frame.shape[1] // 2
+    hw = int(190 * scale)
+    y0, y1 = ab - int(36 * scale), ab - int(10 * scale)
+    cv2.rectangle(frame, (cx - hw, y0), (cx + hw, y1), (18, 12, 9), -1)
+    cv2.rectangle(frame, (cx - hw, y0), (cx + hw, y1), theme["accent"], max(1, int(2 * scale)))
+    _draw_text(frame, txt, (y0 + y1) // 2, max(10, int(13 * scale)), (255, 255, 255), 2, cx=cx)
 
 
 def _synthesize_audio(
@@ -1285,13 +1285,14 @@ def render_short(
         "win": ["{name} DOMINATES ALL!", "{name} DESTROYED EVERYONE!", "{name} IS THE DESTROYER!", "{name} OBLITERATED THE COMPETITION!", "{name} IS UNSTOPPABLE FORCE!", "{name} IS THE ANNIHILATOR!", "{name} IS THE EXECUTIONER!", "{name} IS A GOD OF WAR!", "{name} REIGNS SUPREME!", "{name} IS THE TITAN!", "{name} IS UNTOUCHABLE!", "{name} IS THE APEX PREDATOR!", "{name} IS THE LEGEND KILLER!", "{name} IS THE DESTROYER!", "{name} IS ABSOLUTE!", "{name} IS SUPREME!"],
     }
     CAPTION_POOLS_STREAMER = {
-        "start": ["Yo chat! Who wins this round?!", "Drop your country flag below right now!", "OH! Welcome back to pure chaos!"],
-        "hit": ["OH! Huge hit! My heart is racing!", "HAHA! Look at that silly bounce!", "NAH bro that physics is unfair!", "WAIT A SECOND! Stop bullying him!"],
-        "blade": ["SLICE! Oh that was way too close!", "COME ON dodge that blade!"],
-        "orb": ["POWER UP! Oh no, beast mode ON!", "Bro just got super charged!"],
-        "ko": ["NOOO! Not {name}! I am literally crying!", "Emotional damage! {name} is OUT!", "STOP! RIP {name}, spam F in chat!"],
-        "win": ["YES! {name} actually clutched the win!", "GOAT status unlocked for {name}!"],
-        "level": ["Level up! New mode: {name}!"],
+        "start": ["Round one! Who is going to win?"],
+        "hit": [],
+        "blade": [],
+        "orb": [],
+        "ko": ["{name} is eliminated!", "{name} lost this round!"],
+        "win": ["{name} wins this round! Next round is coming up! Who will win next?"],
+        "level": ["Next round is coming up! Who will win next?"],
+        "cta": ["If you enjoyed this, like, share, and comment your country!"],
     }
     streamer_emotion = "hype"
     streamer_emotion_until = 2.5
@@ -1307,19 +1308,21 @@ def render_short(
             pool = CAPTION_POOLS_FUN.get(kind, CAPTION_POOLS_FUN["hit"])
         elif cfg.caption_style == "intense":
             pool = CAPTION_POOLS_INTENSE.get(kind, CAPTION_POOLS_INTENSE["hit"])
-        elif cfg.caption_style == "streamer_drama":
-            pool = CAPTION_POOLS_STREAMER.get(kind, CAPTION_POOLS_STREAMER["hit"])
+        elif cfg.caption_style in ("narrator", "streamer_drama"):
+            pool = CAPTION_POOLS_STREAMER.get(kind, [])
+            if not pool:
+                return
         else:
             pool = CAPTION_POOLS.get(kind, CAPTION_POOLS["hit"])
-        caption_text = rng.choice(pool).format(name=name.upper())
-        caption_until = sec_now + dur
-        caption_color = color
-        em_map = {"start": "hype", "hit": rng.choice(["fun", "anger", "laugh"]), "blade": "anger", "orb": "hype", "ko": rng.choice(["cry", "anger"]), "win": "proud", "level": "level"}
-        streamer_emotion = em_map.get(kind, "fun")
-        streamer_emotion_until = sec_now + max(2.0, dur + 0.5)
-        streamer_speaking_until = sec_now + max(1.5, dur)
-        if cfg.streamer_voice and sec_now - last_voice_t >= 3.2:
-            voice_events.append((sec_now, streamer_emotion, caption_text))
+        raw_line = rng.choice(pool)
+        caption_text = raw_line.format(name=name.title())
+        caption_until = sec_now + max(2.0, dur)
+        caption_color = (110, 235, 130) if kind == "win" else (110, 120, 255) if kind == "ko" else (255, 220, 80)
+        streamer_emotion = "narrator"
+        streamer_emotion_until = sec_now + 2.0
+        streamer_speaking_until = sec_now + 2.0
+        if cfg.streamer_voice and sec_now - last_voice_t >= 2.8:
+            voice_events.append((sec_now, "narrator", caption_text))
             last_voice_t = sec_now
     set_caption("start", 0.0, 2.0)
     sfx_events: list[tuple[float, str]] = [(0.1, "beep"), (0.6, "beep"), (1.1, "beep"), (1.5, "go")]
@@ -2022,9 +2025,7 @@ def render_short(
             cv2.rectangle(frame, (arena_left + int(20 * S), cap_y - int(22 * S)), (arena_right - int(20 * S), cap_y + int(22 * S)), caption_color, max(1, int(2 * S)))
             _draw_text(frame, caption_text[:44], cap_y, max(12, int(20 * S)), caption_color, max(2, int(3 * S)))
 
-        if cfg.streamer_cam:
-            active_em = streamer_emotion if sec <= streamer_emotion_until else "fun"
-            _draw_streamer_cam(frame, sec, active_em, sec <= streamer_speaking_until, theme, arena_left, arena_right, arena_bottom, S)
+        # Cartoon streamer cam intentionally removed per user request (single clean male narrator voice only)
         if cfg.cta_overlay:
             _draw_cta_hook(frame, sec, theme, arena_left, arena_bottom, S)
 
@@ -2047,6 +2048,9 @@ def render_short(
     if progress_cb:
         progress_cb(total_frames, total_frames, "audio")
 
+    if cfg.streamer_voice and cfg.cta_overlay and cfg.duration >= 12:
+        cta_t = max(2.0, float(cfg.duration) - 4.2)
+        voice_events.append((cta_t, "narrator", "If you enjoyed this, like, share, and comment your country!"))
     wav_path = output_path.with_suffix(".wav")
     _synthesize_audio(wav_path, cfg.duration, cfg, sfx_events, voice_events=voice_events)
 
@@ -2105,13 +2109,17 @@ def render_short(
             "-c:a", "libopus", "-b:a", "192k", str(output_path),
         ]
     else:
+        gop = max(15, int(OUT_FPS))
+        # Universal smooth hardware-friendly profile: ZERO B-frames, 1s keyframes, CFR, 48kHz stereo AAC!
         cmd += [
             "-c:v", "libx264", "-preset", ff_preset,
-            "-b:v", ff_bitrate, "-minrate", ff_bitrate, "-maxrate", ff_bitrate, "-bufsize", ff_bufsize,
-            "-x264-params", "nal-hrd=cbr:force-cfr=1",
+            "-profile:v", "baseline", "-level", "4.1", "-bf", "0",
+            "-g", str(gop), "-keyint_min", str(gop), "-sc_threshold", "0",
+            "-vsync", "cfr",
+            "-b:v", ff_bitrate, "-maxrate", ff_bitrate, "-bufsize", ff_bufsize,
             "-threads", ff_threads, "-pix_fmt", "yuv420p",
             "-af", "apad",
-            "-c:a", "aac", "-b:a", "256k",
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
         ]
         if out_fmt in ("mp4", "mov"):
             cmd += ["-movflags", "+faststart"]

@@ -345,11 +345,11 @@ class RenderRequest(BaseModel):
     lightning_arcs: bool = True
     vignette_glow: bool = True
     auto_captions: bool = True
-    caption_style: str = "streamer_drama"
-    streamer_cam: bool = True
+    caption_style: str = "narrator"
+    streamer_cam: bool = False
     streamer_voice: bool = True
     cta_overlay: bool = True
-    motion_style: str = "auto_dynamic"
+    motion_style: str = "off"
     tournament_loop: bool = True
     infinity_loop: bool = True
     levels_enabled: bool = True

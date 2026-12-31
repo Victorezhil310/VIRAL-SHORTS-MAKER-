@@ -897,7 +897,7 @@
     const aCfg = audioConfigInput ? await findSupportedAudioConfig(48000, 2, 128000) : null;
     const totalFrames = Math.max(1, Math.round(durationSec * fps));
     const frameDurUs = Math.round(1_000_000 / fps);
-    const keyEvery = Math.max(15, fps * 2);
+    const keyEvery = Math.max(15, fps);
 
     const muxer = new FastStartMP4Muxer({
       width: evenW,

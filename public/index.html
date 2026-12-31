@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Viral Shorts Studio — 248 Real Flags, Auto-Loop 12 Modes &amp; Universal MP4</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2338bdf8'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='32' fill='%23090b12'>VS</text></svg>">
-  <link rel="stylesheet" href="/styles.css?v=15">
+  <link rel="stylesheet" href="/styles.css?v=16">
 </head>
 <body>
   <header class="topbar">
@@ -183,29 +183,24 @@
           <label class="toggle-item"><input type="checkbox" id="ctrl-color_flash" checked><span>Beat Color Flash</span></label>
           <label class="toggle-item"><input type="checkbox" id="ctrl-trail_echo" checked><span>Trail Echo</span></label>
           <label class="toggle-item"><input type="checkbox" id="ctrl-neon_ripple" checked><span>Neon Ripple</span></label>
-          <label class="toggle-item"><input type="checkbox" id="ctrl-auto_captions" checked><span>Auto Captions (EN)</span></label>
-          <label class="toggle-item"><input type="checkbox" id="ctrl-streamer_cam" checked><span>Streamer Cam (PiP)</span></label>
-          <label class="toggle-item"><input type="checkbox" id="ctrl-streamer_voice" checked><span>Streamer Voice (EN)</span></label>
-          <label class="toggle-item"><input type="checkbox" id="ctrl-cta_overlay" checked><span>Audience CTA Hook</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-auto_captions" checked><span>Narrator Captions (EN)</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-streamer_voice" checked><span>Male Narrator Voice (EN)</span></label>
+          <label class="toggle-item"><input type="checkbox" id="ctrl-cta_overlay" checked><span>Like / Share / Comment CTA</span></label>
         </div>
         <label class="field">
           <span>Level Camera Motion</span>
           <select id="ctrl-motion_style">
-            <option value="auto_dynamic" selected>Auto Dynamic (Changes / Level)</option>
-            <option value="zoom_punch">Impact Zoom-Punch &amp; Hit-Stop</option>
-            <option value="orbital_sway">Smooth Orbital Camera Sway</option>
-            <option value="shake_rush">Hyper Shake &amp; Speed Tilt</option>
-            <option value="dramatic_slowmo">KO Slow-Mo Drama &amp; Flash</option>
-            <option value="off">Steady Locked Camera</option>
+            <option value="off" selected>Steady Smooth Camera (Zero Lag)</option>
+            <option value="zoom_punch">Impact Zoom-Punch</option>
+            <option value="orbital_sway">Smooth Orbital Sway</option>
+            <option value="dramatic_slowmo">KO Dramatic Zoom</option>
+            <option value="auto_dynamic">Auto Dynamic (Per Round)</option>
           </select>
         </label>
         <label class="field">
-          <span>Caption Style (Fun + Anger + Cry + Hype)</span>
+          <span>Subtitle Mode</span>
           <select id="ctrl-caption_style">
-            <option value="streamer_drama" selected>Streamer Fun + Anger + Cry Mix</option>
-            <option value="hype_mix">Fun + Intense Mix</option>
-            <option value="fun_meme">Funny Meme Style</option>
-            <option value="intense">Intense Rivalry</option>
+            <option value="narrator" selected>Clean Match Narrator (EN)</option>
             <option value="off">Off</option>
           </select>
         </label>
@@ -285,7 +280,7 @@
           </label>
         </div>
         <label class="toggle-item"><input type="checkbox" id="ctrl-sfx_enabled" checked><span>Enable Hit / KO / Victory SFX</span></label>
-        <button type="button" class="btn btn-secondary btn-full" id="btn-test-voice">Test Male Streamer Voice (EN)</button>
+        <button type="button" class="btn btn-secondary btn-full" id="btn-test-voice">Test Male Narrator Voice (EN)</button>
       </section>
 
       <section class="card export-card">
@@ -388,7 +383,7 @@
     </aside>
   </main>
 
-  <script src="/mp4-engine.js?v=1"></script>
-  <script src="/app.js?v=15"></script>
+  <script src="/mp4-engine.js?v=2"></script>
+  <script src="/app.js?v=16"></script>
 </body>
 </html>
